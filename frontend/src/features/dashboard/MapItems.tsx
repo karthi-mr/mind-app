@@ -1,7 +1,9 @@
 /** A map in the dashboard grid or list, with its star toggle and actions menu. */
 import clsx from "clsx";
 import { Network, Star } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { thumbnailUrl } from "@/api/io";
 import { useMapAction } from "@/api/maps";
 import type { MapSummary } from "@/types/api";
 import { MapActionsMenu } from "./MapActionsMenu";
@@ -56,12 +58,29 @@ function Opener({
   );
 }
 
+/** The map's saved picture, or an icon until it has one (or if it fails to load). */
+function Thumbnail({ map }: { map: MapSummary }) {
+  const [failed, setFailed] = useState(false);
+  if (!map.thumbnail_path || failed) {
+    return <Network className="h-10 w-10 text-brand-400" aria-hidden />;
+  }
+  return (
+    <img
+      src={thumbnailUrl(map.id, map.updated_at)}
+      alt=""
+      loading="lazy"
+      className="h-full w-full object-contain p-2"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 export function MapCard({ map }: { map: MapSummary }) {
   return (
     <li className="card overflow-hidden transition hover:shadow-md">
       <Opener map={map} className="block">
         <div className="flex h-32 items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900">
-          <Network className="h-10 w-10 text-brand-400" aria-hidden />
+          <Thumbnail map={map} />
         </div>
       </Opener>
       <div className="flex items-center gap-1 py-2 pl-3 pr-1.5">

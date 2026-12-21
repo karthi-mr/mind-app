@@ -9,6 +9,7 @@ from app.routers import (
     auth,
     folders,
     health,
+    io,
     maps,
     search,
     sheets,
@@ -48,6 +49,7 @@ def create_app() -> FastAPI:
     api.include_router(versions.router)
     api.include_router(templates.router)
     api.include_router(search.router)
+    api.include_router(io.router)
     app.include_router(api)
     return app
 

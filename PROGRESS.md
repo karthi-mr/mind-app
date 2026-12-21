@@ -9,8 +9,8 @@
 | 5. Connectors & styling | ✅ Done (2026-12-21) |
 | 6. Views | ✅ Done (2026-12-21) |
 | 7. Files | ✅ Done (2026-12-21) |
-| 8. Import/export | ⏳ Next |
-| 9. Sharing + AI | — |
+| 8. Import/export | ✅ Done (2026-12-21) |
+| 9. Sharing + AI | ⏳ Next |
 | 10. Hardening | — |
 
 ## Phase 1: Foundation
@@ -201,4 +201,25 @@ Decisions (simplest option):
 - Dashboard thumbnails are still an icon; real thumbnails come with the PNG export in Phase 8.
 - Recent maps and the startup option are stored in the browser, not on the server.
 - Templates saved from a map keep its images and attachments by reference, so they show only for you (uploads are owner-only).
+
+## Phase 8 — Import and export ✅
+
+- **Import** (dashboard → Import, into the open folder): `.xmind`, Markdown, OPML, indented plain text and MindForge JSON become a new map. `POST /api/import` returns the map and a plain-words list of what couldn't be brought over, which the dashboard shows before opening the map.
+  - **.xmind** (zip with `content.json`): topics (attached, floating, summary and callout topics), notes, labels, markers that have an equivalent (priority, progress, flags, stars, people, smileys, arrows, symbols), web links and links to topics, folded branches, the sheet's and each branch's structure, relationships, boundaries and summaries, one sheet per sheet. Reported as skipped: images, styles and themes, markers with no equivalent, and anything pointing at a missing topic. Older files with only `content.xml` are refused with a hint to export OPML or Markdown instead.
+  - **Markdown**: headings and nested (bulleted or numbered) lists become topics; other text becomes the note of the topic above it; `- [x]` items become tasks; a line that is just a link becomes a web link; several `#` headings make one sheet each. Front matter and code fences are handled; images are reported.
+  - **OPML**: `text`/`title`, `_note`, and `url` (web links only). **Plain text**: tabs or spaces give the depth; bullets are dropped.
+  - Every import is checked exactly like a saved sheet before anything is created. XML is parsed with `defusedxml` (no entity expansion), zip contents are size-capped, and very deep outlines are flattened at 100 levels (reported) instead of failing.
+- **Export** (map menu → Export…):
+  - This sheet: **PNG** (1×–4×, transparent background option; scale is lowered automatically if the picture would be too large for the browser, with a note), **SVG** (standalone: uploaded images are embedded), **PDF** (fit on one A4 page, or full size tiled across A4 pages), **CSV** (one row per topic, title in its level's column, plus notes, labels, markers and task columns; formula-like cells are escaped), and **Print** (just the map, fitted to the page).
+  - Whole map, every sheet, made on the server (`GET /api/maps/{id}/export?format=markdown|opml|text|json`): **Markdown**, **OPML**, **plain text** and **MindForge JSON**. The editor saves first.
+- **Thumbnails**: the dashboard shows a picture of each map's first sheet. The editor uploads one (`PUT /api/maps/{id}/thumbnail`, PNG only, ≤ 1 MB) shortly after opening a map that has none, at most every 20 seconds after saves, and when leaving. Deleting a map forever deletes its thumbnail.
+- **Tests**: 118 backend (sample files in `backend/tests/samples/`, including a `.xmind` with every supported feature, and round trips of every text format) and 350 frontend tests pass in Docker; lint clean; `make verify-clean` passes. Checked in a browser on the user's stack: imported the sample `.xmind`, exported PNG, PDF and SVG and looked at each, and saw the dashboard thumbnail.
+
+Decisions (simplest option):
+- PDFs hold a picture of the map (made at 2×), not vector drawings, and always use light colours so they print well; Print also uses light colours. PNG and SVG use the colours on screen.
+- Picture formats export the open sheet; text formats export every sheet. CSV is offered for every structure, not only tree tables.
+- In Markdown, OPML and text exports, floating topics come after the main branches as top-level items, and summaries, callouts, boundaries and relationships are left out (JSON keeps everything).
+- Equations in exported SVGs use the browser's fonts (KaTeX's fonts aren't embedded), so they can look slightly different in other apps. If a browser refuses to draw equations into a PNG or PDF, they're left out with a note.
+- `.xmind` sheets use our default theme; xmind's own styles aren't converted.
+- Imported maps get the file's first central topic (or OPML title) as their title.
 

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head><title>Reading list</title></head>
+  <body>
+    <outline text="Reading list" _note="Books for this year">
+      <outline text="Fiction">
+        <outline text="A novel" url="https://example.com/novel"/>
+        <outline text="Short stories" url="javascript:alert(1)"/>
+      </outline>
+      <outline title="Non-fiction"/>
+    </outline>
+  </body>
+</opml>

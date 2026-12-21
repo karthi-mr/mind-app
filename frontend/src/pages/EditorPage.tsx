@@ -8,7 +8,9 @@ import { ZoomControls } from "@/canvas/ZoomControls";
 import { FullPageSpinner } from "@/components/Spinner";
 import { ConflictDialog } from "@/features/editor/ConflictDialog";
 import { EditorTopBar } from "@/features/editor/EditorTopBar";
+import { ExportDialog } from "@/features/editor/ExportDialog";
 import { FileMenu } from "@/features/editor/FileMenu";
+import { useThumbnail } from "@/features/editor/useThumbnail";
 import { SheetTabs } from "@/features/editor/SheetTabs";
 import { useSheetNav } from "@/features/editor/sheetNav";
 import { sheetsKey, useSheets } from "@/features/editor/useSheets";
@@ -42,6 +44,7 @@ export function EditorPage() {
   const [params, setParams] = useSearchParams();
   const map = useMap(mapId);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   // Only trust the store once *this* page has loaded into it (it may hold a previous visit).
   const [loadedSheetId, setLoadedSheetId] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -158,6 +161,12 @@ export function EditorPage() {
   };
 
   const sheetId = loadedSheetId;
+  useThumbnail(
+    mapId,
+    sheetId,
+    !!sheetId && sheets.sheets?.[0]?.id === sheetId,
+    !!map.data?.thumbnail_path,
+  );
   const view = useViewStore((s) => s.view);
   const zen = useViewStore((s) => s.zen);
   const pitch = useViewStore((s) => s.pitch);
@@ -192,6 +201,7 @@ export function EditorPage() {
               title={map.data.title}
               saveNow={autosave.saveNow}
               onOpenHistory={() => setHistoryOpen(true)}
+              onOpenExport={() => setExportOpen(true)}
             />
           }
         />
@@ -221,6 +231,14 @@ export function EditorPage() {
         {!zen && <Inspector />}
       </div>
       {pitch && <PitchMode />}
+      <ExportDialog
+        mapId={mapId}
+        mapTitle={map.data.title}
+        sheetTitle={sheets.sheets?.find((s) => s.id === loadedSheetId)?.title ?? ""}
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        saveNow={autosave.saveNow}
+      />
       <VersionHistory
         mapId={mapId}
         open={historyOpen}

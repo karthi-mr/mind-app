@@ -1,0 +1,151 @@
+[
+  {
+    "id": "sheet-a",
+    "class": "sheet",
+    "title": "Launch",
+    "theme": {
+      "id": "some-theme"
+    },
+    "rootTopic": {
+      "id": "root",
+      "class": "topic",
+      "title": "Product launch",
+      "structureClass": "org.xmind.ui.logic.right",
+      "notes": {
+        "plain": {
+          "content": "Ship it in spring"
+        }
+      },
+      "children": {
+        "attached": [
+          {
+            "id": "a",
+            "title": "Marketing",
+            "labels": [
+              "team",
+              "q2"
+            ],
+            "markers": [
+              {
+                "markerId": "priority-1"
+              },
+              {
+                "markerId": "flag-red"
+              },
+              {
+                "markerId": "c_simbol-unknown"
+              }
+            ],
+            "children": {
+              "attached": [
+                {
+                  "id": "a1",
+                  "title": "Blog post",
+                  "href": "https://example.com/blog"
+                },
+                {
+                  "id": "a2",
+                  "title": "Video",
+                  "image": {
+                    "src": "xap:resources/x.png"
+                  }
+                }
+              ],
+              "summary": [
+                {
+                  "id": "sum",
+                  "title": "Content plan"
+                }
+              ]
+            },
+            "boundaries": [
+              {
+                "id": "b1",
+                "range": "(0,1)",
+                "title": "Content"
+              }
+            ],
+            "summaries": [
+              {
+                "id": "s1",
+                "range": "(0,1)",
+                "topicId": "sum"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "title": "Engineering",
+            "branch": "folded",
+            "structureClass": "org.xmind.ui.org-chart.down",
+            "href": "xmind:#a",
+            "markers": [
+              {
+                "markerId": "task-half"
+              }
+            ],
+            "children": {
+              "attached": [
+                {
+                  "id": "b1t",
+                  "title": "Beta"
+                }
+              ]
+            }
+          }
+        ],
+        "detached": [
+          {
+            "id": "f",
+            "title": "Loose idea",
+            "position": {
+              "x": 300,
+              "y": -120
+            }
+          }
+        ],
+        "callout": [
+          {
+            "id": "c",
+            "title": "Big deal!"
+          }
+        ]
+      },
+      "style": {
+        "properties": {
+          "fill-color": "#ff0000"
+        }
+      }
+    },
+    "relationships": [
+      {
+        "id": "r1",
+        "end1Id": "a",
+        "end2Id": "b",
+        "title": "depends on"
+      },
+      {
+        "id": "r2",
+        "end1Id": "a",
+        "end2Id": "missing"
+      }
+    ]
+  },
+  {
+    "id": "sheet-b",
+    "title": "Risks",
+    "rootTopic": {
+      "id": "r",
+      "title": "Risks",
+      "structureClass": "org.xmind.ui.fishbone.leftHeaded",
+      "children": {
+        "attached": [
+          {
+            "id": "r1t",
+            "title": "Budget"
+          }
+        ]
+      }
+    }
+  }
+]

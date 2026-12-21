@@ -6,6 +6,7 @@ import { useFolders, useMaps, useTopicSearch } from "@/api/maps";
 import { FolderList } from "@/features/dashboard/FolderList";
 import { folderPath } from "@/features/dashboard/folders";
 import { MapCard, MapRow } from "@/features/dashboard/MapItems";
+import { ImportButton } from "@/features/dashboard/ImportButton";
 import { NewMapDialog } from "@/features/dashboard/NewMapDialog";
 import { useDebounced } from "@/hooks/useDebounced";
 import { openLastOnStartup, recentMapIds, setOpenLastOnStartup, startupMapId } from "@/lib/recent";
@@ -92,6 +93,7 @@ export function DashboardPage() {
         <button className="btn-primary mb-4 w-full" onClick={() => setNewOpen(true)}>
           <Plus className="h-4 w-4" /> New map
         </button>
+        <ImportButton folderId={folderId} className="btn-ghost -mt-2 mb-4 w-full justify-center" />
         <ul className="space-y-1">
           {VIEWS.map((v) => {
             const active = !folderId && view === v.id;
@@ -183,6 +185,7 @@ export function DashboardPage() {
               <List className="h-4 w-4" />
             </button>
           </div>
+          <ImportButton folderId={folderId} className="btn-ghost md:hidden" compact />
           <button
             className="btn-primary md:hidden"
             onClick={() => setNewOpen(true)}

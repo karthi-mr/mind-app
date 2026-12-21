@@ -135,6 +135,8 @@ async def purge_map(session: AsyncSession, storage: StorageBackend, target: Map)
     )
     for key in keys.all():
         await storage.delete(key)
+    if target.thumbnail_path:
+        await storage.delete(target.thumbnail_path)
     await session.delete(target)
 
 

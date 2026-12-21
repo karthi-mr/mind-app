@@ -144,6 +144,14 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
 - **Version history** (menu next to the title): a snapshot is kept automatically every 10 minutes while you edit, and **Save version** keeps a named one. Preview any version and restore it; the state before a restore is kept as a version too.
 - Tick **Open my last map when MindForge starts** in the dashboard sidebar to go straight back to your last map.
 
+## Import and export
+
+- **Import** (dashboard sidebar): `.xmind`, Markdown (`.md`), OPML, indented text (`.txt`) or MindForge JSON become a new map in the open folder. Anything that couldn't be brought over (for example images or styles from `.xmind`) is listed before the map opens. Files up to `MAX_UPLOAD_MB`.
+- **Export** (menu next to the map title → Export…):
+  - this sheet as PNG (scale and transparent background), SVG, PDF (one page or full size over several pages), CSV, or print;
+  - the whole map as Markdown, OPML, plain text or MindForge JSON (re-importable, keeps everything).
+- Dashboard cards show a thumbnail of each map's first sheet once the map has been opened.
+
 ## Structures
 
 Choose a structure in the inspector's **Structure** tab: mind map (balanced, clockwise, anticlockwise), logic chart, org chart, tree chart, brace map (right/left or down/up), timeline (horizontal/vertical), fishbone (head right/left), matrix and tree table. Select a topic and tick **Use its own structure** to lay out just that branch differently. The layout engine (`frontend/src/layout`) has one file per structure; each lays out a subtree as a block that its parent places as one unit.

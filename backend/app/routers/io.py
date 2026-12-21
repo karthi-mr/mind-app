@@ -1,0 +1,148 @@
+"""Import a file as a new map, export a whole map as text, and store map thumbnails."""
+
+import uuid
+from typing import Annotated, Literal
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, Form, Query, Response, UploadFile
+
+from app.config import get_settings
+from app.deps import CurrentUser, DbSession
+from app.errors import ApiError
+from app.exporters.outline import EXPORTERS
+from app.importers.common import ImportResult, UnreadableFileError
+from app.importers.markdown import parse_markdown
+from app.importers.native import parse_native
+from app.importers.opml import parse_opml
+from app.importers.text import parse_text
+from app.importers.xmind import parse_xmind
+from app.models import Folder
+from app.routers.attachments import _read_limited
+from app.routers.sheets import owned_map
+from app.schemas.io import ImportOut
+from app.schemas.maps import MapOut
+from app.services import map_ops
+from app.services.files import safe_filename
+from app.storage import StorageBackend, get_storage
+
+router = APIRouter(tags=["import-export"])
+
+Storage = Annotated[StorageBackend, Depends(get_storage)]
+
+IMPORT_EXTENSIONS = ("xmind", "md", "markdown", "opml", "txt", "json")
+MAX_THUMBNAIL_BYTES = 1024 * 1024
+_PNG = b"\x89PNG\r\n\x1a\n"
+
+
+def _text(data: bytes) -> str:
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("latin-1")
+
+
+def parse_file(filename: str, data: bytes) -> ImportResult:
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if ext not in IMPORT_EXTENSIONS:
+        raise UnreadableFileError(
+            "Choose a .xmind, .md, .opml, .txt or .json file (this one isn't a supported type)"
+        )
+    if ext == "xmind":
+        return parse_xmind(data, filename)
+    if ext == "opml":
+        return parse_opml(data, filename)
+    if ext == "json":
+        return parse_native(_text(data), filename)
+    if ext in ("md", "markdown"):
+        return parse_markdown(_text(data), filename)
+    return parse_text(_text(data), filename)
+
+
+@router.post("/import", response_model=ImportOut, status_code=201)
+async def import_map(
+    file: UploadFile,
+    user: CurrentUser,
+    session: DbSession,
+    folder_id: Annotated[uuid.UUID | None, Form()] = None,
+) -> ImportOut:
+    if folder_id is not None:
+        folder = await session.get(Folder, folder_id)
+        if folder is None or folder.user_id != user.id:
+            raise ApiError(404, "not_found", "Folder not found")
+    data = await _read_limited(file, get_settings().max_upload_mb * 1024 * 1024)
+    filename = safe_filename(file.filename or "map")
+    try:
+        result = parse_file(filename, data)
+    except UnreadableFileError as e:
+        raise ApiError(422, "import_failed", str(e)) from e
+    title = result.title.strip()[:200] or "Imported map"
+    created = await map_ops.new_map(session, user.id, title, folder_id, result.sheets)
+    await session.commit()
+    await session.refresh(created)
+    return ImportOut(map=MapOut.model_validate(created), skipped=result.skipped)
+
+
+ExportFormat = Literal["markdown", "opml", "text", "json"]
+
+
+@router.get("/maps/{map_id}/export")
+async def export_map(
+    map_id: uuid.UUID,
+    user: CurrentUser,
+    session: DbSession,
+    format: Annotated[ExportFormat, Query()],
+) -> Response:
+    found = await owned_map(session, map_id, user)
+    sheets = [
+        {"title": s.title, "content": s.content} for s in await map_ops.sheets_of(session, map_id)
+    ]
+    render, ext, mime = EXPORTERS[format]
+    body = render(found.title, sheets)
+    filename = f"{safe_filename(found.title or 'map')}.{ext}"
+    return Response(
+        body.encode("utf-8"),
+        media_type=f"{mime}; charset=utf-8",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+def thumbnail_key(user_id: uuid.UUID, map_id: uuid.UUID) -> str:
+    return f"{user_id}/{map_id}/thumbnail.png"
+
+
+@router.put("/maps/{map_id}/thumbnail", status_code=204)
+async def put_thumbnail(
+    map_id: uuid.UUID, file: UploadFile, user: CurrentUser, session: DbSession, storage: Storage
+) -> Response:
+    found = await owned_map(session, map_id, user)
+    data = await _read_limited(file, MAX_THUMBNAIL_BYTES)
+    if not data.startswith(_PNG):
+        raise ApiError(415, "unsupported_file", "A thumbnail must be a PNG image")
+    key = thumbnail_key(user.id, map_id)
+    await storage.save(key, data)
+    if found.thumbnail_path != key:
+        found.thumbnail_path = key
+        await session.commit()
+    return Response(status_code=204)
+
+
+@router.get("/maps/{map_id}/thumbnail")
+async def get_thumbnail(
+    map_id: uuid.UUID, user: CurrentUser, session: DbSession, storage: Storage
+) -> Response:
+    found = await owned_map(session, map_id, user)
+    if not found.thumbnail_path:
+        raise ApiError(404, "not_found", "This map has no thumbnail yet")
+    try:
+        data = await storage.read(found.thumbnail_path)
+    except FileNotFoundError as e:
+        raise ApiError(404, "not_found", "This map has no thumbnail yet") from e
+    return Response(
+        data,
+        media_type="image/png",
+        headers={"Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff"},
+    )

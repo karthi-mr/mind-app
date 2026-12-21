@@ -1,7 +1,7 @@
-/** The map menu next to the title: version history and "save as template". */
+/** The map menu next to the title: export, version history and "save as template". */
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, History, LayoutTemplate } from "lucide-react";
+import { ChevronDown, Download, History, LayoutTemplate } from "lucide-react";
 import { useState } from "react";
 import { saveAsTemplate, templatesKey } from "@/api/library";
 import { PromptDialog } from "@/components/Dialogs";
@@ -15,9 +15,10 @@ interface Props {
   title: string;
   saveNow: () => Promise<boolean>;
   onOpenHistory: () => void;
+  onOpenExport: () => void;
 }
 
-export function FileMenu({ mapId, title, saveNow, onOpenHistory }: Props) {
+export function FileMenu({ mapId, title, saveNow, onOpenHistory, onOpenExport }: Props) {
   const qc = useQueryClient();
   const [templateOpen, setTemplateOpen] = useState(false);
   const [category, setCategory] = useState("My templates");
@@ -30,6 +31,9 @@ export function FileMenu({ mapId, title, saveNow, onOpenHistory }: Props) {
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content align="start" sideOffset={6} className="card z-50 min-w-52 p-1 shadow-lg">
+            <Menu.Item className={item} onSelect={onOpenExport}>
+              <Download className="h-4 w-4" /> Export…
+            </Menu.Item>
             <Menu.Item className={item} onSelect={onOpenHistory}>
               <History className="h-4 w-4" /> Version history…
             </Menu.Item>
