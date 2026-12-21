@@ -167,6 +167,7 @@ Choose a structure in the inspector's **Structure** tab: mind map (balanced, clo
 
 ## Styling
 
+- **App colours**: the Theme menu (monitor/sun/moon icon, top right) offers **System** (the default, follows your operating system's light or dark setting as it changes), **Light** or **Dark**.
 - **Themes** (inspector → Theme): 8 original theme families (Aurora, Tide, Grove, Ember, Slate, Orchid, Citrus, Paper), each with a light and a dark version. The canvas follows the app's light/dark mode unless the map pins one. Per map you can also turn rainbow branches on or off, change the background colour and pattern (dots, grid, none), and set compact layout or the sibling/level gaps.
 - **Topic style** (inspector → Style): shape (rectangle, rounded, capsule, ellipse, diamond, underline, none), fill/text/border colours, border width and dash, font, size, bold/italic, alignment, padding, wrap width, and the branch line to its subtopics (curved, straight, elbow, tapered; colour and width). The **format painter** copies one topic's style to the next topic you click (Shift-click to keep painting).
 - **Relationships, boundaries, summaries, callouts**: from the toolbar's Insert menu or the shortcuts above. Click a relationship or boundary to edit it in the inspector; drag a relationship's round handles to bend it.

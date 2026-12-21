@@ -1,15 +1,14 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { LogOut, Moon, Sun } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { useLogout, useMe } from "@/api/auth";
-import { useUiStore } from "@/store/uiStore";
 import { Logo } from "./Logo";
+import { ThemeMenu } from "./ThemeMenu";
 
 export function AppShell() {
   const { data: user } = useMe();
   const logout = useLogout();
   const navigate = useNavigate();
-  const { colorMode, toggleColorMode } = useUiStore();
 
   const onLogout = () => logout.mutate(undefined, { onSettled: () => navigate("/login") });
 
@@ -25,13 +24,7 @@ export function AppShell() {
           <span>MindForge</span>
         </Link>
         <div className="flex-1" />
-        <button
-          className="btn-ghost"
-          onClick={toggleColorMode}
-          aria-label={colorMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-        >
-          {colorMode === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-        </button>
+        <ThemeMenu />
         <Menu.Root>
           <Menu.Trigger
             className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-100"

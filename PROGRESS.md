@@ -223,3 +223,9 @@ Decisions (simplest option):
 - `.xmind` sheets use our default theme; xmind's own styles aren't converted.
 - Imported maps get the file's first central topic (or OPML title) as their title.
 
+### After Phase 8: theme choice
+
+- The sun/moon button is now a **Theme** menu (dashboard header and editor top bar) with **System**, **Light** and **Dark**. System is the default and follows the operating system's setting live, without a reload; Light and Dark stay fixed whatever the system does. The choice is saved per browser (`mf-theme` in localStorage) and applied before the first paint, so there's no flash of the wrong colours.
+- Before this, the button saved Light or Dark permanently, with no way back to following the system.
+- The map canvas follows the app's colours, as before (each map theme has a light and a dark variant).
+

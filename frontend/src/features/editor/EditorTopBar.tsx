@@ -4,12 +4,10 @@ import {
   ChevronDown,
   CornerDownRight,
   ListTree,
-  Moon,
   Shapes,
   PanelRight,
   Plus,
   Redo2,
-  Sun,
   Undo2,
   Expand,
   Presentation,
@@ -19,6 +17,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useRenameMap } from "@/api/maps";
 import { Logo } from "@/components/Logo";
+import { ThemeMenu } from "@/components/ThemeMenu";
 import { useDocStore } from "@/store/documentStore";
 import { useUiStore } from "@/store/uiStore";
 import {
@@ -79,7 +78,7 @@ function MapTitle({ mapId, title }: { mapId: string; title: string }) {
 export function EditorTopBar({ mapId, title, status, error, fileMenu }: Props) {
   const canUndo = useDocStore((s) => s.past.length > 0);
   const canRedo = useDocStore((s) => s.future.length > 0);
-  const { colorMode, toggleColorMode, inspectorOpen, setInspectorOpen } = useUiStore();
+  const { inspectorOpen, setInspectorOpen } = useUiStore();
   const findOpen = useViewStore((s) => s.find.open);
   const icon = "h-4 w-4";
   const item =
@@ -209,13 +208,7 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu }: Props) {
         </button>
         <div className="mx-1 h-5 w-px bg-slate-200 dark:bg-slate-700" />
         <ShortcutsDialog />
-        <button
-          className="btn-ghost px-2"
-          onClick={toggleColorMode}
-          aria-label={colorMode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-        >
-          {colorMode === "dark" ? <Sun className={icon} /> : <Moon className={icon} />}
-        </button>
+        <ThemeMenu className="btn-ghost px-2" iconClassName={icon} />
         <button
           className="btn-ghost px-2"
           onClick={() => setInspectorOpen(!inspectorOpen)}
