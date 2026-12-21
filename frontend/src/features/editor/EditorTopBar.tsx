@@ -15,7 +15,7 @@ import {
   Presentation,
   Search,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useRenameMap } from "@/api/maps";
 import { Logo } from "@/components/Logo";
@@ -45,6 +45,8 @@ interface Props {
   title: string;
   status: SaveStatus;
   error: string | null;
+  /** The map menu (versions, templates), shown after the title. */
+  fileMenu?: ReactNode;
 }
 
 function MapTitle({ mapId, title }: { mapId: string; title: string }) {
@@ -74,7 +76,7 @@ function MapTitle({ mapId, title }: { mapId: string; title: string }) {
   );
 }
 
-export function EditorTopBar({ mapId, title, status, error }: Props) {
+export function EditorTopBar({ mapId, title, status, error, fileMenu }: Props) {
   const canUndo = useDocStore((s) => s.past.length > 0);
   const canRedo = useDocStore((s) => s.future.length > 0);
   const { colorMode, toggleColorMode, inspectorOpen, setInspectorOpen } = useUiStore();
@@ -90,6 +92,7 @@ export function EditorTopBar({ mapId, title, status, error }: Props) {
       </Link>
       <Logo size={22} />
       <MapTitle mapId={mapId} title={title} />
+      {fileMenu}
       <div className="ml-1 hidden shrink-0 whitespace-nowrap md:block">
         <SaveIndicator status={status} error={error} />
       </div>

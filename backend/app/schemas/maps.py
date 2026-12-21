@@ -8,11 +8,17 @@ from pydantic import BaseModel, ConfigDict, Field
 class MapCreate(BaseModel):
     title: str = Field(default="Untitled map", min_length=1, max_length=300)
     folder_id: uuid.UUID | None = None
+    # A built-in template or skeleton, or one of the user's own templates.
+    template_id: uuid.UUID | None = None
 
 
 class MapUpdate(BaseModel):
+    """Only the fields sent are changed; `folder_id: null` moves a map out of its folder."""
+
     title: str | None = Field(default=None, min_length=1, max_length=300)
     is_starred: bool | None = None
+    folder_id: uuid.UUID | None = None
+    archived: bool | None = None
 
 
 class MapOut(BaseModel):

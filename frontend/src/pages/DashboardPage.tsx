@@ -1,14 +1,22 @@
 import clsx from "clsx";
-import { LayoutGrid, List, Network, Plus, Search, Star } from "lucide-react";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useCreateMap, useMaps } from "@/api/maps";
+import { Folder, LayoutGrid, List, Network, Plus, Search } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useFolders, useMaps, useTopicSearch } from "@/api/maps";
+import { FolderList } from "@/features/dashboard/FolderList";
+import { folderPath } from "@/features/dashboard/folders";
+import { MapCard, MapRow } from "@/features/dashboard/MapItems";
+import { NewMapDialog } from "@/features/dashboard/NewMapDialog";
 import { useDebounced } from "@/hooks/useDebounced";
+import { openLastOnStartup, recentMapIds, setOpenLastOnStartup, startupMapId } from "@/lib/recent";
 import { useUiStore } from "@/store/uiStore";
 import type { MapSort, MapSummary, MapView } from "@/types/api";
 
-const VIEWS: { id: MapView; label: string }[] = [
+type DashView = MapView | "recent";
+
+const VIEWS: { id: DashView; label: string }[] = [
   { id: "active", label: "All maps" },
+  { id: "recent", label: "Recent" },
   { id: "starred", label: "Starred" },
   { id: "archived", label: "Archived" },
   { id: "trash", label: "Trash" },
@@ -21,61 +29,114 @@ const SORTS: { id: MapSort; label: string }[] = [
   { id: "title_desc", label: "Title Z–A" },
 ];
 
-const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const navClass = (active: boolean) =>
+  clsx(
+    "w-full rounded-lg px-3 py-2 text-left text-sm",
+    active
+      ? "bg-slate-100 font-medium text-slate-900 dark:bg-slate-800 dark:text-white"
+      : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
+  );
+
+function isView(v: string | null): v is DashView {
+  return VIEWS.some((x) => x.id === v);
+}
 
 export function DashboardPage() {
-  const [view, setView] = useState<MapView>("active");
+  const [params, setParams] = useSearchParams();
+  const folderId = params.get("folder");
+  const rawView = params.get("view");
+  const view: DashView = folderId ? "active" : isView(rawView) ? rawView : "active";
   const [sort, setSort] = useState<MapSort>("updated_desc");
   const [query, setQuery] = useState("");
+  const [newOpen, setNewOpen] = useState(false);
+  const [openLast, setOpenLast] = useState(openLastOnStartup);
   const q = useDebounced(query, 250);
   const { dashboardLayout, setDashboardLayout } = useUiStore();
-  const maps = useMaps({ view, sort, q });
-  const createMap = useCreateMap();
   const navigate = useNavigate();
+  const folders = useFolders();
+  const maps = useMaps({
+    view: view === "recent" ? "active" : view,
+    sort,
+    q,
+    folderId,
+  });
+  const searching = q.trim().length > 0;
+  const hits = useTopicSearch(view === "trash" ? "" : q);
 
-  const onCreate = () =>
-    createMap.mutate("Untitled map", { onSuccess: (m) => navigate(`/maps/${m.id}`) });
+  // "Open my last map on startup": once per browser session.
+  useEffect(() => {
+    const id = startupMapId();
+    if (id) navigate(`/maps/${id}`, { replace: true });
+  }, [navigate]);
+
+  const shown = useMemo((): MapSummary[] | undefined => {
+    if (!maps.data || view !== "recent") return maps.data;
+    const byId = new Map(maps.data.map((m) => [m.id, m]));
+    return recentMapIds().flatMap((id) => byId.get(id) ?? []);
+  }, [maps.data, view]);
+
+  const select = (next: { view?: DashView; folder?: string | null }) => {
+    const p = new URLSearchParams();
+    if (next.folder) p.set("folder", next.folder);
+    else if (next.view && next.view !== "active") p.set("view", next.view);
+    setParams(p);
+  };
+
+  const heading = folderId
+    ? folderPath(folders.data ?? [], folderId) || "Folder"
+    : VIEWS.find((v) => v.id === view)?.label;
 
   return (
     <div className="mx-auto flex max-w-6xl gap-8 px-4 py-8">
-      <nav aria-label="Map views" className="hidden w-44 shrink-0 md:block">
-        <button
-          className="btn-primary mb-4 w-full"
-          onClick={onCreate}
-          disabled={createMap.isPending}
-        >
+      <nav aria-label="Map views" className="hidden w-52 shrink-0 md:block">
+        <button className="btn-primary mb-4 w-full" onClick={() => setNewOpen(true)}>
           <Plus className="h-4 w-4" /> New map
         </button>
         <ul className="space-y-1">
-          {VIEWS.map((v) => (
-            <li key={v.id}>
-              <button
-                className={clsx(
-                  "w-full rounded-lg px-3 py-2 text-left text-sm",
-                  view === v.id
-                    ? "bg-brand-50 font-medium text-brand-700 dark:bg-brand-900/40 dark:text-brand-200"
-                    : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
-                )}
-                aria-current={view === v.id ? "page" : undefined}
-                onClick={() => setView(v.id)}
-              >
-                {v.label}
-              </button>
-            </li>
-          ))}
+          {VIEWS.map((v) => {
+            const active = !folderId && view === v.id;
+            return (
+              <li key={v.id}>
+                <button
+                  className={navClass(active)}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => select({ view: v.id })}
+                >
+                  {v.label}
+                </button>
+              </li>
+            );
+          })}
         </ul>
+        <FolderList
+          selected={folderId}
+          onSelect={(id) => select(id ? { folder: id } : { view: "active" })}
+        />
+        <label className="mt-8 flex items-start gap-2 px-3 text-xs text-slate-500">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={openLast}
+            onChange={(e) => {
+              setOpenLastOnStartup(e.target.checked);
+              setOpenLast(e.target.checked);
+            }}
+          />
+          Open my last map when MindForge starts
+        </label>
       </nav>
 
       <section className="min-w-0 flex-1">
         <div className="mb-6 flex flex-wrap items-center gap-3">
-          <h1 className="mr-auto text-2xl font-semibold">
-            {VIEWS.find((v) => v.id === view)?.label}
+          <h1 className="mr-auto flex min-w-0 items-center gap-2 text-2xl font-semibold">
+            {folderId && <Folder className="h-6 w-6 shrink-0 text-slate-400" aria-hidden />}
+            <span className="truncate">{heading}</span>
           </h1>
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
             <input
               className="input w-56 pl-9"
-              placeholder="Search maps"
+              placeholder="Search maps and topics"
               aria-label="Search maps"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -86,6 +147,7 @@ export function DashboardPage() {
             aria-label="Sort maps"
             value={sort}
             onChange={(e) => setSort(e.target.value as MapSort)}
+            disabled={view === "recent"}
           >
             {SORTS.map((s) => (
               <option key={s.id} value={s.id}>
@@ -121,21 +183,35 @@ export function DashboardPage() {
               <List className="h-4 w-4" />
             </button>
           </div>
-          <button className="btn-primary md:hidden" onClick={onCreate} aria-label="New map">
+          <button
+            className="btn-primary md:hidden"
+            onClick={() => setNewOpen(true)}
+            aria-label="New map"
+          >
             <Plus className="h-4 w-4" />
           </button>
         </div>
 
+        {view === "trash" && (
+          <p className="mb-4 text-sm text-slate-500">
+            Maps in the trash are deleted for good after 30 days.
+          </p>
+        )}
         {maps.isLoading && <p className="text-sm text-slate-500">Loading maps…</p>}
         {maps.isError && (
           <p role="alert" className="text-sm text-red-600">
             Could not load maps: {maps.error.message}
           </p>
         )}
-        {maps.data && maps.data.length === 0 && (
-          <EmptyState view={view} searching={q.trim().length > 0} onCreate={onCreate} />
+        {shown && shown.length === 0 && (
+          <EmptyState
+            view={view}
+            inFolder={folderId !== null}
+            searching={searching}
+            onCreate={() => setNewOpen(true)}
+          />
         )}
-        {maps.data && maps.data.length > 0 && (
+        {shown && shown.length > 0 && (
           <ul
             className={clsx(
               dashboardLayout === "grid"
@@ -143,7 +219,7 @@ export function DashboardPage() {
                 : "card divide-y divide-slate-200 dark:divide-slate-800",
             )}
           >
-            {maps.data.map((m) =>
+            {shown.map((m) =>
               dashboardLayout === "grid" ? (
                 <MapCard key={m.id} map={m} />
               ) : (
@@ -152,78 +228,63 @@ export function DashboardPage() {
             )}
           </ul>
         )}
-      </section>
-    </div>
-  );
-}
 
-function MapCard({ map }: { map: MapSummary }) {
-  return (
-    <li>
-      <Link
-        to={`/maps/${map.id}`}
-        className="card block overflow-hidden transition hover:shadow-md"
-      >
-        <div className="flex h-36 items-center justify-center bg-gradient-to-br from-brand-50 to-slate-100 dark:from-slate-800 dark:to-slate-900">
-          <Network className="h-10 w-10 text-brand-400" aria-hidden />
-        </div>
-        <div className="flex items-start gap-2 p-3">
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-medium">{map.title}</div>
-            <div className="text-xs text-slate-500">
-              Edited {timeFormat.format(new Date(map.updated_at))}
-            </div>
-          </div>
-          {map.is_starred && (
-            <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-label="Starred" />
-          )}
-        </div>
-      </Link>
-    </li>
-  );
-}
-
-function MapRow({ map }: { map: MapSummary }) {
-  return (
-    <li>
-      <Link
-        to={`/maps/${map.id}`}
-        className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-      >
-        <Network className="h-5 w-5 text-brand-400" aria-hidden />
-        <span className="flex-1 truncate font-medium">{map.title}</span>
-        {map.is_starred && (
-          <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-label="Starred" />
+        {searching && hits.data && hits.data.length > 0 && (
+          <section className="mt-8" aria-label="Matching topics">
+            <h2 className="mb-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
+              Matching topics
+            </h2>
+            <ul className="card divide-y divide-slate-200 dark:divide-slate-800">
+              {hits.data.map((h) => (
+                <li key={`${h.sheet_id}:${h.topic_id}`}>
+                  <Link
+                    to={`/maps/${h.map_id}?sheet=${h.sheet_id}&topic=${encodeURIComponent(h.topic_id)}`}
+                    className="block px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                  >
+                    <div className="truncate text-sm">{h.text}</div>
+                    <div className="truncate text-xs text-slate-500">
+                      {h.map_title} · {h.sheet_title}
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-        <span className="text-xs text-slate-500">
-          {timeFormat.format(new Date(map.updated_at))}
-        </span>
-      </Link>
-    </li>
+      </section>
+      <NewMapDialog open={newOpen} onOpenChange={setNewOpen} folderId={folderId} />
+    </div>
   );
 }
 
 function EmptyState({
   view,
+  inFolder,
   searching,
   onCreate,
 }: {
-  view: MapView;
+  view: DashView;
+  inFolder: boolean;
   searching: boolean;
   onCreate: () => void;
 }) {
   const message = searching
     ? "No maps match your search."
-    : view === "active"
-      ? "You don't have any maps yet."
-      : `Nothing in ${VIEWS.find((v) => v.id === view)?.label.toLowerCase()}.`;
+    : inFolder
+      ? "This folder is empty."
+      : view === "active"
+        ? "You don't have any maps yet."
+        : view === "recent"
+          ? "Maps you open will show up here."
+          : `Nothing in ${VIEWS.find((v) => v.id === view)?.label.toLowerCase()}.`;
+  const canCreate = (view === "active" || inFolder) && !searching;
   return (
     <div className="card flex flex-col items-center gap-4 px-6 py-16 text-center">
       <Network className="h-12 w-12 text-slate-300 dark:text-slate-600" aria-hidden />
       <p className="text-slate-500">{message}</p>
-      {view === "active" && !searching && (
+      {canCreate && (
         <button className="btn-primary" onClick={onCreate}>
-          <Plus className="h-4 w-4" /> Create your first map
+          <Plus className="h-4 w-4" /> {inFolder ? "New map here" : "Create your first map"}
         </button>
       )}
     </div>

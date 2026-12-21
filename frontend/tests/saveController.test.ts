@@ -112,4 +112,38 @@ describe("SaveController", () => {
     await t.ctl.flush();
     expect(t.saveSpy).not.toHaveBeenCalled();
   });
+
+  it("settle() waits for a save already running and saves edits made during it", async () => {
+    const gate: { release?: () => void } = {};
+    const t = setup(
+      (rev) =>
+        new Promise((resolve) => {
+          gate.release = () => resolve({ revision: rev + 1 });
+        }),
+    );
+    t.edit();
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY);
+    expect(t.saveSpy).toHaveBeenCalledTimes(1); // first save in flight
+    t.edit(); // an edit while it runs
+    let settled: boolean | null = null;
+    void t.ctl.settle().then((ok) => {
+      settled = ok;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBeNull();
+    gate.release?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.saveSpy).toHaveBeenCalledTimes(2); // the later edit is saved too
+    gate.release?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(true);
+    expect(t.ctl.hasUnsavedChanges()).toBe(false);
+  });
+
+  it("settle() reports false when the save fails", async () => {
+    const t = setup(() => Promise.reject(new ApiError(409, "revision_conflict", "Conflict")));
+    t.edit();
+    expect(await t.ctl.settle()).toBe(false);
+    expect(t.statuses.at(-1)).toBe("conflict");
+  });
 });

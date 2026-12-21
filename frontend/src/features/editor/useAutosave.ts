@@ -8,6 +8,8 @@ export interface AutosaveState {
   error: string | null;
   reloadFromServer: () => Promise<void>;
   keepMine: () => Promise<void>;
+  /** Save pending edits and wait; true when everything is saved. */
+  saveNow: () => Promise<boolean>;
 }
 
 /** Wires the document store to a SaveController for the open sheet. */
@@ -84,5 +86,10 @@ export function useAutosave(sheetId: string | null): AutosaveState {
     await controller.current?.resolveConflictKeepMine();
   }, [sheetId]);
 
-  return { status, error, reloadFromServer, keepMine };
+  const saveNow = useCallback(
+    async () => (controller.current ? controller.current.settle() : true),
+    [],
+  );
+
+  return { status, error, reloadFromServer, keepMine, saveNow };
 }

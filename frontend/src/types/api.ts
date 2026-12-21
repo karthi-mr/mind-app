@@ -1,3 +1,5 @@
+import type { SheetContent } from "./sheet";
+
 export interface User {
   id: string;
   email: string;
@@ -23,4 +25,42 @@ export type MapView = "active" | "starred" | "archived" | "trash";
 
 export interface PublicConfig {
   aiEnabled: boolean;
+}
+
+export interface Folder {
+  id: string;
+  name: string;
+  parent_id: string | null;
+  created_at: string;
+}
+
+export interface VersionSummary {
+  id: string;
+  map_id: string;
+  created_at: string;
+  label: string | null;
+  is_auto: boolean;
+}
+
+export interface VersionDetail extends VersionSummary {
+  sheets: { id: string; title: string; position: number; content: SheetContent }[];
+}
+
+export interface TemplateSummary {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  is_builtin: boolean;
+  is_skeleton: boolean;
+  preview: SheetContent;
+}
+
+export interface SearchHit {
+  map_id: string;
+  map_title: string;
+  sheet_id: string;
+  sheet_title: string;
+  topic_id: string;
+  text: string;
 }

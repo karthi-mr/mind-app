@@ -30,7 +30,7 @@ export interface SaveDeps {
 
 export class SaveController {
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private inFlight = false;
+  private running: Promise<void> | null = null;
   private rerun = false;
   private failures = 0;
   private savedChangeId: number;
@@ -64,6 +64,16 @@ export class SaveController {
   flush(): Promise<void> {
     this.clearTimer();
     return this.run();
+  }
+
+  /**
+   * Save now and wait for any save already running, e.g. before switching sheets.
+   * Resolves true when nothing is left unsaved (false when offline or in conflict).
+   */
+  async settle(): Promise<boolean> {
+    this.clearTimer();
+    await this.run();
+    return !this.hasUnsavedChanges();
   }
 
   retryNow(): void {
@@ -107,17 +117,35 @@ export class SaveController {
     if (!this.disposed) this.deps.onStatus(status, error);
   }
 
-  private async run(): Promise<void> {
-    if (this.inFlight) {
+  /** One save pass at a time; a call during a save asks for another pass and waits for it. */
+  private run(): Promise<void> {
+    if (this.running) {
       this.rerun = true;
-      return;
+      return this.running;
     }
+    this.running = this.loop().finally(() => {
+      this.running = null;
+    });
+    return this.running;
+  }
+
+  private async loop(): Promise<void> {
+    do {
+      this.rerun = false;
+      await this.once();
+    } while (
+      this.rerun &&
+      !this.disposed &&
+      (this.status === "pending" || this.status === "saved")
+    );
+  }
+
+  private async once(): Promise<void> {
     const snap = this.deps.snapshot();
     if (!snap || snap.changeId === this.savedChangeId) {
       if (this.status === "pending") this.setStatus("saved");
       return;
     }
-    this.inFlight = true;
     if (this.status !== "offline") this.setStatus("saving");
     try {
       const { revision } = await this.deps.save(snap.content, snap.revision);
@@ -128,12 +156,6 @@ export class SaveController {
       if (this.hasUnsavedChanges()) this.rerun = true;
     } catch (err) {
       this.handleError(err);
-    } finally {
-      this.inFlight = false;
-    }
-    if (this.rerun && !this.disposed && (this.status === "pending" || this.status === "saved")) {
-      this.rerun = false;
-      await this.run();
     }
   }
 

@@ -73,9 +73,10 @@ describe("dashboard", () => {
       return { status: 200, body: [] };
     });
     renderWithProviders(<AppRoutes />, "/maps");
-    await userEvent
-      .setup()
-      .click(await screen.findByRole("button", { name: /create your first map/i }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /create your first map/i }));
+    await user.click(await screen.findByRole("tab", { name: "Blank" }));
+    await user.click(screen.getByRole("button", { name: /blank map/i }));
     expect(await screen.findByRole("tree", { name: "Project plan" })).toBeInTheDocument();
   });
 });

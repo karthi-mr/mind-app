@@ -4,7 +4,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.errors import install_error_handlers
 from app.logging_config import configure_logging, log_requests
-from app.routers import attachments, auth, health, maps, sheets
+from app.routers import (
+    attachments,
+    auth,
+    folders,
+    health,
+    maps,
+    search,
+    sheets,
+    templates,
+    versions,
+)
 
 
 def create_app() -> FastAPI:
@@ -34,6 +44,10 @@ def create_app() -> FastAPI:
     api.include_router(maps.router)
     api.include_router(sheets.router)
     api.include_router(attachments.router)
+    api.include_router(folders.router)
+    api.include_router(versions.router)
+    api.include_router(templates.router)
+    api.include_router(search.router)
     app.include_router(api)
     return app
 

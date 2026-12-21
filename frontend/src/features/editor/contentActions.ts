@@ -2,6 +2,7 @@
 import { useCanvasStore } from "@/canvas/canvasStore";
 import type { IndicatorKind } from "@/store/contentOps";
 import { useDocStore } from "@/store/documentStore";
+import { useSheetNav } from "./sheetNav";
 import { useUiStore } from "@/store/uiStore";
 import type { Hyperlink } from "@/types/sheet";
 
@@ -44,8 +45,7 @@ export function followLink(link: Hyperlink, navigate: Navigate): void {
       navigate(`/maps/${link.target}`);
       return;
     case "sheet":
-      // Multiple sheets arrive in Phase 7; until then a sheet link opens the inspector.
-      useUiStore.getState().openInspector("topic", "link");
+      void useSheetNav.getState().switchTo(link.target);
   }
 }
 

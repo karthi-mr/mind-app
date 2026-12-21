@@ -1,5 +1,6 @@
 """Keep topic_search in step with a sheet's content (called on every save)."""
 
+import re
 import uuid
 
 from sqlalchemy import delete, func, insert
@@ -36,3 +37,14 @@ async def reindex_sheet(
     ]
     for start in range(0, len(rows), _CHUNK):
         await session.execute(insert(TopicSearch).values(rows[start : start + _CHUNK]))
+
+
+def prefix_tsquery(q: str) -> str | None:
+    """A safe prefix query for to_tsquery: "road pla" -> "road:* & pla:*" (None if no words)."""
+    words = re.findall(r"\w+", q.lower())[:10]
+    return " & ".join(f"{w}:*" for w in words) or None
+
+
+def like_pattern(q: str) -> str:
+    escaped = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"

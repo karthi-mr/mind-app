@@ -135,6 +135,15 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
 | Paste or drop a file | Add it to the topic: the first image becomes the topic image, other files become attachments |
 | Click an icon on a topic | Open its notes, link, attachments, task or comments (hover the notes icon for a preview) |
 
+## Files
+
+- **Dashboard**: All maps, Recent, Starred, Archived and Trash, plus nested **folders** in the sidebar. Each map's ⋯ menu can rename, duplicate, star, move to a folder, archive or move it to the trash; from the trash you can restore it or delete it forever. Maps stay in the trash for 30 days.
+- **Search** matches map titles and the text of every topic, and lists matching topics; click one to open it.
+- **New map**: blank, from a **skeleton** (an empty shape of any structure) or from one of 14 **templates**. In a map, the menu next to the title has **Save as template**.
+- **Sheets**: tabs at the bottom of the editor. Click to switch, double-click to rename, drag to reorder; the ⌃ menu on a tab duplicates, moves or deletes it.
+- **Version history** (menu next to the title): a snapshot is kept automatically every 10 minutes while you edit, and **Save version** keeps a named one. Preview any version and restore it; the state before a restore is kept as a version too.
+- Tick **Open my last map when MindForge starts** in the dashboard sidebar to go straight back to your last map.
+
 ## Structures
 
 Choose a structure in the inspector's **Structure** tab: mind map (balanced, clockwise, anticlockwise), logic chart, org chart, tree chart, brace map (right/left or down/up), timeline (horizontal/vertical), fishbone (head right/left), matrix and tree table. Select a topic and tick **Use its own structure** to lay out just that branch differently. The layout engine (`frontend/src/layout`) has one file per structure; each lays out a subtree as a block that its parent places as one unit.

@@ -3,31 +3,35 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMaps } from "@/api/maps";
 import { followLink } from "@/features/editor/contentActions";
+import { useSheetNav } from "@/features/editor/sheetNav";
 import { normalizeUrl, setHyperlink } from "@/store/contentOps";
 import { useDocStore } from "@/store/documentStore";
 import type { Hyperlink, SheetContent, Topic } from "@/types/sheet";
 import { edit, fieldClass } from "../inspectorState";
 import { Section, SmallButton } from "../shared";
 
-type Kind = "url" | "topic" | "map";
+type Kind = Hyperlink["kind"];
 
 const KINDS: { id: Kind; label: string }[] = [
   { id: "url", label: "Web" },
   { id: "topic", label: "Topic" },
+  { id: "sheet", label: "Sheet" },
   { id: "map", label: "Map" },
 ];
 
 export function LinkSection({ sheet, topic }: { sheet: SheetContent; topic: Topic }) {
   const link = topic.hyperlink;
-  const [kind, setKind] = useState<Kind>(link && link.kind !== "sheet" ? link.kind : "url");
+  const [kind, setKind] = useState<Kind>(link?.kind ?? "url");
   const [url, setUrl] = useState(link?.kind === "url" ? link.target : "");
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const mapId = useDocStore((s) => s.mapId);
   const maps = useMaps({ view: "active", sort: "title_asc", q: "" });
+  const sheets = useSheetNav((s) => s.sheets);
+  const currentSheet = useSheetNav((s) => s.currentId);
 
   useEffect(() => {
-    setKind(link && link.kind !== "sheet" ? link.kind : "url");
+    setKind(link?.kind ?? "url");
     setUrl(link?.kind === "url" ? link.target : "");
     setError(null);
   }, [link, topic.id]);
@@ -134,6 +138,25 @@ export function LinkSection({ sheet, topic }: { sheet: SheetContent; topic: Topi
               {t.title.length > 60 ? `${t.title.slice(0, 59)}…` : t.title}
             </option>
           ))}
+        </select>
+      )}
+      {kind === "sheet" && (
+        <select
+          aria-label="Linked sheet"
+          value={link?.kind === "sheet" ? link.target : ""}
+          onChange={(e) => e.target.value && save({ kind: "sheet", target: e.target.value })}
+          className={fieldClass}
+        >
+          <option value="">
+            {sheets.length < 2 ? "Add another sheet to link to it" : "Choose a sheet…"}
+          </option>
+          {sheets
+            .filter((s) => s.id !== currentSheet)
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title}
+              </option>
+            ))}
         </select>
       )}
       {kind === "map" && (

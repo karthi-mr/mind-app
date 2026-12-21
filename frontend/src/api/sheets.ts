@@ -18,3 +18,23 @@ export function saveSheet(
 ): Promise<{ revision: number; updated_at: string }> {
   return api(`/sheets/${sheetId}`, { method: "PUT", body: json({ content, revision }) });
 }
+
+export function createSheet(mapId: string, title?: string): Promise<SheetSummary> {
+  return api(`/maps/${mapId}/sheets`, { method: "POST", body: json(title ? { title } : {}) });
+}
+
+export function renameSheet(sheetId: string, title: string): Promise<SheetSummary> {
+  return api(`/sheets/${sheetId}`, { method: "PATCH", body: json({ title }) });
+}
+
+export function duplicateSheet(sheetId: string): Promise<SheetSummary> {
+  return api(`/sheets/${sheetId}/duplicate`, { method: "POST" });
+}
+
+export function deleteSheet(sheetId: string): Promise<void> {
+  return api(`/sheets/${sheetId}`, { method: "DELETE" });
+}
+
+export function reorderSheets(mapId: string, ids: string[]): Promise<SheetSummary[]> {
+  return api(`/maps/${mapId}/sheets/order`, { method: "PUT", body: json({ ids }) });
+}

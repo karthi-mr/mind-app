@@ -5,11 +5,11 @@
 | 1. Foundation | ✅ Done (2026-12-21) |
 | 2. Core editor | ✅ Done (2026-12-21) |
 | 3. Content | ✅ Done (2026-12-21) |
-| 4. All structures | ⏳ Next |
-| 5. Connectors & styling | — |
-| 6. Views | — |
-| 7. Files | — |
-| 8. Import/export | — |
+| 4. All structures | ✅ Done (2026-12-21) |
+| 5. Connectors & styling | ✅ Done (2026-12-21) |
+| 6. Views | ✅ Done (2026-12-21) |
+| 7. Files | ✅ Done (2026-12-21) |
+| 8. Import/export | ⏳ Next |
 | 9. Sharing + AI | — |
 | 10. Hardening | — |
 
@@ -177,3 +177,28 @@ Decisions (simplest option):
 - Find, filters and the Gantt work on the open sheet; Phase 7 extends find to all sheets.
 - Brainstorm groups always become new main topics (not merged into existing ones).
 - Relationships are not dimmed by filters or slides.
+
+## Phase 7 — Files ✅
+
+- **Multiple sheets**: tabs along the bottom of the editor to switch, add, rename (double-click), duplicate, reorder (drag, or Move left/right) and delete. The open sheet is in the URL (`?sheet=`). Switching sheets first saves the open one and waits for it (`SaveController.settle()`), so edits made just before switching are never lost; if the save can't go through, the sheet stays open with a message.
+- **Sheet API**: `POST /maps/{id}/sheets`, `PATCH /sheets/{id}`, `PUT /maps/{id}/sheets/order`, `POST /sheets/{id}/duplicate`, `DELETE /sheets/{id}` (refused for the last sheet; a version is kept first, so a deleted sheet can be restored).
+- **Map lifecycle**: star, archive/unarchive, duplicate (all sheets), move to folder, trash, restore, and delete forever (only from the trash; also deletes the map's uploaded files). The trash is emptied lazily: maps trashed more than 30 days ago are deleted when the trash is listed.
+- **Folders**: nested folders in the dashboard sidebar (new, subfolder, rename, delete). Deleting a folder moves its maps and subfolders up a level; nothing is deleted. Moves that would put a folder inside itself are refused.
+- **Version history** (map menu next to the title): automatic snapshots on save, at most one every 10 minutes of editing (the newest 50 automatic ones are kept), plus named versions you save. Each version holds every sheet; the dialog previews any sheet read-only. Restoring first keeps the current state as a "Before restore" version, then replaces every sheet and bumps the map revision.
+- **Templates and skeletons**: the New map dialog has Blank, Skeletons (one empty shape per structure, 9 in all) and Templates (14 original ones: SWOT analysis, project plan, meeting notes, study roadmap, weekly planner, book summary, decision tree, root cause (fishbone), org chart, timeline, brainstorm, learning path, quarterly goals, pros and cons) with drawn previews. **Save as template** (map menu) copies every sheet into your own templates, which you can delete from the gallery.
+- **Search**: the dashboard search matches map titles and topic text (titles, labels, notes, by word prefix), and lists matching topics; clicking one opens the map on that sheet with the topic selected. Find in the editor also shows how many matches the map's other sheets have, with a button to jump there.
+- **Recent and startup**: a Recent view (maps opened in this browser, newest first) and an "Open my last map when MindForge starts" option.
+- **Sheet links**: the Link section now offers "Sheet", and following one opens that sheet.
+- **Tests**: 96 backend and 336 frontend tests pass in Docker; lint clean; `make verify-clean` passes; checked in a browser on the user's stack (data kept).
+
+Fixed while testing:
+- The template gallery crashed the page: built-in templates were sent without the default `style` on boundaries and relationships. Built-ins now go through the sheet model before being served, a test checks they match saved-sheet form, and a preview that fails to draw now shows an empty box instead of breaking the page.
+- `SaveController.flush()` returned at once while a save was running, so it couldn't be awaited; saves now run one pass at a time and `settle()` waits for everything.
+
+Decisions (simplest option):
+- Built-in templates and skeletons live in code (`backend/app/services/builtin_templates.py`) with stable ids, not in the `templates` table; only your own templates are rows. The `maps.is_template` column is unused.
+- Creating, renaming, reordering, duplicating or deleting a sheet doesn't change the map revision (no sheet's content changes), so it never makes an open editor's next save conflict. Saving content and restoring a version do bump it.
+- Dashboard thumbnails are still an icon; real thumbnails come with the PNG export in Phase 8.
+- Recent maps and the startup option are stored in the browser, not on the server.
+- Templates saved from a map keep its images and attachments by reference, so they show only for you (uploads are owner-only).
+

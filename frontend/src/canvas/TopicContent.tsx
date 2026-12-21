@@ -21,7 +21,9 @@ function indicatorTitle(kind: IndicatorKind, topic: Topic): string {
         ? `Open ${topic.hyperlink.target}`
         : topic.hyperlink?.kind === "topic"
           ? "Go to linked topic"
-          : "Open linked map";
+          : topic.hyperlink?.kind === "sheet"
+            ? "Open linked sheet"
+            : "Open linked map";
     case "attachment":
       return `${topic.attachments.length} attachment${topic.attachments.length === 1 ? "" : "s"}`;
     case "comments":

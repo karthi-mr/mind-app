@@ -1,13 +1,19 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useMap } from "@/api/maps";
-import { getSheet, listSheets } from "@/api/sheets";
+import { getSheet } from "@/api/sheets";
 import { MapCanvas } from "@/canvas/MapCanvas";
 import { ZoomControls } from "@/canvas/ZoomControls";
 import { FullPageSpinner } from "@/components/Spinner";
 import { ConflictDialog } from "@/features/editor/ConflictDialog";
 import { EditorTopBar } from "@/features/editor/EditorTopBar";
+import { FileMenu } from "@/features/editor/FileMenu";
+import { SheetTabs } from "@/features/editor/SheetTabs";
+import { useSheetNav } from "@/features/editor/sheetNav";
+import { sheetsKey, useSheets } from "@/features/editor/useSheets";
+import { VersionHistory } from "@/features/editor/VersionHistory";
+import { recordRecentMap } from "@/lib/recent";
 import { setUploadQueryClient } from "@/features/editor/uploads";
 import { useAutosave } from "@/features/editor/useAutosave";
 import { Inspector } from "@/features/inspector/Inspector";
@@ -19,13 +25,23 @@ import { GanttView } from "@/features/views/GanttView";
 import { OutlineView } from "@/features/views/OutlineView";
 import { PitchMode } from "@/features/views/PitchMode";
 import { ZenExit } from "@/features/views/ZenExit";
-import { openFind, setZen, showView, startPitch, toggleZen } from "@/features/views/viewCommands";
+import {
+  openFind,
+  revealTopic,
+  setZen,
+  showView,
+  startPitch,
+  toggleZen,
+} from "@/features/views/viewCommands";
 import { VIEW_KEYMAP } from "@/features/views/viewKeymap";
 import { useViewStore } from "@/features/views/viewStore";
+import type { SheetSummary } from "@/types/sheet";
 
 export function EditorPage() {
   const { mapId = "" } = useParams();
+  const [params, setParams] = useSearchParams();
   const map = useMap(mapId);
+  const [historyOpen, setHistoryOpen] = useState(false);
   // Only trust the store once *this* page has loaded into it (it may hold a previous visit).
   const [loadedSheetId, setLoadedSheetId] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -33,6 +49,7 @@ export function EditorPage() {
   // Views and modes start fresh for each map.
   useEffect(() => {
     useViewStore.getState().reset();
+    recordRecentMap(mapId);
   }, [mapId]);
 
   // View shortcuts work wherever focus is on the page.
@@ -75,15 +92,24 @@ export function EditorPage() {
     return () => setUploadQueryClient(null);
   }, [queryClient]);
 
-  // Multiple sheets arrive in Phase 7; for now open the first one.
-  const firstSheet = useQuery({
+  const autosave = useAutosave(loadedSheetId);
+  const sheets = useSheets(mapId, autosave.saveNow);
+  const wanted = sheets.currentId;
+
+  useEffect(() => {
+    useSheetNav.setState({
+      sheets: sheets.sheets ?? [],
+      currentId: loadedSheetId,
+      switchTo: sheets.switchTo,
+    });
+  }, [sheets.sheets, sheets.switchTo, loadedSheetId]);
+  useEffect(() => () => useSheetNav.setState({ sheets: [], currentId: null }), []);
+
+  const sheetQuery = useQuery({
     // Not under ["maps"]: invalidating the map list must never reload content being edited.
-    queryKey: ["editor-sheet", mapId],
-    queryFn: async () => {
-      const sheets = await listSheets(mapId);
-      if (!sheets[0]) throw new Error("This map has no sheets");
-      return getSheet(sheets[0].id);
-    },
+    queryKey: ["editor-sheet", wanted],
+    queryFn: () => getSheet(wanted ?? ""),
+    enabled: wanted !== null,
     // The document store owns the content once loaded; never refetch underneath it.
     staleTime: Infinity,
     gcTime: 0,
@@ -91,23 +117,52 @@ export function EditorPage() {
   });
 
   useEffect(() => {
-    const data = firstSheet.data;
-    // Load once per visit: a late duplicate response must not replace edits made since.
-    // (Conflict reloads go through useAutosave, not this effect.)
-    if (!data || loadedSheetId === data.id) return;
+    const data = sheetQuery.data;
+    // Load once per sheet visit: a late duplicate response must not replace edits made since.
+    // (Conflict reloads and version restores go through useAutosave, not this effect.)
+    if (!data || data.id !== wanted || loadedSheetId === data.id) return;
     useDocStore
       .getState()
       .load({ mapId, sheetId: data.id, sheet: data.content, revision: data.revision });
+    // A drill-down or filter belongs to the sheet it was set on.
+    useViewStore.setState({ drillRoot: null, filter: { markers: [], labels: [] } });
     setLoadedSheetId(data.id);
-  }, [firstSheet.data, mapId, loadedSheetId]);
+  }, [sheetQuery.data, wanted, mapId, loadedSheetId]);
+
+  // ?topic=… (from search results or a link): select and show that topic once loaded.
+  const topicParam = params.get("topic");
+  useEffect(() => {
+    if (!topicParam || !loadedSheetId || loadedSheetId !== wanted) return;
+    if (useDocStore.getState().sheet?.topics[topicParam]) {
+      useDocStore.getState().select([topicParam]);
+      revealTopic(topicParam);
+    }
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("topic");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [topicParam, loadedSheetId, wanted, setParams]);
+
+  const onRestored = async () => {
+    const before = loadedSheetId;
+    await sheets.refresh();
+    const now = queryClient.getQueryData<SheetSummary[]>(sheetsKey(mapId)) ?? [];
+    // The open sheet may not exist in the restored version; then the first one opens.
+    if (before && now.some((s) => s.id === before)) {
+      await autosave.reloadFromServer();
+    }
+  };
 
   const sheetId = loadedSheetId;
-  const autosave = useAutosave(sheetId);
   const view = useViewStore((s) => s.view);
   const zen = useViewStore((s) => s.zen);
   const pitch = useViewStore((s) => s.pitch);
 
-  const error = map.error ?? firstSheet.error;
+  const error = map.error ?? sheets.error ?? sheetQuery.error;
   if (error) {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-3 p-6 text-center">
@@ -121,6 +176,7 @@ export function EditorPage() {
     );
   }
   if (!map.data || !sheetId) return <FullPageSpinner />;
+  const switching = wanted !== loadedSheetId;
 
   return (
     <div className="flex h-screen flex-col">
@@ -130,25 +186,48 @@ export function EditorPage() {
           title={map.data.title}
           status={autosave.status}
           error={autosave.error}
+          fileMenu={
+            <FileMenu
+              mapId={mapId}
+              title={map.data.title}
+              saveNow={autosave.saveNow}
+              onOpenHistory={() => setHistoryOpen(true)}
+            />
+          }
         />
       )}
       <div className="flex min-h-0 flex-1">
-        <main className="relative min-w-0 flex-1">
-          {view === "map" && (
-            <>
-              <MapCanvas />
-              {!zen && <ZoomControls />}
-            </>
-          )}
-          {view === "outline" && <OutlineView />}
-          {view === "gantt" && <GanttView />}
-          {view === "brainstorm" && <BrainstormView />}
-          {(view === "map" || view === "outline") && <FindBar />}
-          {zen && <ZenExit />}
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main className="relative min-h-0 min-w-0 flex-1" aria-busy={switching}>
+            {view === "map" && (
+              <>
+                <MapCanvas />
+                {!zen && <ZoomControls />}
+              </>
+            )}
+            {view === "outline" && <OutlineView />}
+            {view === "gantt" && <GanttView />}
+            {view === "brainstorm" && <BrainstormView />}
+            {(view === "map" || view === "outline") && <FindBar />}
+            {zen && <ZenExit />}
+            {switching && (
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60 dark:bg-slate-950/60">
+                <span className="text-sm text-slate-500">Opening sheet…</span>
+              </div>
+            )}
+          </main>
+          {!zen && <SheetTabs actions={sheets} />}
+        </div>
         {!zen && <Inspector />}
       </div>
       {pitch && <PitchMode />}
+      <VersionHistory
+        mapId={mapId}
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        saveNow={autosave.saveNow}
+        onRestored={() => void onRestored()}
+      />
       <ConflictDialog
         open={autosave.status === "conflict"}
         onReload={autosave.reloadFromServer}

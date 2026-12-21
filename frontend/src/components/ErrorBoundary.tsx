@@ -2,6 +2,8 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 
 interface Props {
   children: ReactNode;
+  /** Shown instead of the full-page message (for a small part of the page). */
+  fallback?: ReactNode;
 }
 
 interface State {
@@ -21,6 +23,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (!this.state.error) return this.props.children;
+    if (this.props.fallback !== undefined) return this.props.fallback;
     return (
       <div role="alert" className="mx-auto mt-24 max-w-md p-6 text-center">
         <h1 className="text-lg font-semibold">Something went wrong</h1>

@@ -30,3 +30,15 @@ class SheetSave(BaseModel):
 class SaveResult(BaseModel):
     revision: int
     updated_at: datetime
+
+
+class SheetCreate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+
+
+class SheetRename(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+class SheetOrder(BaseModel):
+    ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
