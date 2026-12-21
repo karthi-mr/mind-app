@@ -136,9 +136,9 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu }: Props) {
           <CornerDownRight className={icon} />
         </button>
         <Menu.Root>
-          <Menu.Trigger className="btn-ghost px-2" aria-label="Insert" title="Insert">
+          <Menu.Trigger className="btn-ghost gap-0.5 px-2" aria-label="Insert" title="Insert">
             <Shapes className={icon} />
-            <ChevronDown className="h-3 w-3" />
+            <ChevronDown className="h-3 w-3 opacity-70" />
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Content align="end" sideOffset={6} className="card z-50 min-w-56 p-1 shadow-lg">
@@ -159,9 +159,9 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu }: Props) {
           </Menu.Portal>
         </Menu.Root>
         <Menu.Root>
-          <Menu.Trigger className="btn-ghost px-2" aria-label="Expand and collapse">
+          <Menu.Trigger className="btn-ghost gap-0.5 px-2" aria-label="Expand and collapse">
             <ListTree className={icon} />
-            <ChevronDown className="h-3 w-3" />
+            <ChevronDown className="h-3 w-3 opacity-70" />
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Content align="end" sideOffset={6} className="card z-50 min-w-44 p-1 shadow-lg">

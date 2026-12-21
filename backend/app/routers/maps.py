@@ -10,7 +10,7 @@ from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
 from app.models import Folder, Map, TopicSearch, User
 from app.routers.templates import template_sheets
-from app.schemas.maps import MapCreate, MapOut, MapSort, MapUpdate, MapView
+from app.schemas.maps import EmptyTrashOut, MapCreate, MapOut, MapSort, MapUpdate, MapView
 from app.services import map_ops
 from app.services.search_index import like_pattern, prefix_tsquery
 from app.services.sheet_defaults import blank_sheet_content
@@ -141,6 +141,12 @@ async def duplicate_map(map_id: uuid.UUID, user: CurrentUser, session: DbSession
     await session.commit()
     await session.refresh(created)
     return created
+
+
+@router.post("/trash/empty", response_model=EmptyTrashOut)
+async def empty_trash(user: CurrentUser, session: DbSession, storage: Storage) -> EmptyTrashOut:
+    """Delete every map in the trash for good, with their files."""
+    return EmptyTrashOut(deleted=await map_ops.empty_trash(session, storage, user.id))
 
 
 @router.post("/{map_id}/trash", response_model=MapOut)

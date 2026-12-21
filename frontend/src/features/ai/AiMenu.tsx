@@ -26,9 +26,9 @@ export function AiMenu({ iconClassName }: { iconClassName?: string }) {
   return (
     <>
       <Menu.Root>
-        <Menu.Trigger className="btn-ghost px-2" aria-label="AI assist" title="AI assist">
+        <Menu.Trigger className="btn-ghost gap-0.5 px-2" aria-label="AI assist" title="AI assist">
           <Sparkles className={iconClassName} />
-          <ChevronDown className="h-3 w-3" />
+          <ChevronDown className="h-3 w-3 opacity-70" />
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content align="end" sideOffset={6} className="card z-50 min-w-60 p-1 shadow-lg">

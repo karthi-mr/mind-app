@@ -3,6 +3,7 @@ import { Folder, LayoutGrid, List, Network, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useFolders, useMaps, useTopicSearch } from "@/api/maps";
+import { EmptyTrashButton } from "@/features/dashboard/EmptyTrashButton";
 import { FolderList } from "@/features/dashboard/FolderList";
 import { folderPath } from "@/features/dashboard/folders";
 import { MapCard, MapRow } from "@/features/dashboard/MapItems";
@@ -196,9 +197,15 @@ export function DashboardPage() {
         </div>
 
         {view === "trash" && (
-          <p className="mb-4 text-sm text-slate-500">
-            Maps in the trash are deleted for good after 30 days.
-          </p>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-slate-500">
+              Maps in the trash are deleted for good after 30 days.
+            </p>
+            <EmptyTrashButton
+              count={searching ? null : (shown?.length ?? null)}
+              disabled={!searching && (shown?.length ?? 0) === 0}
+            />
+          </div>
         )}
         {maps.isLoading && <p className="text-sm text-slate-500">Loading maps…</p>}
         {maps.isError && (

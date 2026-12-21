@@ -140,6 +140,36 @@ async def purge_map(session: AsyncSession, storage: StorageBackend, target: Map)
     await session.delete(target)
 
 
+async def empty_trash(session: AsyncSession, storage: StorageBackend, user_id: uuid.UUID) -> int:
+    """Delete every map in the user's trash for good; returns how many went.
+
+    Rows go first (one commit) and files after, so a failed commit never loses files of
+    maps that are still there.
+    """
+    trashed = list(
+        (
+            await session.scalars(
+                select(Map).where(Map.user_id == user_id, Map.deleted_at.is_not(None))
+            )
+        ).all()
+    )
+    if not trashed:
+        return 0
+    ids = [m.id for m in trashed]
+    keys = list(
+        (
+            await session.scalars(select(Attachment.storage_key).where(Attachment.map_id.in_(ids)))
+        ).all()
+    )
+    keys += [m.thumbnail_path for m in trashed if m.thumbnail_path]
+    for target in trashed:
+        await session.delete(target)
+    await session.commit()
+    for key in keys:
+        await storage.delete(key)
+    return len(trashed)
+
+
 async def purge_expired_trash(
     session: AsyncSession, storage: StorageBackend, user_id: uuid.UUID
 ) -> None:

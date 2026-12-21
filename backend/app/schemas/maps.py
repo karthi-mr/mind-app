@@ -38,3 +38,7 @@ class MapOut(BaseModel):
 
 MapSort = Literal["updated_desc", "updated_asc", "title_asc", "title_desc", "created_desc"]
 MapView = Literal["active", "starred", "archived", "trash"]
+
+
+class EmptyTrashOut(BaseModel):
+    deleted: int

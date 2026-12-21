@@ -252,3 +252,14 @@ Decisions (simplest option):
 - The model returns an indented outline, which the browser turns into topics line by line, rather than JSON: it can be shown as it streams, and a broken line costs one topic, not the whole reply. One request adds at most 300 topics.
 - `/api/config` (public, from Phase 1) still reports whether AI is on; the editor uses the signed-in `/api/ai/status`, which also names the model.
 - **Not tested against the live Claude API**: no key is configured here. The provider code follows the `anthropic` 2.23 SDK's documented streaming API and is type-checked against it; the endpoints are tested end to end with a fake provider.
+
+### After Phase 9: empty trash and dropdown arrows
+
+- **Empty trash**: the Trash page has an **Empty trash** button (greyed out when the trash is empty). One confirmation, then every map in the trash is deleted for good with its sheets, versions, thumbnails and uploaded files (`POST /api/maps/trash/empty`, returns how many were deleted). Rows are deleted first and files after, so a failed delete never loses files of maps that still exist. It asks once because the deletion can't be undone.
+- **Dropdown arrows**: native dropdowns (sort order, font, link target, image position, export and share options, Gantt and brainstorm pickers) showed the browser's arrow pressed against the right edge. They now draw their own chevron, inset and vertically centred, the same in every browser and in light and dark mode. Toolbar menu buttons with a small arrow (Insert, Expand/collapse, AI) now keep the arrow next to their icon instead of 8px away.
+
+### More map themes
+
+- 8 new original theme families, each in light and dark (32 themes in all, 16 families): **Lagoon** (teal, oval centre, rainbow), **Sakura** (soft pink, capsules, plain background), **Dusk** (indigo, tapered branches, frameless subtopics), **Canyon** (terracotta, thick tapered branches), **Mint** (fresh green, elbow lines, flat), **Blueprint** (blue on a grid, square boxes, monospace text), **Sketch** (graphite, handwritten font, underlined topics) and **Neon** (magenta and cyan, rainbow).
+- They differ in shapes, line style, background pattern and font as well as colour. Every one passes the existing readability test (text contrast on every topic level and on the background).
+- Themes live only in the frontend (`frontend/src/themes/themes.ts`); the server accepts any theme id, so no backend change or migration was needed.

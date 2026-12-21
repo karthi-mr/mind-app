@@ -83,6 +83,46 @@ async def test_archive_trash_restore_and_delete(auth_client: AsyncClient, tmp_pa
     assert _stored_files(tmp_path) == []
 
 
+async def test_empty_trash_deletes_only_trashed_maps_and_their_files(
+    auth_client: AsyncClient, tmp_path: Path
+) -> None:
+    keep = await _map(auth_client, "Keep")
+    gone = [await _map(auth_client, "Gone 1"), await _map(auth_client, "Gone 2")]
+    for m in [keep, *gone]:
+        upload = await auth_client.post(
+            f"/api/maps/{m['id']}/attachments", files={"file": ("a.txt", b"hi", "text/plain")}
+        )
+        assert upload.status_code == 201
+    for m in gone:
+        await auth_client.post(f"/api/maps/{m['id']}/trash")
+    assert len(_stored_files(tmp_path)) == 3
+
+    res = await auth_client.post("/api/maps/trash/empty")
+    assert res.status_code == 200 and res.json() == {"deleted": 2}
+    assert await _titles(auth_client, "view=trash") == []
+    assert await _titles(auth_client, "view=active") == ["Keep"]
+    for m in gone:
+        assert (await auth_client.get(f"/api/maps/{m['id']}")).status_code == 404
+    assert len(_stored_files(tmp_path)) == 1  # only Keep's file is left
+    # An empty trash is fine.
+    assert (await auth_client.post("/api/maps/trash/empty")).json() == {"deleted": 0}
+
+
+async def test_empty_trash_leaves_other_users_alone(client: AsyncClient) -> None:
+    await register(client, "one@example.com")
+    mine = await _map(client, "Mine")
+    await client.post(f"/api/maps/{mine['id']}/trash")
+    await register(client, "two@example.com")
+    assert (await client.post("/api/maps/trash/empty")).json() == {"deleted": 0}
+    await client.post("/api/auth/logout")
+    client.cookies.clear()
+    assert (await client.post("/api/maps/trash/empty")).status_code == 401
+    await client.post(
+        "/api/auth/login", json={"email": "one@example.com", "password": "correct-horse"}
+    )
+    assert await _titles(client, "view=trash") == ["Mine"]
+
+
 async def test_trash_is_emptied_after_30_days(auth_client: AsyncClient) -> None:
     old, fresh = await _map(auth_client, "Old"), await _map(auth_client, "Fresh")
     for m in (old, fresh):

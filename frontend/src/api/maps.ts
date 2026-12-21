@@ -86,6 +86,16 @@ export function useMapAction() {
   });
 }
 
+/** Delete every map in the trash for good. Resolves to how many were deleted. */
+export function useEmptyTrash() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api<{ deleted: number }>("/maps/trash/empty", { method: "POST" }).then((r) => r.deleted),
+    onSuccess: () => qc.invalidateQueries({ queryKey: mapsKey }),
+  });
+}
+
 export function useFolders() {
   return useQuery({ queryKey: foldersKey, queryFn: () => api<Folder[]>("/folders") });
 }

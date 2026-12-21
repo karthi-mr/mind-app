@@ -85,6 +85,37 @@ describe("dashboard file actions", () => {
     expect(calls.find((c) => c.method === "DELETE")?.url).toBe("/api/maps/m1");
   });
 
+  it("empties the whole trash after one confirmation", async () => {
+    let trash = [
+      map({ deleted_at: "2026-01-03T00:00:00Z" }),
+      map({ id: "m2", title: "Old notes", deleted_at: "2026-01-04T00:00:00Z" }),
+    ];
+    const calls = recordCalls((url, method) => {
+      if (url.endsWith("/maps/trash/empty") && method === "POST") {
+        const deleted = trash.length;
+        trash = [];
+        return { status: 200, body: { deleted } };
+      }
+      if (url.includes("view=trash") && method === "GET") return { status: 200, body: trash };
+      return null;
+    });
+    renderWithProviders(<AppRoutes />, "/maps?view=trash");
+    expect(await screen.findByText("Old notes")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Empty trash" }));
+    const dialog = await screen.findByRole("dialog", { name: "Empty the trash?" });
+    expect(dialog).toHaveTextContent("deletes all 2 maps for good");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Empty trash" }));
+    await waitFor(() => expect(screen.queryByText("Old notes")).not.toBeInTheDocument());
+    expect(calls.filter((c) => c.url.endsWith("/maps/trash/empty"))).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Empty trash" })).toBeDisabled();
+  });
+
+  it("can't empty an already empty trash", async () => {
+    recordCalls(() => null);
+    renderWithProviders(<AppRoutes />, "/maps?view=trash");
+    expect(await screen.findByRole("button", { name: "Empty trash" })).toBeDisabled();
+  });
+
   it("creates a folder and shows the maps inside it", async () => {
     const folder = { id: "f1", name: "Work", parent_id: null, created_at: "" };
     let folders: unknown[] = [];
