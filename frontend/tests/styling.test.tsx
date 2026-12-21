@@ -56,6 +56,44 @@ describe("theme tab", () => {
     act(() => doc().undo());
     expect(doc().sheet?.theme.overrides.compact).toBeUndefined();
   });
+
+  it("filters themes by collection", async () => {
+    await openEditor(sheetFrom({ A: {} }));
+    act(() => useUiStore.setState({ inspectorTab: "theme" }));
+    const panel = inspector();
+    const group = () => within(panel).getByRole("radiogroup", { name: "Theme" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Duotone" }));
+    expect(within(group()).getAllByRole("radio")).toHaveLength(20);
+    fireEvent.click(within(group()).getByRole("radio", { name: "Sunset" }));
+    expect(doc().sheet?.theme.id).toBe("sunset-light");
+    fireEvent.click(within(panel).getByRole("button", { name: "Outline" }));
+    expect(within(group()).getAllByRole("radio")).toHaveLength(20);
+    expect(within(group()).queryByRole("radio", { name: "Sunset" })).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "All" }));
+    expect(within(group()).getAllByRole("radio")).toHaveLength(200);
+  });
+
+  it("filters the themes by name and picks one", async () => {
+    await openEditor(sheetFrom({ A: {} }));
+    act(() => useUiStore.setState({ inspectorTab: "theme" }));
+    const panel = inspector();
+    expect(within(panel).getAllByRole("radio", { name: /./ }).length).toBeGreaterThanOrEqual(100);
+    fireEvent.change(within(panel).getByRole("searchbox", { name: "Search themes" }), {
+      target: { value: "sap" },
+    });
+    const group = within(panel).getByRole("radiogroup", { name: "Theme" });
+    expect(
+      within(group)
+        .getAllByRole("radio")
+        .map((r) => r.getAttribute("aria-label")),
+    ).toEqual(["Sapphire"]);
+    fireEvent.click(within(group).getByRole("radio", { name: "Sapphire" }));
+    expect(doc().sheet?.theme.id).toBe("sapphire-light");
+    fireEvent.change(within(panel).getByRole("searchbox", { name: "Search themes" }), {
+      target: { value: "zzz" },
+    });
+    expect(within(panel).getByText(/No theme called/)).toBeInTheDocument();
+  });
 });
 
 describe("style tab", () => {

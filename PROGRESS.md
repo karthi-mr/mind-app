@@ -263,3 +263,21 @@ Decisions (simplest option):
 - 8 new original theme families, each in light and dark (32 themes in all, 16 families): **Lagoon** (teal, oval centre, rainbow), **Sakura** (soft pink, capsules, plain background), **Dusk** (indigo, tapered branches, frameless subtopics), **Canyon** (terracotta, thick tapered branches), **Mint** (fresh green, elbow lines, flat), **Blueprint** (blue on a grid, square boxes, monospace text), **Sketch** (graphite, handwritten font, underlined topics) and **Neon** (magenta and cyan, rainbow).
 - They differ in shapes, line style, background pattern and font as well as colour. Every one passes the existing readability test (text contrast on every topic level and on the background).
 - Themes live only in the frontend (`frontend/src/themes/themes.ts`); the server accepts any theme id, so no backend change or migration was needed.
+
+### 100 map themes
+
+- 84 more original families, generated in `frontend/src/themes/moreThemes.ts` from a name and an accent colour each (reds through pinks, then neutrals such as Charcoal, Sand and Espresso): 100 families, 200 themes with light and dark. Each takes one of ten "looks" in turn (topic shapes, branch line, background pattern, and for some a serif, monospace or handwritten font), so neighbours differ in more than colour; every third one has rainbow branches on by default. The rainbow palette is spread round the colour wheel from the accent.
+- Very dark accents (Navy, Ink, Espresso…) get a lighter accent in their dark version (`darkAccent`), so the central topic doesn't disappear into the dark background. A new test checks this for every dark theme, alongside the existing readability test.
+- The Theme tab's list now scrolls inside its own box (about 22rem tall) with an always-visible thin scrollbar, and a search field filters it by name. The map's current theme is scrolled into view when the tab opens.
+
+### 200 map themes in collections
+
+- 100 more original families in five collections of 20 (`frontend/src/themes/collections.ts`), each built on options the classic themes don't use. New theme options in `FamilySpec`: `central: "outline"` (hollow central topic with a 3px accent border), `mainStyle` (`tint`, the old look; `solid`, main topics filled with colour; `outline`, main topics as outlines), `secondary` (a second colour for main topics) and `borderWidth`.
+  - **Pastel**: soft accents, light tinted backgrounds, capsules and ovals, some handwritten.
+  - **Bold**: solid-filled main topics without borders, thick elbow/tapered lines.
+  - **Outline**: outlined central and main topics, some monospace or serif.
+  - **Minimal**: muted colours, frameless subtopics, thin straight or elbow lines, no pattern, rainbow off.
+  - **Duotone**: central topic in one colour, main topics filled with another (e.g. Sunset: orange and violet).
+- Rainbow branches respect the main-topic style: a solid theme fills each main topic with its branch colour (text picked for contrast), an outline theme colours only the border.
+- The picker gained collection filters (All, Classic, Pastel, Bold, Outline, Minimal, Duotone) above the scrolling list; the existing 100 families are "Classic".
+- Tests: every one of the 400 themes passes the readability test and the "central topic stands out in dark mode" test (outlined centres are checked by their border, in both modes); rainbow on solid and outline themes; filtering by collection in the picker.

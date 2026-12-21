@@ -1,13 +1,20 @@
 /**
- * Built-in map themes. All original: 16 families, each with a light and a dark version.
+ * Built-in map themes. All original: 200 families (16 made by hand here, 84 generated in
+ * moreThemes.ts, 100 more in five collections in collections.ts), each light and dark.
  * A theme gives colours and default shapes per level (0 central, 1 main, 2+ sub), the
  * branch line, the background, a rainbow palette and colours for canvas chrome.
  */
 import type { LineStyle, TopicShape } from "@/types/sheet";
 import { mix, readableText } from "./color";
+import { COLLECTION_FAMILIES } from "./collections";
+import { MORE_FAMILIES } from "./moreThemes";
 
 export type ThemeMode = "light" | "dark";
 export type BackgroundPattern = "dots" | "grid" | "none";
+/** Main-topic look: tinted fill (default), solid colour fill, or outline on the background. */
+export type MainStyle = "tint" | "solid" | "outline";
+/** Groups shown as filters in the theme picker. */
+export type ThemeCategory = "classic" | "pastel" | "bold" | "outline" | "minimal" | "duotone";
 
 export interface LevelStyle {
   shape: TopicShape;
@@ -34,6 +41,8 @@ export interface ThemeDef {
   palette: string[];
   /** Whether rainbow branches are on by default. */
   rainbow: boolean;
+  /** How main topics take a branch colour: a light tint, a solid fill, or the border only. */
+  mainStyle: MainStyle;
   ui: {
     selection: string;
     dropTarget: string;
@@ -45,31 +54,53 @@ export interface ThemeDef {
   };
 }
 
-interface FamilySpec {
+export interface FamilySpec {
   family: string;
   name: string;
   accent: string;
+  /** Accent for the dark version, when the main one is too dark to stand out there. */
+  darkAccent?: string;
   palette: string[];
   shapes: [TopicShape, TopicShape, TopicShape];
   line: { width: number; style: LineStyle };
   rainbow?: boolean;
   fontFamily?: string;
   pattern?: BackgroundPattern;
+  category?: ThemeCategory;
+  /** Central topic filled with the accent (default) or drawn as a thick accent outline. */
+  central?: "solid" | "outline";
+  mainStyle?: MainStyle;
+  /** Main topics' colour when it differs from the accent (two-colour themes). */
+  secondary?: string;
+  /** Border width of main topics (default 1.5). */
+  borderWidth?: number;
   light: { background: string; ink: string; sub: string };
   dark: { background: string; ink: string; sub: string };
 }
 
-function build(spec: FamilySpec, mode: ThemeMode): ThemeDef {
-  const c = spec[mode];
+function build(family: FamilySpec, mode: ThemeMode): ThemeDef {
+  const c = family[mode];
   const dark = mode === "dark";
+  const spec = dark && family.darkAccent ? { ...family, accent: family.darkAccent } : family;
   const surface = dark ? mix(c.background, "#ffffff", 0.07) : "#ffffff";
+  const mainStyle = spec.mainStyle ?? "tint";
+  const mainColor = spec.secondary ?? spec.accent;
+  const mainFill =
+    mainStyle === "solid"
+      ? mainColor
+      : mainStyle === "outline"
+        ? surface
+        : dark
+          ? mix(c.background, mainColor, 0.18)
+          : mix("#ffffff", mainColor, 0.1);
   const main: LevelStyle = {
     shape: spec.shapes[1],
-    fill: dark ? mix(c.background, spec.accent, 0.18) : mix("#ffffff", spec.accent, 0.1),
-    border: spec.accent,
-    text: c.ink,
-    borderWidth: 1.5,
+    fill: mainFill,
+    border: mainColor,
+    text: mainStyle === "solid" ? readableText(mainFill) : c.ink,
+    borderWidth: spec.borderWidth ?? (mainStyle === "outline" ? 2 : 1.5),
   };
+  const outlinedCentre = spec.central === "outline";
   return {
     id: `${spec.family}-${mode}`,
     family: spec.family,
@@ -84,10 +115,10 @@ function build(spec: FamilySpec, mode: ThemeMode): ThemeDef {
     levels: [
       {
         shape: spec.shapes[0],
-        fill: spec.accent,
+        fill: outlinedCentre ? surface : spec.accent,
         border: spec.accent,
-        text: readableText(spec.accent),
-        borderWidth: 0,
+        text: outlinedCentre ? c.ink : readableText(spec.accent),
+        borderWidth: outlinedCentre ? 3 : 0,
       },
       main,
       {
@@ -100,6 +131,7 @@ function build(spec: FamilySpec, mode: ThemeMode): ThemeDef {
     ],
     palette: spec.palette,
     rainbow: spec.rainbow ?? false,
+    mainStyle,
     ui: {
       selection: dark ? mix(spec.accent, "#ffffff", 0.2) : spec.accent,
       dropTarget: dark ? "#60a5fa" : "#2563eb",
@@ -112,7 +144,7 @@ function build(spec: FamilySpec, mode: ThemeMode): ThemeDef {
   };
 }
 
-const FAMILIES: FamilySpec[] = [
+const HAND_MADE: FamilySpec[] = [
   {
     family: "aurora",
     name: "Aurora",
@@ -293,6 +325,8 @@ const FAMILIES: FamilySpec[] = [
   },
 ];
 
+const FAMILIES: FamilySpec[] = [...HAND_MADE, ...MORE_FAMILIES, ...COLLECTION_FAMILIES];
+
 export const THEMES: ThemeDef[] = FAMILIES.flatMap((f) => [build(f, "light"), build(f, "dark")]);
 
 export const DEFAULT_THEME_ID = "aurora-light";
@@ -304,4 +338,8 @@ export function themeById(id: string): ThemeDef {
 }
 
 /** One entry per family, for the picker. */
-export const THEME_FAMILIES = FAMILIES.map((f) => ({ family: f.family, name: f.name }));
+export const THEME_FAMILIES = FAMILIES.map((f) => ({
+  family: f.family,
+  name: f.name,
+  category: f.category ?? ("classic" as ThemeCategory),
+}));

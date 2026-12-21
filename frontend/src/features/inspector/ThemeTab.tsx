@@ -1,8 +1,9 @@
 import clsx from "clsx";
+import { useEffect, useRef, useState } from "react";
 import { DEFAULT_LAYOUT_OPTIONS } from "@/layout/types";
 import { useUiStore } from "@/store/uiStore";
 import { activeTheme } from "@/themes/resolve";
-import { THEME_FAMILIES, themeById, type ThemeDef } from "@/themes/themes";
+import { THEME_FAMILIES, themeById, type ThemeCategory, type ThemeDef } from "@/themes/themes";
 import type { SheetContent, ThemeOverrides } from "@/types/sheet";
 import { edit, useSelectionInfo } from "./inspectorState";
 import { ColorField, Empty, Section, Segmented, SmallButton } from "./shared";
@@ -38,6 +39,113 @@ function Swatch({ theme }: { theme: ThemeDef }) {
   );
 }
 
+interface PickerProps {
+  chosenFamily: string;
+  previewMode: ThemeDef["mode"];
+  onPick: (family: string) => void;
+}
+
+const CATEGORIES: { id: ThemeCategory | "all"; label: string; hint: string }[] = [
+  { id: "all", label: "All", hint: "Every theme" },
+  { id: "classic", label: "Classic", hint: "Tinted topics on a light or dark canvas" },
+  { id: "pastel", label: "Pastel", hint: "Soft colours and rounded topics" },
+  { id: "bold", label: "Bold", hint: "Main topics filled with solid colour" },
+  { id: "outline", label: "Outline", hint: "Outlined central and main topics" },
+  { id: "minimal", label: "Minimal", hint: "Muted colours, thin lines, few frames" },
+  { id: "duotone", label: "Duotone", hint: "One colour for the centre, another for main topics" },
+];
+
+/** The theme grid, in its own scrolling box, with collection filters and a name search. */
+function ThemePicker({ chosenFamily, previewMode, onPick }: PickerProps) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<ThemeCategory | "all">("all");
+  const boxRef = useRef<HTMLDivElement>(null);
+  const q = query.trim().toLowerCase();
+  const families = THEME_FAMILIES.filter(
+    (f) =>
+      (category === "all" || f.category === category) && (!q || f.name.toLowerCase().includes(q)),
+  );
+
+  // Show the map's current theme when the tab opens, wherever it is in the list.
+  useEffect(() => {
+    const box = boxRef.current;
+    const active = box?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (box && active) box.scrollTop = active.offsetTop - box.offsetTop - 8;
+  }, []);
+
+  return (
+    <>
+      <div className="mb-2 flex items-center gap-2">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={`Search ${THEME_FAMILIES.length} themes`}
+          aria-label="Search themes"
+          className="input py-1.5 text-sm"
+        />
+      </div>
+      <div role="group" aria-label="Theme collections" className="mb-2 flex flex-wrap gap-1">
+        {CATEGORIES.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            title={c.hint}
+            aria-pressed={category === c.id}
+            onClick={() => {
+              setCategory(c.id);
+              if (boxRef.current) boxRef.current.scrollTop = 0;
+            }}
+            className={clsx(
+              "rounded-full border px-2.5 py-0.5 text-xs",
+              category === c.id
+                ? "border-slate-400 bg-slate-100 font-medium text-slate-900 dark:border-slate-500 dark:bg-slate-800 dark:text-white"
+                : "border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800",
+            )}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <div
+        ref={boxRef}
+        className="mf-scroll relative max-h-[22rem] overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-slate-700"
+      >
+        <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-2">
+          {families.map((f) => {
+            const preview = themeById(`${f.family}-${previewMode}`);
+            const active = chosenFamily === f.family;
+            return (
+              <button
+                key={f.family}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                aria-label={f.name}
+                onClick={() => onPick(f.family)}
+                className={clsx(
+                  "rounded-lg border p-1.5 text-left text-xs",
+                  active
+                    ? "border-slate-400 ring-1 ring-slate-400"
+                    : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800",
+                )}
+              >
+                <Swatch theme={preview} />
+                <span className="mt-1 block truncate font-medium">{f.name}</span>
+              </button>
+            );
+          })}
+        </div>
+        {families.length === 0 && (
+          <p className="py-6 text-center text-xs text-slate-500">
+            {q ? `No theme called “${query}” here.` : "No themes here."}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+
 export function ThemeTab() {
   const { sheet } = useSelectionInfo();
   const appMode = useUiStore((s) => s.colorMode);
@@ -50,35 +158,15 @@ export function ThemeTab() {
   return (
     <>
       <Section id="theme-pick" title="Theme">
-        <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-2">
-          {THEME_FAMILIES.map((f) => {
-            const preview = themeById(`${f.family}-${shown.mode}`);
-            const active = chosen.family === f.family;
-            return (
-              <button
-                key={f.family}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                aria-label={f.name}
-                onClick={() =>
-                  edit("Change theme", (dr: SheetContent) => {
-                    dr.theme.id = `${f.family}-${chosen.mode}`;
-                  })
-                }
-                className={clsx(
-                  "rounded-lg border p-1.5 text-left text-xs",
-                  active
-                    ? "border-slate-400 ring-1 ring-slate-400"
-                    : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800",
-                )}
-              >
-                <Swatch theme={preview} />
-                <span className="mt-1 block font-medium">{f.name}</span>
-              </button>
-            );
-          })}
-        </div>
+        <ThemePicker
+          chosenFamily={chosen.family}
+          previewMode={shown.mode}
+          onPick={(family) =>
+            edit("Change theme", (dr: SheetContent) => {
+              dr.theme.id = `${family}-${chosen.mode}`;
+            })
+          }
+        />
         <div className="mt-3">
           <Segmented
             label="Canvas mode"

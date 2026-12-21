@@ -1,0 +1,345 @@
+/**
+ * 100 more original themes in five collections of 20, each built around options the
+ * classic themes don't use:
+ * - Pastel: soft accents and backgrounds, light rounded topics.
+ * - Bold: main topics filled with solid colour, thick lines.
+ * - Outline: central topic drawn as a thick outline, main topics as outlines too.
+ * - Minimal: muted colours, frameless subtopics, thin straight or elbow lines, no pattern.
+ * - Duotone: two colours, one for the central topic and one for the main topics.
+ */
+import type { LineStyle, TopicShape } from "@/types/sheet";
+import { mix } from "./color";
+import { HAND, MONO, SERIF, darkAccentFor, fromHsl, toHsl } from "./moreThemes";
+import type { BackgroundPattern, FamilySpec, MainStyle, ThemeCategory } from "./themes";
+
+interface Variant {
+  shapes: [TopicShape, TopicShape, TopicShape];
+  line: { width: number; style: LineStyle };
+  pattern: BackgroundPattern;
+  fontFamily?: string;
+}
+
+interface Collection {
+  category: ThemeCategory;
+  central: "solid" | "outline";
+  mainStyle: MainStyle;
+  borderWidth?: number;
+  /** Saturation and lightness of the rainbow palette. */
+  tone: { s: [number, number]; l: number };
+  /** How strongly the accent tints the light and dark backgrounds. */
+  tint: { light: number; dark: number };
+  /** Variants are used in turn, so neighbours differ in shape, line and font. */
+  variants: Variant[];
+  rainbowEvery: number;
+  seeds: [id: string, name: string, accent: string, secondary?: string][];
+}
+
+const COLLECTIONS: Collection[] = [
+  {
+    category: "pastel",
+    central: "solid",
+    mainStyle: "tint",
+    tone: { s: [0.45, 0.65], l: 0.66 },
+    tint: { light: 0.08, dark: 0.08 },
+    rainbowEvery: 2,
+    variants: [
+      {
+        shapes: ["capsule", "capsule", "rounded"],
+        line: { width: 2, style: "curved" },
+        pattern: "none",
+      },
+      {
+        shapes: ["ellipse", "rounded", "rounded"],
+        line: { width: 2.2, style: "tapered" },
+        pattern: "dots",
+      },
+      {
+        shapes: ["rounded", "capsule", "underline"],
+        line: { width: 1.8, style: "curved" },
+        pattern: "none",
+        fontFamily: HAND,
+      },
+      {
+        shapes: ["capsule", "rounded", "none"],
+        line: { width: 1.8, style: "curved" },
+        pattern: "dots",
+      },
+    ],
+    seeds: [
+      ["peach", "Peach", "#f4a582"],
+      ["blossom", "Blossom", "#f2a7c3"],
+      ["lilac", "Lilac", "#b9a3e3"],
+      ["powder", "Powder", "#8fb8e8"],
+      ["mintleaf", "Mint Leaf", "#8fd3b6"],
+      ["butter", "Butter", "#f2d675"],
+      ["melon", "Melon", "#f6a07a"],
+      ["cottoncandy", "Cotton Candy", "#e7a6d8"],
+      ["seaglass", "Sea Glass", "#9ed8cf"],
+      ["periwinkle", "Periwinkle", "#a5adf0"],
+      ["vanilla", "Vanilla", "#e8cf8f"],
+      ["rosewater", "Rosewater", "#e8a0a8"],
+      ["pearl", "Pearl", "#b8c4d6"],
+      ["sorbet", "Sorbet", "#f28c9c"],
+      ["macaron", "Macaron", "#d9a6c8"],
+      ["celadon", "Celadon", "#a3c9a8"],
+      ["babyblue", "Baby Blue", "#9cc9ef"],
+      ["mauve", "Mauve", "#c9a0c4"],
+      ["honeydew", "Honeydew", "#b5d99c"],
+      ["haze", "Haze", "#b0b8e8"],
+    ],
+  },
+  {
+    category: "bold",
+    central: "solid",
+    mainStyle: "solid",
+    borderWidth: 0,
+    tone: { s: [0.65, 0.85], l: 0.44 },
+    tint: { light: 0.04, dark: 0.12 },
+    rainbowEvery: 2,
+    variants: [
+      {
+        shapes: ["rect", "rect", "underline"],
+        line: { width: 2.6, style: "elbow" },
+        pattern: "none",
+      },
+      {
+        shapes: ["capsule", "capsule", "rounded"],
+        line: { width: 3, style: "tapered" },
+        pattern: "dots",
+      },
+      {
+        shapes: ["rounded", "rounded", "none"],
+        line: { width: 2.4, style: "curved" },
+        pattern: "none",
+      },
+      {
+        shapes: ["rect", "rounded", "rounded"],
+        line: { width: 2.2, style: "straight" },
+        pattern: "grid",
+        fontFamily: MONO,
+      },
+    ],
+    seeds: [
+      ["crimson", "Crimson", "#b91c1c"],
+      ["inferno", "Inferno", "#dc2f02"],
+      ["electric", "Electric", "#2563eb"],
+      ["jungle", "Jungle", "#15803d"],
+      ["royal", "Royal", "#4c1d95"],
+      ["scarlet", "Scarlet", "#d62828"],
+      ["ultramarine", "Ultramarine", "#3a0ca3"],
+      ["tropic", "Tropic", "#0d9488"],
+      ["magma", "Magma", "#9d0208"],
+      ["blaze", "Blaze", "#f77f00"],
+      ["volt", "Volt", "#65a30d"],
+      ["thunder", "Thunder", "#334155"],
+      ["midnight", "Midnight", "#1e1b4b"],
+      ["riot", "Riot", "#e11d48"],
+      ["signal", "Signal", "#ea580c"],
+      ["atlas", "Atlas", "#1d4ed8"],
+      ["venom", "Venom", "#16a34a"],
+      ["orbit", "Orbit", "#7c3aed"],
+      ["pulse", "Pulse", "#db2777"],
+      ["summit", "Summit", "#0369a1"],
+    ],
+  },
+  {
+    category: "outline",
+    central: "outline",
+    mainStyle: "outline",
+    borderWidth: 2,
+    tone: { s: [0.55, 0.75], l: 0.42 },
+    tint: { light: 0.02, dark: 0.06 },
+    rainbowEvery: 3,
+    variants: [
+      {
+        shapes: ["rounded", "rounded", "underline"],
+        line: { width: 1.8, style: "curved" },
+        pattern: "dots",
+      },
+      {
+        shapes: ["ellipse", "capsule", "none"],
+        line: { width: 2, style: "curved" },
+        pattern: "none",
+      },
+      {
+        shapes: ["rect", "rect", "rect"],
+        line: { width: 1.6, style: "elbow" },
+        pattern: "grid",
+        fontFamily: MONO,
+      },
+      {
+        shapes: ["capsule", "rounded", "underline"],
+        line: { width: 1.8, style: "straight" },
+        pattern: "none",
+        fontFamily: SERIF,
+      },
+    ],
+    seeds: [
+      ["contour", "Contour", "#0f766e"],
+      ["wire", "Wire", "#475569"],
+      ["stencil", "Stencil", "#1f2937"],
+      ["trace", "Trace", "#2563eb"],
+      ["etch", "Etch", "#7c2d12"],
+      ["ribbon", "Ribbon", "#be123c"],
+      ["frame", "Frame", "#4338ca"],
+      ["halo", "Halo", "#0891b2"],
+      ["ring", "Ring", "#a21caf"],
+      ["edge", "Edge", "#15803d"],
+      ["hairline", "Hairline", "#57534e"],
+      ["profile", "Profile", "#b45309"],
+      ["silhouette", "Silhouette", "#111827"],
+      ["lattice", "Lattice", "#0e7490"],
+      ["filament", "Filament", "#c2410c"],
+      ["thread", "Thread", "#9333ea"],
+      ["chalk", "Chalk", "#64748b"],
+      ["inkwell", "Inkwell", "#1e3a8a"],
+      ["graph", "Graph", "#047857"],
+      ["draft", "Draft", "#6d28d9"],
+    ],
+  },
+  {
+    category: "minimal",
+    central: "solid",
+    mainStyle: "tint",
+    borderWidth: 1,
+    tone: { s: [0.18, 0.32], l: 0.46 },
+    tint: { light: 0.03, dark: 0.05 },
+    rainbowEvery: 0,
+    variants: [
+      {
+        shapes: ["rounded", "underline", "none"],
+        line: { width: 1.2, style: "straight" },
+        pattern: "none",
+      },
+      { shapes: ["rect", "rect", "none"], line: { width: 1.2, style: "elbow" }, pattern: "none" },
+      {
+        shapes: ["rounded", "rounded", "none"],
+        line: { width: 1.3, style: "curved" },
+        pattern: "none",
+        fontFamily: SERIF,
+      },
+      {
+        shapes: ["capsule", "underline", "none"],
+        line: { width: 1.1, style: "straight" },
+        pattern: "none",
+      },
+    ],
+    seeds: [
+      ["zen", "Zen", "#44403c"],
+      ["mono", "Mono", "#18181b"],
+      ["nordic", "Nordic", "#5b7083"],
+      ["linen", "Linen", "#a8916f"],
+      ["fog", "Fog", "#6b7280"],
+      ["ash", "Ash", "#52525b"],
+      ["porcelain", "Porcelain", "#7d8ca3"],
+      ["quartz", "Quartz", "#8b8fa3"],
+      ["birch", "Birch", "#8a7f6a"],
+      ["cloud", "Cloud", "#7a8ca8"],
+      ["dune", "Dune", "#a18a68"],
+      ["flint", "Flint", "#4b5563"],
+      ["clay", "Clay", "#9a6b52"],
+      ["bamboo", "Bamboo", "#6b8e4e"],
+      ["shale", "Shale", "#5a6672"],
+      ["oat", "Oat", "#a39272"],
+      ["drift", "Drift", "#6f8f8f"],
+      ["pebble", "Pebble", "#7b7d7f"],
+      ["haiku", "Haiku", "#3f3f46"],
+      ["dawn", "Dawn", "#b07a7a"],
+    ],
+  },
+  {
+    category: "duotone",
+    central: "solid",
+    mainStyle: "solid",
+    borderWidth: 0,
+    tone: { s: [0.55, 0.75], l: 0.45 },
+    tint: { light: 0.05, dark: 0.1 },
+    rainbowEvery: 0,
+    variants: [
+      {
+        shapes: ["ellipse", "rounded", "underline"],
+        line: { width: 2, style: "curved" },
+        pattern: "none",
+      },
+      {
+        shapes: ["rect", "capsule", "rounded"],
+        line: { width: 2.2, style: "tapered" },
+        pattern: "dots",
+      },
+      {
+        shapes: ["capsule", "rect", "underline"],
+        line: { width: 1.8, style: "elbow" },
+        pattern: "grid",
+      },
+      {
+        shapes: ["rounded", "capsule", "none"],
+        line: { width: 2, style: "curved" },
+        pattern: "none",
+        fontFamily: HAND,
+      },
+    ],
+    seeds: [
+      ["sunset", "Sunset", "#f97316", "#7c3aed"],
+      ["tropical", "Tropical", "#0d9488", "#d97706"],
+      ["berry", "Berry", "#be185d", "#4f46e5"],
+      ["retro", "Retro", "#e76f51", "#2a9d8f"],
+      ["candy", "Candy", "#ec4899", "#0891b2"],
+      ["forestfire", "Forest Fire", "#166534", "#ea580c"],
+      ["arctic", "Arctic", "#0ea5e9", "#334155"],
+      ["vintage", "Vintage", "#9c6644", "#3d5a80"],
+      ["festival", "Festival", "#c026d3", "#ca8a04"],
+      ["oceansun", "Ocean Sun", "#0369a1", "#f59e0b"],
+      ["lava", "Lava", "#b91c1c", "#f59e0b"],
+      ["galaxy", "Galaxy", "#4c1d95", "#0891b2"],
+      ["pop", "Pop", "#ef4444", "#3b82f6"],
+      ["autumn", "Autumn", "#b45309", "#7f1d1d"],
+      ["spring", "Spring", "#16a34a", "#db2777"],
+      ["royalgold", "Royal Gold", "#1e3a8a", "#ca8a04"],
+      ["coralreef", "Coral Reef", "#f43f5e", "#0891b2"],
+      ["desert", "Desert", "#c2410c", "#0f766e"],
+      ["velvet", "Velvet", "#7e22ce", "#be123c"],
+      ["cyberpunk", "Cyberpunk", "#db2777", "#0e7490"],
+    ],
+  },
+];
+
+function paletteFor(c: Collection, accent: string, secondary?: string): string[] {
+  const [h, s] = toHsl(accent);
+  const sat = Math.min(c.tone.s[1], Math.max(c.tone.s[0], s));
+  const spread = [150, 40, 210, 280, 330].map((d) => fromHsl((h + d) % 360, sat, c.tone.l));
+  return secondary ? [accent, secondary, ...spread.slice(0, 4)] : [accent, ...spread];
+}
+
+export const COLLECTION_FAMILIES: FamilySpec[] = COLLECTIONS.flatMap((c) =>
+  c.seeds.map(([family, name, accent, secondary], i): FamilySpec => {
+    const v = c.variants[i % c.variants.length] as Variant;
+    const darkBackground = mix("#0b0d12", accent, c.tint.dark);
+    return {
+      family,
+      name,
+      category: c.category,
+      accent,
+      darkAccent: darkAccentFor(accent, darkBackground),
+      secondary,
+      central: c.central,
+      mainStyle: c.mainStyle,
+      borderWidth: c.borderWidth,
+      palette: paletteFor(c, accent, secondary),
+      shapes: v.shapes,
+      line: v.line,
+      pattern: v.pattern,
+      fontFamily: v.fontFamily,
+      rainbow: c.rainbowEvery > 0 && i % c.rainbowEvery === 0,
+      light: {
+        background: mix("#ffffff", accent, c.tint.light),
+        ink: mix("#111827", accent, 0.18),
+        sub: mix("#6b7280", accent, 0.22),
+      },
+      dark: {
+        background: darkBackground,
+        ink: mix("#f8fafc", accent, 0.06),
+        sub: mix("#9ca3af", accent, 0.18),
+      },
+    };
+  }),
+);

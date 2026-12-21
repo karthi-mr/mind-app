@@ -82,7 +82,10 @@ export function resolveStyle(
     lineColor = branchColor;
     border = branchColor;
     if (depth === 1) {
-      fill = dark ? mix(look.background, branchColor, 0.3) : mix("#ffffff", branchColor, 0.14);
+      if (theme.mainStyle === "solid") fill = branchColor;
+      else if (theme.mainStyle === "tint") {
+        fill = dark ? mix(look.background, branchColor, 0.3) : mix("#ffffff", branchColor, 0.14);
+      }
       text = readableText(fill);
     } else {
       border = mix(level.border, branchColor, 0.55);

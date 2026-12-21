@@ -33,6 +33,32 @@ describe("built-in themes", () => {
     expect(t.palette.length).toBeGreaterThanOrEqual(5);
   });
 
+  it.each(THEMES.filter((t) => t.mode === "dark").map((t) => [t.id, t] as const))(
+    "%s keeps the central topic visible on its background",
+    (_, t) => {
+      // An outlined centre stands out by its border; a filled one by its fill.
+      const centre = t.levels[0];
+      const shown = centre.borderWidth >= 2 ? centre.border : centre.fill;
+      expect(contrast(shown, t.background)).toBeGreaterThanOrEqual(1.5);
+    },
+  );
+
+  it.each(THEMES.filter((t) => t.levels[0].borderWidth >= 2).map((t) => [t.id, t] as const))(
+    "%s draws its outlined centre in a colour that shows on the background",
+    (_, t) => {
+      expect(contrast(t.levels[0].border, t.background)).toBeGreaterThanOrEqual(2);
+    },
+  );
+
+  it("offers 200 families with unique names, 20 in each new collection", () => {
+    expect(THEME_FAMILIES).toHaveLength(200);
+    expect(new Set(THEME_FAMILIES.map((f) => f.name.toLowerCase())).size).toBe(200);
+    for (const c of ["pastel", "bold", "outline", "minimal", "duotone"]) {
+      expect(THEME_FAMILIES.filter((f) => f.category === c)).toHaveLength(20);
+    }
+    for (const t of THEMES) expect(t.id).toMatch(/^[a-z0-9-]+$/);
+  });
+
   it("falls back to the default theme for unknown ids", () => {
     expect(themeById("nope").id).toBe("aurora-light");
   });
@@ -73,6 +99,23 @@ describe("style resolution", () => {
     expect(own.color).toBe("#ffffff"); // readable on the custom fill
     const root = resolveStyle(look, s.topics.t_root as Topic, 0);
     expect(root.fill).toBe(look.theme.levels[0].fill);
+  });
+
+  it("solid and outline themes keep their look under rainbow branches", () => {
+    const s = sheet();
+    s.theme = { id: "crimson-light", overrides: { rainbow: true } };
+    let look = canvasLook(s, "light");
+    let colors = branchColors(s, look.theme.palette);
+    const solid = resolveStyle(look, s.topics.B as Topic, 1, colors.get("B"));
+    expect(solid.fill).toBe(look.theme.palette[1]);
+    expect(contrast(solid.fill, solid.color)).toBeGreaterThanOrEqual(3);
+    s.theme = { id: "contour-light", overrides: { rainbow: true } };
+    look = canvasLook(s, "light");
+    colors = branchColors(s, look.theme.palette);
+    const outline = resolveStyle(look, s.topics.B as Topic, 1, colors.get("B"));
+    expect(outline.fill).toBe(look.theme.levels[1].fill);
+    expect(outline.borderColor).toBe(look.theme.palette[1]);
+    expect(resolveStyle(look, s.topics.t_root as Topic, 0).borderWidth).toBe(3);
   });
 
   it("a main topic's own line colour paints its whole branch", () => {
