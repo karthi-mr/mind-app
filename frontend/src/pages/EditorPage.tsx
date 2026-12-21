@@ -10,6 +10,8 @@ import { ConflictDialog } from "@/features/editor/ConflictDialog";
 import { EditorTopBar } from "@/features/editor/EditorTopBar";
 import { ExportDialog } from "@/features/editor/ExportDialog";
 import { FileMenu } from "@/features/editor/FileMenu";
+import { ShareDialog } from "@/features/share/ShareDialog";
+import { AiStatusPill } from "@/features/ai/AiMenu";
 import { useThumbnail } from "@/features/editor/useThumbnail";
 import { SheetTabs } from "@/features/editor/SheetTabs";
 import { useSheetNav } from "@/features/editor/sheetNav";
@@ -45,6 +47,7 @@ export function EditorPage() {
   const map = useMap(mapId);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   // Only trust the store once *this* page has loaded into it (it may hold a previous visit).
   const [loadedSheetId, setLoadedSheetId] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -202,6 +205,7 @@ export function EditorPage() {
               saveNow={autosave.saveNow}
               onOpenHistory={() => setHistoryOpen(true)}
               onOpenExport={() => setExportOpen(true)}
+              onOpenShare={() => setShareOpen(true)}
             />
           }
         />
@@ -220,6 +224,7 @@ export function EditorPage() {
             {view === "brainstorm" && <BrainstormView />}
             {(view === "map" || view === "outline") && <FindBar />}
             {zen && <ZenExit />}
+            <AiStatusPill />
             {switching && (
               <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60 dark:bg-slate-950/60">
                 <span className="text-sm text-slate-500">Opening sheet…</span>
@@ -231,6 +236,7 @@ export function EditorPage() {
         {!zen && <Inspector />}
       </div>
       {pitch && <PitchMode />}
+      <ShareDialog mapId={mapId} open={shareOpen} onOpenChange={setShareOpen} />
       <ExportDialog
         mapId={mapId}
         mapTitle={map.data.title}

@@ -5,6 +5,7 @@ import { DashboardPage } from "@/pages/DashboardPage";
 import { EditorPage } from "@/pages/EditorPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { PublicMapPage } from "@/pages/PublicMapPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 
 export function AppRoutes() {
@@ -21,6 +22,7 @@ export function AppRoutes() {
         </Route>
         <Route path="/maps/:mapId" element={<EditorPage />} />
       </Route>
+      <Route path="/s/:token" element={<PublicMapPage />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

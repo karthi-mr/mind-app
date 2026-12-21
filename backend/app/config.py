@@ -4,6 +4,8 @@ from typing import Annotated, Literal
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
 
 class Settings(BaseSettings):
     """All runtime configuration comes from the environment (see .env.example)."""
@@ -26,8 +28,11 @@ class Settings(BaseSettings):
 
     auth_rate_limit_per_minute: int = 10
 
+    # AI assist is off unless AI_API_KEY is set (an Anthropic API key).
     ai_api_key: str | None = None
-    ai_model: str | None = None
+    ai_model: str | None = None  # default: DEFAULT_AI_MODEL
+    ai_effort: Effort = "low"
+    ai_rate_limit_per_minute: int = 10
 
     log_level: str = "INFO"
 
@@ -40,7 +45,7 @@ class Settings(BaseSettings):
 
     @property
     def ai_enabled(self) -> bool:
-        return bool(self.ai_api_key)
+        return bool(self.ai_api_key and self.ai_api_key.strip())
 
 
 @lru_cache

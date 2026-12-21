@@ -8,7 +8,10 @@ from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
 from app.config import get_settings
 
-TokenType = Literal["access", "refresh"]
+# "share": unlocks one password-protected share link (the subject is the link id).
+TokenType = Literal["access", "refresh", "share"]
+
+SHARE_UNLOCK_LIFETIME = timedelta(hours=12)
 
 _hasher = PasswordHasher()
 
@@ -27,11 +30,12 @@ def verify_password(password_hash: str, password: str) -> bool:
 def create_token(user_id: uuid.UUID, token_type: TokenType) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
-    lifetime = (
-        timedelta(minutes=settings.access_token_minutes)
-        if token_type == "access"
-        else timedelta(days=settings.refresh_token_days)
-    )
+    if token_type == "access":
+        lifetime = timedelta(minutes=settings.access_token_minutes)
+    elif token_type == "share":
+        lifetime = SHARE_UNLOCK_LIFETIME
+    else:
+        lifetime = timedelta(days=settings.refresh_token_days)
     payload = {
         "sub": str(user_id),
         "type": token_type,

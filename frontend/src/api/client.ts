@@ -20,7 +20,7 @@ const NO_REFRESH = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/log
 
 let refreshing: Promise<boolean> | null = null;
 
-function refreshSession(): Promise<boolean> {
+export function refreshSession(): Promise<boolean> {
   refreshing ??= fetch("/api/auth/refresh", { method: "POST", credentials: "include" })
     .then((r) => r.ok)
     .catch(() => false)
@@ -30,7 +30,7 @@ function refreshSession(): Promise<boolean> {
   return refreshing;
 }
 
-async function toError(res: Response): Promise<ApiError> {
+export async function toError(res: Response): Promise<ApiError> {
   let body: ErrorEnvelope = {};
   try {
     body = (await res.json()) as ErrorEnvelope;

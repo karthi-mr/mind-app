@@ -84,7 +84,10 @@ Every setting is in [.env.example](.env.example). The important ones:
 | `COOKIE_SECURE` | Set to `true` when serving over HTTPS |
 | `CORS_ORIGINS` | Comma-separated allowed origins |
 | `MAX_UPLOAD_MB` | Upload size limit (used from Phase 3) |
-| `AI_API_KEY` | Optional. AI features stay hidden while it is empty (Phase 9) |
+| `AI_API_KEY` | Optional Anthropic API key. AI assist stays hidden while it is empty |
+| `AI_MODEL` | Claude model for AI assist (default `claude-opus-5-5`) |
+| `AI_EFFORT` | How much the model thinks: `low` (default, quickest), `medium`, `high`, `xhigh` or `max` |
+| `AI_RATE_LIMIT_PER_MINUTE` | AI requests allowed per user per minute (default 10) |
 
 ## Screenshots
 
@@ -151,6 +154,21 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
   - this sheet as PNG (scale and transparent background), SVG, PDF (one page or full size over several pages), CSV, or print;
   - the whole map as Markdown, OPML, plain text or MindForge JSON (re-importable, keeps everything).
 - Dashboard cards show a thumbnail of each map's first sheet once the map has been opened.
+
+## Sharing
+
+Map menu (next to the title) → **Share link…** makes a read-only link to the whole map. You can give it an expiry and a password, and turn it off at any time. Anyone with the link can open `/s/<token>` without an account, pan, zoom and switch sheets, but not edit. Comments aren't shown to them. Behind a reverse proxy, serve the app over HTTPS and set `COOKIE_SECURE=true` so password unlocks use secure cookies.
+
+## AI assist
+
+Optional. Put an Anthropic API key in `.env` as `AI_API_KEY` and restart (`make up`); without one, no AI menus appear. The ✨ menu in the editor toolbar can:
+
+- **Generate a map from a prompt**, under the central topic;
+- **Expand the selected topic** with 3, 5 or 8 new ideas;
+- **Summarise a branch** into the topic's note;
+- **Convert pasted text** into topics.
+
+Results stream into the map as they arrive (Stop ends a request early), and one undo removes everything a request added. What you send (the prompt, topic titles or text) goes to Anthropic's API. The backend talks to the model only through `backend/app/ai/` (`AIProvider` in `base.py`), so another model or provider can be plugged in there.
 
 ## Structures
 

@@ -10,8 +10,8 @@
 | 6. Views | ✅ Done (2026-12-21) |
 | 7. Files | ✅ Done (2026-12-21) |
 | 8. Import/export | ✅ Done (2026-12-21) |
-| 9. Sharing + AI | ⏳ Next |
-| 10. Hardening | — |
+| 9. Sharing + AI | ✅ Done (2026-12-21) |
+| 10. Hardening | ⏳ Next |
 
 ## Phase 1: Foundation
 
@@ -229,3 +229,26 @@ Decisions (simplest option):
 - Before this, the button saved Light or Dark permanently, with no way back to following the system.
 - The map canvas follows the app's colours, as before (each map theme has a light and a dark variant).
 
+
+## Phase 9 — Sharing + AI ✅
+
+- **Share links** (map menu → Share link…): create a read-only link to the whole map, optionally with an expiry (1, 7 or 30 days) and a password, copy it, and turn links off. Turned-off and expired links are counted, not listed.
+  - API: `POST /api/maps/{id}/shares`, `GET /api/maps/{id}/shares`, `DELETE /api/shares/{id}` (turns the link off; the row is kept), all owner-only.
+  - Tokens are `secrets.token_urlsafe(32)` (43 characters). Passwords are hashed with argon2 like account passwords.
+  - Public: `GET /api/public/{token}` returns the map's title and every sheet; `POST /api/public/{token}/unlock` checks the password and sets a 12-hour cookie that works only for that link's path. Unlock attempts are rate-limited per address and link (same limit as login). Revoked, expired, unknown and trashed-map links all get the same 404, so a link's state can't be probed.
+  - Viewers don't see topic comments, and images load through `GET /api/public/{token}/attachments/{id}`, which serves only files of the shared map.
+- **Public viewer** at `/s/{token}`: no account needed. Pan by dragging (mouse or one finger), wheel to scroll, Ctrl/⌘+wheel or pinch to zoom, zoom buttons and fit-to-screen, tabs to switch sheets, and the Theme menu. Nothing can be edited, selected or collapsed. A protected link asks for its password first.
+- **AI assist** (optional): hidden everywhere unless `AI_API_KEY` is set.
+  - Backend package `app/ai/`: `AIProvider` interface (`base.py`), the Claude provider (`anthropic_provider.py`, official `anthropic` SDK), and prompts (`prompts.py`). Swapping provider or model means a new class behind the same interface, or `AI_MODEL`.
+  - API: `GET /api/ai/status` (signed in; on/off, provider and model) and `POST /api/ai/generate | expand | summarise | convert`, which stream server-sent events: `text` pieces, then `done`, or `error` with a message that's safe to show. Rate-limited per user (`AI_RATE_LIMIT_PER_MINUTE`, default 10). Without a key every AI endpoint returns 404 `ai_disabled`. Inputs are size-capped and replies are cut off at 60,000 characters.
+  - Editor: a ✨ **AI assist** menu in the toolbar with **Generate map from a prompt** (under the central topic; a central topic still called "Central Topic" takes the prompt as its title), **Expand topic with ideas** (3, 5 or 8 under the selected topic, given its path and existing subtopics), **Summarise branch into a note** (added after any note the topic already has) and **Convert text to a map** (under the selected topic, or the central topic).
+  - Topics appear as each line of the reply arrives, and a summary grows in the note. A pill over the canvas shows the running request with a **Stop** button. Everything one request adds is **one undo step**, however long it takes. If the reply fails part-way, what arrived is kept (one undo removes it) and the reason is shown.
+- **Tests**: 136 backend (share links, unlock, revoke/expiry/trash, owner checks, rate limits; AI endpoints with a fake provider: streaming, errors, refusals, limits, validation, sign-in) and 373 frontend tests pass in Docker; lint clean; `make verify-clean` passes. Checked in a browser on the user's stack (demo account): created a password link, opened it, got the wrong-password message, then viewed both sheets, zoomed and panned; turned the link off and saw the viewer say it's no longer available. The AI menu is hidden there because no key is set.
+
+Decisions (simplest option):
+- A share link covers the whole map (every sheet), always shows its latest saved state, and is read-only. There's no "can edit" link and no per-sheet link.
+- Comments are private to the owner and left out of shared views.
+- AI uses Claude (`claude-opus-5-5` unless `AI_MODEL` names another model) at `AI_EFFORT=low` by default, to keep replies quick for an interactive menu; raise it for more careful output. Requests opt in to the API's server-side fallback, which retries on another Claude model if the chosen one declines; a request that is still declined ends with "The AI declined this request."
+- The model returns an indented outline, which the browser turns into topics line by line, rather than JSON: it can be shown as it streams, and a broken line costs one topic, not the whole reply. One request adds at most 300 topics.
+- `/api/config` (public, from Phase 1) still reports whether AI is on; the editor uses the signed-in `/api/ai/status`, which also names the model.
+- **Not tested against the live Claude API**: no key is configured here. The provider code follows the `anthropic` 2.23 SDK's documented streaming API and is type-checked against it; the endpoints are tested end to end with a fake provider.

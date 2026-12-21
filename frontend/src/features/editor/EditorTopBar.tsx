@@ -31,6 +31,7 @@ import {
   expandToLevel,
   startLinking,
 } from "./commands";
+import { AiMenu } from "@/features/ai/AiMenu";
 import { FilterMenu } from "@/features/views/FilterMenu";
 import { ViewSwitcher } from "@/features/views/ViewSwitcher";
 import { openFind, startPitch, toggleZen } from "@/features/views/viewCommands";
@@ -190,6 +191,7 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu }: Props) {
           <Search className={icon} />
         </button>
         <FilterMenu />
+        <AiMenu iconClassName={icon} />
         <button
           className="btn-ghost px-2"
           onClick={toggleZen}

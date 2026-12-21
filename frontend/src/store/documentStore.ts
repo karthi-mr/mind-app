@@ -24,6 +24,8 @@ export interface HistoryEntry {
 export interface CommitOptions {
   /** e.g. `notes:t_1`: typing, slider drags and resizes become a single undo step. */
   coalesce?: string;
+  /** Merge with the previous same-key step however long ago it was (a streamed AI run). */
+  sticky?: boolean;
 }
 
 export const COALESCE_MS = 1500;
@@ -128,7 +130,7 @@ export const useDocStore = create<DocState>()((set, get) => ({
       options?.coalesce !== undefined &&
       future.length === 0 &&
       last?.coalesce === options.coalesce &&
-      now - last.at < COALESCE_MS;
+      (options.sticky === true || now - last.at < COALESCE_MS);
     const entry: HistoryEntry = merge
       ? {
           ...last,
