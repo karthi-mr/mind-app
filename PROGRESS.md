@@ -1,0 +1,179 @@
+# Progress
+
+| Phase | Status |
+| --- | --- |
+| 1. Foundation | ✅ Done (2026-12-21) |
+| 2. Core editor | ✅ Done (2026-12-21) |
+| 3. Content | ✅ Done (2026-12-21) |
+| 4. All structures | ⏳ Next |
+| 5. Connectors & styling | — |
+| 6. Views | — |
+| 7. Files | — |
+| 8. Import/export | — |
+| 9. Sharing + AI | — |
+| 10. Hardening | — |
+
+## Phase 1: Foundation
+
+**Built**
+- Monorepo with Docker Compose for prod (`db`, `backend`, `frontend`) and a dev override (Vite HMR, uvicorn `--reload`, bind mounts). The Makefile has every target from the spec.
+- Postgres 16 with a healthcheck and a named volume. The backend waits for the db to be healthy, then runs `alembic upgrade head` on start (with retries).
+- Alembic migration `0001` creates **every** table from §3 (users, folders, maps, sheets, map_versions, attachments, share_links, templates, topic_search with a GIN index), so later phases only add columns when they need to.
+- FastAPI: `/api/health`, `/api/config` (feature flags), auth (register, login, logout, refresh, me), and maps list/create/get. It also has the error envelope, request validation, in-memory rate limiting on auth, CORS from env, and JSON logging.
+- The `StorageBackend` protocol + `LocalStorage` are in place (used from Phase 3).
+- React: routing, protected routes, login/register, the app shell (account menu, dark-mode toggle), and a dashboard with grid/list, search, sort, and the All/Starred/Archived/Trash views. Opening a map shows a placeholder page until Phase 2.
+
+**Tests**: 17 backend (pytest against `mindforge_test`), 7 frontend (Vitest + RTL). ruff, mypy `--strict`, eslint, prettier and tsc are all clean.
+
+**Verified**: `docker compose down -v && docker compose up --build` from a clean state. Ran the API smoke test through nginx, `make seed`, `make backup-db` and `make dev`. In a real browser I signed in, saw the dashboard, created a map, and used dark mode and list view.
+
+## Phase 2: Core editor
+
+**Built**
+- **Sheet model**: TypeScript types (`frontend/src/types/sheet.ts`) and matching Pydantic models (`backend/app/schemas/sheet.py`) for the whole §3 JSON shape, including the fields later phases will fill in. The backend rejects unknown fields and checks tree integrity: every topic is reachable exactly once, parent/child links agree, and relationships and groups point at real topics. Per-`schemaVersion` migrations exist on both sides, with a v0→v1 step that fills in defaults.
+- **Sheets API**: list a map's sheets, get one, and save one (`PUT /api/sheets/{id}` with `revision`). Saves lock the map row and return 409 `revision_conflict` with `currentRevision` when stale. Each save rebuilds `topic_search` (title, labels, note text). Also `PATCH /api/maps/{id}` for renaming and starring.
+- **Layout engine** (`src/layout/`): pure and deterministic. Text is measured with an offscreen canvas and cached by text + style. `mindmap.ts` supports the balanced, clockwise and anticlockwise variants, splitting main topics by subtree height. A shared horizontal-subtree placer and builder are ready for Phase 4's structures. Collapsed branches are skipped, floating topics are laid out from their `position`, and connector paths are curves.
+- **Document store**: Zustand + Immer `produceWithPatches`, with undo/redo by inverse patches (limit 200). Undo also restores the selection. Pure topic ops cover add child/sibling, insert before/after/parent, promote, move with a cycle check, delete (which also cleans up relationships and groups), collapse, expand all/collapse all/expand to level N, duplicate, and copy/paste of subtrees and plain-text outlines.
+- **SVG canvas**: pan (Space+drag, middle mouse, scroll), zoom 25–400% (Mod+wheel or pinch around the cursor, toolbar buttons, fit to screen, centre on root), click/Shift/Mod selection, marquee selection, and drag to reparent or reorder with drop indicators and a ghost. Also an in-place text editor, type-to-edit, collapse toggles that show the hidden count, offscreen culling, a dot grid, light and dark colours, ARIA tree roles and a live region that announces the selection.
+- **Hotkey manager** (`src/hooks/hotkeys.ts`) with a configurable keymap (`features/editor/keymap.ts`) and a shortcuts dialog.
+- **Autosave**: `SaveController` debounces at 1.5s and sends one request at a time, re-saving edits made while a request was in flight. The status indicator shows Saving…, Saved, Unsaved changes, Offline – changes queued (retries with backoff and on the `online` event), Changed elsewhere (conflict dialog: Reload / Keep mine), or Not saved (validation error). Pending edits are flushed when you leave the editor, and the browser warns before you close a tab with unsaved changes.
+
+**Tests**: 36 backend (sheet schema/integrity/migrations, sheets API, conflicts, search index, ownership, rename) and 74 frontend (mind map layout: no overlaps on a 780-topic map, deterministic, collapsed hidden, variants, wrapping and caching; topic ops; clipboard; store/undo limit; hotkeys; navigation; autosave controller; editor page keyboard flows; dashboard). Lint, mypy --strict and tsc are clean.
+
+**Verified in a browser** (production build in Docker, clean volumes):
+- built a map with only the keyboard, and the long topic text wrapped
+- autosave reached "Saved" and the content survived a reload
+- dragged a topic to reparent it
+- pasted an indented outline, which became a nested branch
+- forced a 409 by saving from outside (curl): the conflict dialog appeared, Reload pulled in the other change, and the next edit saved cleanly
+- Ctrl+wheel zoom works
+
+**Bugs found and fixed while testing**
+- With the central topic selected together with other topics, Delete, Duplicate and Promote did nothing, because the root "contains" everything. The root is now filtered out first.
+- Arrow-key navigation could jump to a distant sibling that was only slightly in the arrow's direction. The direction cone is tighter now, and a regression test covers it.
+- A mouse-wheel notch with Ctrl zoomed about 2.7×. It's now about 15% per notch; trackpad pinch is unchanged.
+- The dev container kept stale `node_modules` after a dependency was added. `frontend/scripts/ensure-deps.sh` now runs `npm ci` when the lockfile hash changes.
+
+## Phase 3: Content
+
+**Built**
+- **Attachments API**: `POST /api/maps/{id}/attachments` (multipart), `GET /api/maps/{id}/attachments`, `GET /api/attachments/{id}` (owner only, `?download=true` forces a download), `DELETE /api/attachments/{id}`. Files go through the `StorageBackend` (local disk on the `uploads` volume, I/O off the event loop). Uploads are read in chunks and stopped at `MAX_UPLOAD_MB` (413). The type comes from an extension allowlist and must match the file's signature (415 otherwise). Filenames are cleaned. Responses send `nosniff`, a sandboxing CSP, and `inline` only for raster images.
+- **Stricter content validation**: links must be http(s)/mailto, images must come from our attachment endpoint or https, marker ids and attachment ids have fixed formats, task dates are `YYYY-MM-DD`, and labels, comments, notes and equations have size limits.
+- **Original marker set** (`src/icons/`): priority 1–9, progress (0–100% in eighths), flags, stars and people in 7 colours, 8 arrows, 7 smileys and 10 symbols, all drawn as simple SVG on a 20×20 grid. Priority, progress, flag, star, arrow and smiley allow one marker per group; people and symbols can stack.
+- **Topic content layout**: markers sit before the text and indicator icons (notes, link, attachments, comments, task) after it. Equations (KaTeX) go under the text, images above, below, left or right of it, and labels flow into rows at the bottom. All of it is measured, so the layout engine spaces topics correctly. Measurements are redone once web fonts finish loading.
+- **Canvas**: clicking an indicator opens the right inspector tab, or follows the link (web links open in a new tab, topic links select and reveal the topic, map links open the map). Hovering the notes icon shows a sanitised rich-text preview. Clicking a marker opens the marker picker. Selected images get a resize handle (aspect ratio kept). You can paste an image or file, or drop files onto a topic. The selected topic stays in view when it grows or the inspector opens.
+- **Inspector panel** (collapsible, remembered): *Style* (fill, text and border colours, border width, font size, bold, italic, alignment, wrap width; works on multi-selection), *Structure* (mind map balanced, clockwise or anticlockwise), *Topic* (markers, labels with reuse and suggestions, link to a web page, topic or map, image upload, size and position, attachments with download, LaTeX with live preview and errors, task start, due, assignee, progress and done, timestamped comments), *Notes* (TipTap rich text: bold, italic, strike, code, headings, lists, quote, links).
+- **Undo coalescing**: rapid edits with the same key (typing notes or an equation, dragging a slider or resize handle) merge into one undo step.
+- Toast messages for upload errors. New shortcuts: `Mod+I`, `Mod+Alt+N`, `Mod+K`.
+
+**Tests**: 65 backend (+ attachments: upload, list, download headers, delete, 7 rejected file kinds, size limit, owner-only, filename cleaning; + content validation: 8 valid and 9 unsafe/invalid cases) and 124 frontend (+ content ops, content layout with no overlapping parts for every image placement, marker set, note sanitising, undo coalescing, inspector flows, image drop upload, resize handle).
+
+**Verified in a browser** (production build, clean volumes): added markers, labels, a web link, an equation, task info, a comment and rich-text notes to a topic; uploaded a PNG (shown on the canvas via the authenticated endpoint) and a text attachment; dragged the resize handle; hovered the notes preview. Then I confirmed through the API that all of it was saved.
+
+**Fixed while testing**: the notes editor showed the global focus ring as a stray line, and the selected topic could end up hidden behind the newly opened inspector.
+
+## Decisions & deviations (ambiguities resolved)
+
+- **Repo root**: the monorepo lives directly in this folder instead of a nested `mindforge/` directory.
+- **Test database**: the test suite creates `mindforge_test` itself if it's missing, so it doesn't need a Postgres init script. This also works on an existing volume.
+- **`topic_search`** has an extra `plain_text` column next to the `tsvector`, for showing result snippets.
+- **Case-insensitive email**: emails are stored lowercased, with a unique index on `lower(email)`.
+- **Login accepts any email string**. Only register validates the format, because strict validation rejects addresses like `*.local`.
+- **Refresh tokens are stateless JWTs** (no server-side revocation list). Logout clears both cookies. That's simple and fine for personal use. A denylist can be added later.
+- **Rate limiting is in-memory** (per IP + path, sliding 60s window). That works for a single backend instance.
+- **Dev images are tagged `:dev`**, so building dev never overwrites the prod images.
+- **Vitest 3** instead of 2, so it shares Vite 6 with the app.
+- **React Router v6** with the v7 future flags turned on.
+- **`/api/config`** is a small public endpoint that tells the UI whether AI is enabled, so AI UI can be hidden before login.
+- **Revision = map revision.** `maps.revision` is the optimistic-locking counter (as in §3). Saving any sheet bumps it, so a save conflicts if anything in the map changed. That's simple and safe for multi-sheet maps.
+- **Sheet API envelopes are snake_case** like the rest of the REST API. Only the sheet `content` JSON is camelCase (it's the document format).
+- **Style objects are sparse.** Unset style fields are omitted from stored JSON rather than saved as `null`.
+- **Notes are stored as `{html, text}`**: TipTap's HTML, plus plain text for search and hover previews (Phase 3).
+- **Navigation is spatial.** Arrow keys move to the nearest topic in that direction, so they will work for every structure in Phase 4 without per-structure rules.
+- **Copy/paste uses the system clipboard as plain text** (a tab-indented outline). Pasting text we copied ourselves restores full topics (notes, labels, style) from an in-memory copy. That avoids custom clipboard MIME types, which browsers restrict.
+- **Main topic connectors** start just inside the central topic's edge, so branches fan out. Phase 5 adds the line styles (straight, elbow, tapered).
+- **Other structures** (logic, org, …) currently render as a mind map until Phase 4.
+- **The offline queue is in memory** for now (retry with backoff). Phase 10 moves it to IndexedDB, as the spec says.
+- **Uploads outlive their topics.** Removing an image or attachment from a topic (or deleting the topic) keeps the file, so undo can bring it back. Unreferenced uploads will be cleaned up in Phase 10.
+- **Image sources** are limited to our own `/api/attachments/{id}` or https URLs; there's no `data:` URLs in stored content. Pasted and dropped images are uploaded first.
+- **The progress marker uses eighths** (0, 13, 25, …, 100%) so the pie glyphs stay readable. Exact percentages live in the task's progress field.
+- **Exclusive marker groups**: priority, progress, flags, stars, arrows and smileys allow one per topic; people and symbols can stack.
+- **Labels are per-sheet strings** ("reusable across the map" = suggestions from labels already used). There's no separate label table.
+- **Comments have no author** yet (single-user app); each has an id, text and timestamp. Sharing in Phase 9 can add authors.
+- **Sheet links** (`hyperlink.kind = "sheet"`) are accepted by the model but not offered in the UI until multiple sheets arrive in Phase 7.
+- **Style tab is basic** (colours, text, border width, wrap width); shapes, line styles and themes come in Phase 5.
+- **Notes preview** is sanitised with DOMPurify on display, even though notes come from our own editor.
+
+## Phase 4 — All structures ✅
+
+- **Layout engine** rebuilt around composable blocks (`layout/block.ts`, `engine.ts`, `path.ts`): each structure lays out a subtree in local coordinates and the parent moves it as one unit, so any branch can use its own `structureOverride` (also inside table and matrix cells).
+- **One file per structure:** `mindmap.ts`, `logic.ts`, `org.ts`, `tree.ts`, `brace.ts`, `timeline.ts`, `fishbone.ts`, `matrix.ts`, `treeTable.ts`; `catalog.ts` lists the choices and variants.
+- **Connectors** carry a kind: `branch`, `spine` (timeline and fishbone axes) or `grid` (matrix and table lines), drawn with different weights.
+- **Canvas:** collapse toggles sit on the side children grow from (incl. up/down); drop targets use the sibling axis (left/right edges in org charts and timelines), with a vertical drop line there.
+- **Floating topics:** drag a topic onto empty canvas to detach it; drag a floating topic to move it, or onto a topic to attach it.
+- **Nudging:** Alt+drag, Alt+arrow keys (10 px) or the Position fields in the Structure tab set a topic's `offset`; Alt+0 or "Reset position" clears it.
+- **Structure tab:** whole-map structure and variant, "Use its own structure" for the selected branch, and position fields.
+- **Tests:** `tests/layout/structures.test.ts` checks every structure/variant for no overlaps, determinism, hidden collapsed branches and valid connectors, plus each structure's geometry, overrides (each structure inside a mind map, nested overrides in table cells) and offsets. `tests/structures.test.tsx` covers detach/attach, offsets, axis-aware drops, nudge undo and the Structure tab. 65 backend + 239 frontend tests pass in Docker; lint is clean; clean rebuild from empty volumes is healthy; checked in a browser on port 8090.
+
+Decisions (simplest option):
+- Nudges are applied after packing: a nudged topic moves its subtree, never its siblings, so it can overlap them (that is the point of a manual nudge).
+- The central topic always uses the map structure; its own override is ignored.
+- Matrix: main topics are row headers; their subtopics fill the row's cells left to right.
+- Tree table: a branch with its own structure is drawn inside its cell as one block.
+- Timelines alternate branches below/above (horizontal) or right/left (vertical), and push each branch clear of everything already placed.
+- Fishbone subtopics are laid out as small logic charts growing towards the tail.
+- Floating topics' own children use the map's structure where it makes sense for a single branch (otherwise a logic chart).
+- Structure variants are not validated on the server: unknown variants fall back to the default when laid out.
+- Pressing Alt+arrow repeatedly on the same selection merges into one undo step (like typing).
+
+## Phase 5 — Connectors & styling ✅
+
+- **Themes** (`frontend/src/themes/`): 8 original families × light/dark = 16 themes, each defining per-level colours and shapes, branch line colour/width/style, background and pattern, a rainbow palette and canvas chrome colours. `resolve.ts` merges theme → rainbow branch colour → the topic's own style; custom fills get readable text automatically. Tests check every theme for text contrast (≥ 3:1 on fills, ≥ 4.5:1 on the background).
+- **Map options** (`theme.overrides`, now typed on both sides): canvas mode (match app / light / dark), rainbow branches, background colour, pattern (dots/grid/none), compact layout, sibling and level gaps.
+- **Topic styles**: all shapes from the spec (ellipse and diamond topics are sized so their content fits inside), border dash, font family, padding, and branch line style/colour/width. Line styles apply to mind maps and logic charts (tapered branches are filled shapes); the other structures keep their own connector look.
+- **Format painter**, copy/paste style and reset style (Style tab and shortcuts).
+- **Relationships**: Mod+Shift+R or Insert → Relationship, then click the other topic. Curved arrows with draggable control points (stored relative to each topic, so they follow layout changes), label, colour, width, dash and arrow heads.
+- **Boundaries**: a frame around a topic or sibling range and their branches, with a title and rounded/rectangle/wave shapes, fill, border colour and dash.
+- **Summaries**: a brace beside a sibling range (or below siblings that sit in a row) leading to a summary topic, which is a normal editable topic that can have its own subtopics.
+- **Callouts**: a speech-bubble topic above its host with a tail.
+- **Inspector**: new Theme tab; Style tab has shape, border dash, font, padding, branch line and the painter; selecting a relationship or boundary shows its own panel. Toolbar has an Insert menu.
+- **Backend**: colours must be `#rgb`/`#rrggbb` and fonts a safe font list (they end up in SVG/CSS), theme overrides are typed, boundary/summary ranges must fit their parent's children, relationships have at most 2 control points.
+- **Tests**: 75 backend and 285 frontend tests pass in Docker; lint clean; clean rebuild from empty volumes is healthy; checked in a browser (themes in both modes, rainbow, shapes, tapered lines, all four extras, bending a relationship, everything saved).
+
+Decisions (simplest option):
+- Summaries, callouts and boundaries are drawn over the tree's layout without pushing other topics, so in a crowded map they can overlap neighbours. Callouts can be moved with the nudge offset.
+- A boundary or summary covers a contiguous range of siblings; selecting topics from different parents shows a message instead.
+- Moving or removing topics clamps boundary/summary ranges; a group with no children left is removed (with its summary topic).
+- The map's theme id stores the chosen family and mode; with "match app" the other mode of the same family is shown when the app's mode differs.
+- Line colour on a main topic colours its whole branch when rainbow branches are on.
+- Pasting a style keeps each topic's own manual wrap width.
+
+## Tooling: safe clean-state checks
+
+- Until now each phase's clean-state check ran `docker compose down -v` on the main stack, which wiped the user's accounts and maps every phase. `make verify-clean` now builds and checks a throwaway copy in its own Docker project (`mindforge-verify`, port 8099) and deletes only that copy; `KEEP=1` and `make verify-down` let it be inspected first. Checked that the main stack's users, maps and containers are unchanged after running it.
+
+## Phase 6 — Views ✅
+
+- **View switcher** (Map / Outline / Gantt / Brainstorm) with page-wide shortcuts. View state (current view, drill-down, filter, find) lives in its own store and resets per map; it is not saved in the map. Switching views keeps the map's pan and zoom.
+- **Outline view** (`features/views/OutlineView.tsx`): the same document store as the map, so edits sync both ways and share undo. Typing in a row is one undo step per row. Floating topics are listed after the main tree; summaries and callouts are not shown in the outline.
+- **Find & replace** (`search.ts`, `FindBar.tsx`): searches titles, labels and notes (plain text, case option); all matches are highlighted on the map and in the outline, Enter jumps to the next one (expanding collapsed branches and leaving a drill-down if needed). Replace works on titles and labels; matches only in notes are found but not rewritten, so rich-text formatting can't be damaged. Searches the current sheet (multiple sheets arrive in Phase 7).
+- **Filters**: by marker or label, dimming everything else, with a status chip to clear.
+- **Drill-down**: lays out only the chosen branch with its topic in the centre; breadcrumb to go back. Enter on the drilled topic adds a subtopic, so new topics stay in view.
+- **Minimap**: bottom-left overview with the visible area; click or drag to move. Preference is remembered in the browser.
+- **Zen mode**: hides the top bar, inspector, zoom bar and minimap; requests full screen when the browser allows it.
+- **Gantt view**: dated topics in map order; drag bars or ends (one undo step per drag), keyboard nudging, day/week scale, today line, "Schedule a topic".
+- **Pitch mode**: slides generated by walking the tree; animated camera (skipped with reduced motion), dimming outside the slide's branch; slide list to reorder, hide or reset, saved in `sheet.pitch.slides` (generated slides aren't saved until edited).
+- **Brainstorm board**: new `brainstorm` field on the sheet (ideas and groups; backend validates ids and group references, older sheets load with an empty board). Groups become main branches with their ideas as subtopics in one undo step.
+- `MapScene` is a new read-only renderer shared by the canvas and presentation mode (and later the public viewer).
+- **Tests**: 81 backend and 320 frontend tests pass in Docker; lint clean; `make verify-clean` passes; checked in a browser on the user's own stack (data kept).
+
+Fixed while testing:
+- The top bar overflowed at laptop widths (map title shrank to one letter): view labels now show only on very wide screens.
+- Brainstorm cards selected their text instead of dragging; cards now drag with pointer events (works with touch too) and are edited on double-click or Enter.
+- ⌘. never reached the page on macOS (browsers treat it as Esc), so zen mode is Mod+Alt+Z.
+- The keyboard focus ring drew a thick orange frame around the whole canvas; large surfaces now show a faint inset line.
+
+Decisions (simplest option):
+- Find, filters and the Gantt work on the open sheet; Phase 7 extends find to all sheets.
+- Brainstorm groups always become new main topics (not merged into existing ones).
+- Relationships are not dimmed by filters or slides.

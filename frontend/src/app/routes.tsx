@@ -1,0 +1,27 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { AppShell } from "@/components/AppShell";
+import { RequireAuth, RedirectIfAuthed } from "@/components/RequireAuth";
+import { DashboardPage } from "@/pages/DashboardPage";
+import { EditorPage } from "@/pages/EditorPage";
+import { LoginPage } from "@/pages/LoginPage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
+import { RegisterPage } from "@/pages/RegisterPage";
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<RedirectIfAuthed />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+      <Route element={<RequireAuth />}>
+        <Route element={<AppShell />}>
+          <Route path="/" element={<Navigate to="/maps" replace />} />
+          <Route path="/maps" element={<DashboardPage />} />
+        </Route>
+        <Route path="/maps/:mapId" element={<EditorPage />} />
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}

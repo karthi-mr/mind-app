@@ -1,0 +1,141 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --mf-editor-bg: #ffffff;
+    --mf-editor-fg: #0f172a;
+    --mf-editor-ring: #fb5a11;
+  }
+  .dark {
+    --mf-editor-bg: #0f172a;
+    --mf-editor-fg: #f1f5f9;
+    --mf-editor-ring: #ff7a37;
+  }
+  /* Focus rings only while navigating with the Tab key (see focusModality.ts), never after a click. */
+  :focus-visible {
+    @apply outline-none;
+  }
+  html[data-keyboard-nav] :focus-visible {
+    @apply ring-2 ring-slate-400 ring-offset-2 ring-offset-white dark:ring-slate-500 dark:ring-offset-slate-950;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply btn bg-brand-500 text-white hover:bg-brand-600;
+  }
+  .btn-ghost {
+    @apply btn text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800;
+  }
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:border-slate-400 dark:border-slate-700 dark:focus:border-slate-500 dark:bg-slate-900;
+  }
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900;
+  }
+}
+
+/* Canvas: the collapse toggle shows on hover, or always when collapsed/selected. */
+.mf-toggle {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.mf-topic:hover .mf-toggle,
+.mf-toggle[data-visible="true"] {
+  opacity: 1;
+}
+
+/* ---- Phase 3: topic content ---------------------------------------------------------------- */
+.mf-equation {
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.mf-equation .katex-display {
+  margin: 0;
+}
+
+/* Rich text shared by the notes editor and the hover preview. */
+.mf-rich p {
+  margin: 0 0 0.5em;
+}
+.mf-rich h1,
+.mf-rich h2,
+.mf-rich h3 {
+  font-weight: 600;
+  margin: 0.6em 0 0.3em;
+}
+.mf-rich h1 {
+  font-size: 1.25em;
+}
+.mf-rich h2 {
+  font-size: 1.12em;
+}
+.mf-rich h3 {
+  font-size: 1em;
+}
+.mf-rich ul {
+  list-style: disc;
+  padding-left: 1.3em;
+  margin: 0 0 0.5em;
+}
+.mf-rich ol {
+  list-style: decimal;
+  padding-left: 1.3em;
+  margin: 0 0 0.5em;
+}
+.mf-rich blockquote {
+  border-left: 3px solid rgb(148 163 184 / 0.6);
+  padding-left: 0.75em;
+  color: rgb(100 116 139);
+}
+.mf-rich code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  background: rgb(148 163 184 / 0.18);
+  border-radius: 4px;
+  padding: 0.05em 0.3em;
+}
+.mf-rich pre {
+  background: rgb(148 163 184 / 0.18);
+  border-radius: 6px;
+  padding: 0.6em 0.8em;
+  overflow-x: auto;
+}
+.mf-rich pre code {
+  background: none;
+  padding: 0;
+}
+.mf-rich a {
+  color: rgb(37 99 235);
+  text-decoration: underline;
+}
+.mf-rich hr {
+  border-color: rgb(148 163 184 / 0.5);
+  margin: 0.75em 0;
+}
+.mf-rich > :last-child {
+  margin-bottom: 0;
+}
+.mf-rich .ProseMirror,
+.mf-rich .ProseMirror:focus-visible {
+  outline: none;
+  box-shadow: none;
+  min-height: 12rem;
+}
+.mf-rich .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: rgb(148 163 184);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Large focusable surfaces (canvas, views) show a faint inset line instead of the full ring. */
+html[data-keyboard-nav] .mf-surface:focus-visible {
+  box-shadow: inset 0 0 0 2px rgb(148 163 184 / 0.45);
+}

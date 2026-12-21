@@ -1,0 +1,48 @@
+from functools import lru_cache
+from typing import Annotated, Literal
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """All runtime configuration comes from the environment (see .env.example)."""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_env: Literal["development", "production", "test"] = "production"
+    database_url: str = "postgresql+asyncpg://mindforge:mindforge@db:5432/mindforge"
+
+    jwt_secret: str = Field(min_length=16)
+    jwt_algorithm: str = "HS256"
+    access_token_minutes: int = 15
+    refresh_token_days: int = 14
+    cookie_secure: bool = False
+
+    cors_origins: Annotated[list[str], NoDecode] = ["http://localhost:8080"]
+
+    upload_dir: str = "/data/uploads"
+    max_upload_mb: int = 20
+
+    auth_rate_limit_per_minute: int = 10
+
+    ai_api_key: str | None = None
+    ai_model: str | None = None
+
+    log_level: str = "INFO"
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip().startswith("["):
+            return [o.strip() for o in value.split(",") if o.strip()]
+        return value
+
+    @property
+    def ai_enabled(self) -> bool:
+        return bool(self.ai_api_key)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # values come from the environment

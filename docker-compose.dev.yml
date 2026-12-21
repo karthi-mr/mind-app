@@ -1,0 +1,39 @@
+# Development override: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up`
+# (or `make dev`). Vite HMR on :5173 (and via APP_PORT), uvicorn --reload, source bind-mounted.
+services:
+  db:
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+
+  backend:
+    image: mindforge-backend:dev
+    build:
+      target: dev
+    environment:
+      APP_ENV: development
+    volumes:
+      - ./backend:/app
+      - uploads:/data/uploads
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  frontend:
+    image: mindforge-frontend:dev
+    build:
+      target: dev
+    entrypoint: ["sh", "scripts/ensure-deps.sh"]
+    command: ["npm", "run", "dev"]
+    environment:
+      VITE_API_PROXY: http://backend:8000
+      CHOKIDAR_USEPOLLING: "true"
+    volumes:
+      - ./frontend:/app
+      - frontend-node-modules:/app/node_modules
+    ports: !override
+      - "127.0.0.1:${APP_PORT:-8080}:5173"
+      - "127.0.0.1:5173:5173"
+    healthcheck:
+      disable: true
+
+volumes:
+  frontend-node-modules:

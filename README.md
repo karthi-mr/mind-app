@@ -1,0 +1,163 @@
+# MindForge
+
+A self-hosted mind-mapping and brainstorming app: React + TypeScript, FastAPI, PostgreSQL. Everything runs with Docker Compose.
+
+> Status: **Phases 1–6** of 10 are done: accounts, dashboard, the mind map editor (keyboard editing, drag and drop, undo/redo, autosave), topic content (notes, labels, markers, images, links, attachments, equations, comments, tasks) with an inspector panel, every structure (mind map, logic, org, tree, brace, timeline, fishbone, matrix, tree table) for the whole map or per branch with floating topics, and styling: 16 themes, rainbow branches, shapes, branch line styles, a format painter, relationships, boundaries, summaries and callouts., plus views and modes: outline, Gantt, brainstorm board, presentation, zen mode, minimap, find & replace, filters and drill-down. See [PROGRESS.md](PROGRESS.md).
+
+## Quick start
+
+Requirements: Docker with Compose v2.24+, and `make`.
+
+```bash
+make up
+```
+
+`make up` creates `.env` from `.env.example` (with a random `JWT_SECRET`) if it's missing, then builds and starts the stack. Open **http://localhost:8080**, create an account, and you land on the dashboard.
+
+Using plain Compose instead:
+
+```bash
+cp .env.example .env   # then edit JWT_SECRET and POSTGRES_PASSWORD
+docker compose up --build
+```
+
+If port 8080 is taken, set `APP_PORT` in `.env` (or run `APP_PORT=8090 make up`).
+
+Want a demo account? Run `make seed`, then sign in as `demo@example.com` / `demo-password`.
+
+## Make targets
+
+| Target | What it does |
+| --- | --- |
+| `make up` | Build and start production (nginx + uvicorn + Postgres) in the background |
+| `make dev` | Dev stack: Vite HMR on :5173 (also on `APP_PORT`), uvicorn `--reload` on :8000, Postgres on :5432, source bind-mounted. Frontend dependencies reinstall automatically when `package-lock.json` changes |
+| `make down` | Stop containers (data volumes are kept) |
+| `make logs` | Follow logs |
+| `make migrate` | `alembic upgrade head` (also runs automatically whenever the backend starts) |
+| `make test` | Backend pytest (separate `mindforge_test` database) + frontend Vitest, all in Docker |
+| `make lint` | ruff + ruff format + mypy (strict), and eslint + prettier + tsc |
+| `make seed` | Create the demo user and a sample map |
+| `make backup-db` | `pg_dump` (custom format) into `./backups/` |
+| `make verify-clean` | Build a separate, empty copy of the app (Docker project `mindforge-verify`, port `VERIFY_PORT`, default 8099), check it starts and answers, then delete it. Your own stack and its data are never touched. `KEEP=1` leaves it running to look at; `make verify-down` removes it |
+
+> `docker compose down -v` deletes the database and uploads volumes, which means every account and map. Use `make down` to stop the app, and `make verify-clean` to test a fresh install.
+
+Restore a backup:
+
+```bash
+docker compose exec -T db pg_restore -U mindforge -d mindforge --clean < backups/<file>.dump
+```
+
+## Architecture
+
+```
+browser ──► frontend (nginx :80, host APP_PORT)
+              ├── /        → built React SPA
+              └── /api/*   → backend (uvicorn :8000) ──► db (postgres:16, volume db-data)
+                                   └── uploads volume at /data/uploads
+```
+
+- API docs (OpenAPI): http://localhost:8080/api/docs
+- Health: `GET /api/health` (liveness + db check)
+- Auth: email + password (argon2), with JWT access and refresh tokens in httpOnly cookies (`mf_access` on `/api`, `mf_refresh` on `/api/auth`). The frontend refreshes silently on a 401.
+- Errors always look like `{"error": {"code", "message", "details"}}`.
+- Logs are structured JSON on stdout.
+
+### Layout
+
+```
+backend/    FastAPI app (app/), Alembic migrations, pytest suite
+frontend/   Vite + React app (src/), Vitest suite (tests/), nginx.conf
+docker-compose.yml       production stack
+docker-compose.dev.yml   development override
+```
+
+## Configuration
+
+Every setting is in [.env.example](.env.example). The important ones:
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_PORT` / `APP_BIND` | Host port and interface (default `127.0.0.1:8080`) |
+| `POSTGRES_*` | Database credentials and names |
+| `JWT_SECRET` | Signing key for tokens. Required, at least 16 characters |
+| `COOKIE_SECURE` | Set to `true` when serving over HTTPS |
+| `CORS_ORIGINS` | Comma-separated allowed origins |
+| `MAX_UPLOAD_MB` | Upload size limit (used from Phase 3) |
+| `AI_API_KEY` | Optional. AI features stay hidden while it is empty (Phase 9) |
+
+## Screenshots
+
+_Placeholders, added in Phase 10._
+
+## Keyboard shortcuts
+
+Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and Ctrl elsewhere. The editor's keyboard button lists these too.
+
+| Keys | Action |
+| --- | --- |
+| `Tab` / `Insert` | Add subtopic |
+| `Enter` | Add topic after |
+| `Shift+Enter` | Add topic before |
+| `Mod+Enter` | Insert parent topic |
+| `Shift+Tab` | Move up a level |
+| `Delete` / `Backspace` | Delete topic(s) |
+| `F2`, double-click, or start typing | Edit text (`Enter` saves, `Shift+Enter` new line, `Esc` cancels, `Tab` saves and adds a subtopic) |
+| `Space` | Collapse / expand |
+| Arrow keys | Move to the nearest topic in that direction |
+| `Mod+Z` / `Mod+Shift+Z` (or `Mod+Y`) | Undo / redo (200 steps) |
+| `Mod+C` / `Mod+X` / `Mod+V` | Copy / cut / paste. Pasted text lines become topics; indentation and Markdown bullets/headings set the nesting |
+| `Mod+D` | Duplicate |
+| `Mod+A` / `Esc` | Select all / clear selection |
+| `Mod+=` / `Mod+-` / `Mod+0` | Zoom in / out / 100% |
+| `Mod+Shift+1` / `Mod+Shift+2` | Fit to screen / centre on the central topic |
+| Shift- or Mod-click, drag on empty canvas | Multi-select |
+| Drag a topic | Drop on a topic to make it a child, or on its edge to place it before/after (top/bottom, or left/right where siblings sit in a row) |
+| Drag a topic onto empty canvas | Detach it as a floating topic (drag a floating topic to move it, or onto a topic to attach it) |
+| Alt+drag, `Alt+Arrow` | Nudge a topic away from its automatic position |
+| `Alt+0` | Reset a nudged topic |
+| `Mod+Shift+R` | Add a relationship from the selected topic (then click the other topic; Esc cancels) |
+| `Mod+Shift+B` | Add a boundary around the selected topic(s) |
+| `Mod+Shift+]` | Add a summary for the selected sibling topics |
+| `Mod+Shift+L` | Add a callout to the selected topic |
+| `Mod+Alt+C` / `Mod+Alt+V` | Copy / paste a topic's style |
+| `Mod+Alt+R` | Reset the selected topics' style |
+| `F6` or `Mod+Alt+D` / `Shift+F6` or `Mod+Alt+U` | Drill down into the selected branch / back up a level |
+| `Mod+F` | Find & replace (Enter / Shift+Enter: next / previous) |
+| `Mod+Alt+1` … `Mod+Alt+4` | Map, Outline, Gantt, Brainstorm view |
+| `Mod+Alt+Z` | Zen mode (Esc also leaves) |
+| `F5` or `Mod+Shift+P` | Present (←/→ or Space: slides, L: slide list, Esc: end) |
+| Space+drag, middle-drag, scroll | Pan |
+| Mod+scroll, pinch | Zoom (25%–400%) |
+| `Mod+I` | Show / hide the inspector panel |
+| `Mod+Alt+N` | Edit the topic's notes |
+| `Mod+K` | Add or edit the topic's link |
+| Paste or drop a file | Add it to the topic: the first image becomes the topic image, other files become attachments |
+| Click an icon on a topic | Open its notes, link, attachments, task or comments (hover the notes icon for a preview) |
+
+## Structures
+
+Choose a structure in the inspector's **Structure** tab: mind map (balanced, clockwise, anticlockwise), logic chart, org chart, tree chart, brace map (right/left or down/up), timeline (horizontal/vertical), fishbone (head right/left), matrix and tree table. Select a topic and tick **Use its own structure** to lay out just that branch differently. The layout engine (`frontend/src/layout`) has one file per structure; each lays out a subtree as a block that its parent places as one unit.
+
+## Views and modes
+
+- **Map / Outline / Gantt / Brainstorm** (switcher in the top bar). All views edit the same sheet and share undo.
+- **Outline**: an editable indented list. Enter adds a topic, Tab / Shift+Tab indent and outdent, Alt+Shift+↑/↓ reorders, Alt+←/→ collapses, Backspace on an empty row deletes it, and pasting several lines adds them as subtopics.
+- **Gantt**: topics with a task start or due date. Drag a bar to move it, drag its ends to change the dates (or use ←/→, Shift+←/→, Alt+←/→ on a focused bar). "Schedule a topic" gives any topic a 3-day task starting today.
+- **Brainstorm**: type ideas and press Enter, drag them into groups (or Alt+←/→ on a focused card), double-click a card to edit it, then add a group, or all groups, to the map as branches.
+- **Present**: slides are made from the map (overview, each main branch, then subtopics that have subtopics). The camera glides between them and dims the rest. Press L for the slide list to reorder, hide or reset slides; the list is saved with the map.
+- **Zen mode** hides everything but the map (and goes full screen when the browser allows). **Minimap**: toggle it in the zoom bar; click or drag it to move around. **Filter** (funnel icon) dims topics without the chosen markers or labels. **Drill-down** shows one branch as if it were the whole map, with a breadcrumb back.
+
+## Styling
+
+- **Themes** (inspector → Theme): 8 original theme families (Aurora, Tide, Grove, Ember, Slate, Orchid, Citrus, Paper), each with a light and a dark version. The canvas follows the app's light/dark mode unless the map pins one. Per map you can also turn rainbow branches on or off, change the background colour and pattern (dots, grid, none), and set compact layout or the sibling/level gaps.
+- **Topic style** (inspector → Style): shape (rectangle, rounded, capsule, ellipse, diamond, underline, none), fill/text/border colours, border width and dash, font, size, bold/italic, alignment, padding, wrap width, and the branch line to its subtopics (curved, straight, elbow, tapered; colour and width). The **format painter** copies one topic's style to the next topic you click (Shift-click to keep painting).
+- **Relationships, boundaries, summaries, callouts**: from the toolbar's Insert menu or the shortcuts above. Click a relationship or boundary to edit it in the inspector; drag a relationship's round handles to bend it.
+
+## Uploads
+
+Images and attachments are stored on the `uploads` Docker volume (`/data/uploads`) and served only to the map's owner via `/api/attachments/{id}`. Allowed types: PNG, JPEG, GIF, WebP, PDF, TXT, MD, CSV, JSON, ZIP, Office/OpenDocument files, MP3 and MP4, up to `MAX_UPLOAD_MB` (default 20). The server checks each file's contents against its extension, never serves uploads as HTML or SVG, and only shows images inline.
+
+## Sheet format
+
+A sheet's content is one JSON document (see `frontend/src/types/sheet.ts`, mirrored by `backend/app/schemas/sheet.py`). Topics are stored flat with `parentId`/`children` ids. The server validates the tree on every save (unknown fields, dangling ids, cycles and orphans are rejected) and keeps a full-text index of topic text. Saves send the map's `revision`; a stale revision gets `409`, and the editor then offers **Reload** or **Keep mine**. Older content is upgraded by per-`schemaVersion` migrations on both sides.
