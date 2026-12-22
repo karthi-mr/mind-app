@@ -7,6 +7,7 @@ import { EmptyTrashButton } from "@/features/dashboard/EmptyTrashButton";
 import { FolderList } from "@/features/dashboard/FolderList";
 import { LabelList, LabelResults } from "@/features/dashboard/Labels";
 import { MentionResults } from "@/features/dashboard/Mentions";
+import { MyTasks } from "@/features/dashboard/MyTasks";
 import { folderPath } from "@/features/dashboard/folders";
 import { MapCard, MapRow } from "@/features/dashboard/MapItems";
 import { ImportButton } from "@/features/dashboard/ImportButton";
@@ -51,9 +52,10 @@ export function DashboardPage() {
   const folderId = params.get("folder");
   const label = params.get("label");
   const mentions = params.get("mentions") === "1";
+  const myTasks = params.get("tasks") === "1";
   const rawView = params.get("view");
   const view: DashView =
-    folderId || label || mentions ? "active" : isView(rawView) ? rawView : "active";
+    folderId || label || mentions || myTasks ? "active" : isView(rawView) ? rawView : "active";
   const [sort, setSort] = useState<MapSort>("updated_desc");
   const [query, setQuery] = useState("");
   const [newOpen, setNewOpen] = useState(false);
@@ -103,7 +105,7 @@ export function DashboardPage() {
         <ImportButton folderId={folderId} className="btn-ghost -mt-2 mb-4 w-full justify-center" />
         <ul className="space-y-1">
           {VIEWS.map((v) => {
-            const active = !folderId && !label && !mentions && view === v.id;
+            const active = !folderId && !label && !mentions && !myTasks && view === v.id;
             return (
               <li key={v.id}>
                 <button
@@ -116,6 +118,15 @@ export function DashboardPage() {
               </li>
             );
           })}
+          <li>
+            <button
+              className={navClass(myTasks)}
+              aria-current={myTasks ? "page" : undefined}
+              onClick={() => setParams({ tasks: "1" })}
+            >
+              My tasks
+            </button>
+          </li>
           <li>
             <button
               className={navClass(mentions)}
@@ -145,7 +156,9 @@ export function DashboardPage() {
         </label>
       </nav>
 
-      {mentions ? (
+      {myTasks ? (
+        <MyTasks />
+      ) : mentions ? (
         <MentionResults />
       ) : label ? (
         <LabelResults label={label} />

@@ -3,7 +3,7 @@ import { MarkerGlyph } from "@/icons/MarkerGlyph";
 import { markerById } from "@/icons/markerDefs";
 import type { ContentLayout } from "@/layout/types";
 import { FONT_FAMILY } from "@/layout/measure";
-import type { IndicatorKind } from "@/store/contentOps";
+import { openCommentCount, type IndicatorKind } from "@/store/contentOps";
 import type { Topic } from "@/types/sheet";
 
 const INDICATOR_LABELS: Record<IndicatorKind, string> = {
@@ -26,8 +26,12 @@ function indicatorTitle(kind: IndicatorKind, topic: Topic): string {
             : "Open linked map";
     case "attachment":
       return `${topic.attachments.length} attachment${topic.attachments.length === 1 ? "" : "s"}`;
-    case "comments":
-      return `${topic.comments.length} comment${topic.comments.length === 1 ? "" : "s"}`;
+    case "comments": {
+      const open = openCommentCount(topic.comments);
+      const done = topic.comments.length - open;
+      const openText = `${open} comment${open === 1 ? "" : "s"}`;
+      return done ? `${openText}, ${done} resolved` : openText;
+    }
     case "task": {
       const t = topic.task;
       if (!t) return "Task";
@@ -85,7 +89,7 @@ function IndicatorGlyph({
       return (
         <>
           <path d="M2,3 H12 V9.8 H6.5 L3.8,12 V9.8 H2 Z" {...stroke} />
-          {topic.comments.length > 1 && (
+          {openCommentCount(topic.comments) > 1 && (
             <text
               x={7}
               y={8.4}
@@ -95,7 +99,7 @@ function IndicatorGlyph({
               fill={color}
               fontFamily={FONT_FAMILY}
             >
-              {topic.comments.length > 9 ? "9+" : topic.comments.length}
+              {openCommentCount(topic.comments) > 9 ? "9+" : openCommentCount(topic.comments)}
             </text>
           )}
         </>

@@ -1,6 +1,7 @@
 /** Pure edits for topic content (Phase 3). All take an Immer draft or a plain sheet. */
 import { groupOf } from "@/icons/markerDefs";
 import type {
+  Comment,
   Hyperlink,
   NoteContent,
   SheetContent,
@@ -184,13 +185,17 @@ export function addComment(
   text: string,
   at: Date,
   meta?: CommentMeta,
+  replyTo?: string,
 ): void {
   const clean = text.trim();
   if (!clean) return;
-  topicOf(s, id).comments.push({
+  const topic = topicOf(s, id);
+  const root = replyTo ? threadRoot(topic.comments, replyTo) : undefined;
+  topic.comments.push({
     id: commentId,
     text: clean.slice(0, 5000),
     createdAt: at.toISOString(),
+    ...(root ? { replyTo: root.id } : {}),
     ...(meta
       ? {
           authorId: meta.authorId,
@@ -235,9 +240,59 @@ export function updateComment(s: SheetContent, id: string, commentId: string, te
   if (c && text.trim()) c.text = text.trim().slice(0, 5000);
 }
 
+/** Deleting a thread's first comment deletes its replies too. */
 export function deleteComment(s: SheetContent, id: string, commentId: string): void {
   const t = topicOf(s, id);
-  t.comments = t.comments.filter((c) => c.id !== commentId);
+  t.comments = t.comments.filter((c) => c.id !== commentId && c.replyTo !== commentId);
+}
+
+/** The comment that starts the thread `commentId` belongs to. */
+function threadRoot(comments: Comment[], commentId: string): Comment | undefined {
+  const c = comments.find((x) => x.id === commentId);
+  if (!c) return undefined;
+  return (c.replyTo && comments.find((x) => x.id === c.replyTo)) || c;
+}
+
+export function setThreadResolved(
+  s: SheetContent,
+  id: string,
+  commentId: string,
+  resolved: boolean,
+): void {
+  const root = threadRoot(topicOf(s, id).comments, commentId);
+  if (root) root.resolved = resolved;
+}
+
+export interface CommentThread {
+  root: Comment;
+  replies: Comment[];
+  resolved: boolean;
+}
+
+/** Comments grouped into threads, in order; a reply whose thread is gone starts its own. */
+export function commentThreads(comments: Comment[]): CommentThread[] {
+  const ids = new Set(comments.map((c) => c.id));
+  const threads = new Map<string, CommentThread>();
+  for (const c of comments) {
+    const rootId = c.replyTo && ids.has(c.replyTo) ? c.replyTo : c.id;
+    const thread = threads.get(rootId);
+    if (rootId === c.id && !thread) {
+      threads.set(c.id, { root: c, replies: [], resolved: !!c.resolved });
+    } else if (thread) {
+      thread.replies.push(c);
+    } else {
+      // A reply listed before its thread's first comment: treat it as a thread for now.
+      threads.set(c.id, { root: c, replies: [], resolved: !!c.resolved });
+    }
+  }
+  return [...threads.values()];
+}
+
+/** Comments in threads that aren't resolved. */
+export function openCommentCount(comments: Comment[]): number {
+  return commentThreads(comments)
+    .filter((t) => !t.resolved)
+    .reduce((n, t) => n + 1 + t.replies.length, 0);
 }
 
 // ---- style --------------------------------------------------------------------------------

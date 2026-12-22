@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { clearOfflineData } from "@/lib/pwa";
 import type { User } from "@/types/api";
 import { api, ApiError, json, refreshSession, toError } from "./client";
 
@@ -31,7 +32,10 @@ export function useLogin() {
   return useMutation({
     mutationFn: (input: LoginInput) =>
       api<User>("/auth/login", { method: "POST", body: json(input) }),
-    onSuccess: (user) => qc.setQueryData(meKey, user),
+    onSuccess: (user) => {
+      void clearOfflineData();
+      qc.setQueryData(meKey, user);
+    },
   });
 }
 
@@ -50,6 +54,7 @@ export function useLogout() {
     mutationFn: () => api<void>("/auth/logout", { method: "POST" }),
     onSettled: () => {
       qc.clear();
+      void clearOfflineData();
       qc.setQueryData(meKey, null);
     },
   });
@@ -86,6 +91,7 @@ export function useLogoutEverywhere() {
     mutationFn: () => api<void>("/auth/logout-all", { method: "POST" }),
     onSuccess: () => {
       qc.clear();
+      void clearOfflineData();
       qc.setQueryData(meKey, null);
     },
   });
@@ -98,6 +104,7 @@ export function useDeleteAccount() {
       api<void>("/auth/delete", { method: "POST", body: json({ password }) }),
     onSuccess: () => {
       qc.clear();
+      void clearOfflineData();
       qc.setQueryData(meKey, null);
     },
   });

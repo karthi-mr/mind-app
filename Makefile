@@ -91,8 +91,8 @@ e2e: env ## Browser tests (Playwright + axe) against a separate, empty copy of t
 	@set -e; \
 	trap '$(VERIFY) down -v --remove-orphans >/dev/null 2>&1' EXIT; \
 	AUTH_RATE_LIMIT_PER_MINUTE=1000 APP_PORT=$(VERIFY_PORT) $(VERIFY) up --build -d --wait; \
-	docker run --rm --ipc=host --network mindforge-verify_default \
-		-e E2E_BASE_URL=http://frontend -e CI=1 \
+	docker run --rm --ipc=host --network container:mindforge-verify-frontend-1 \
+		-e E2E_BASE_URL=http://localhost -e CI=1 \
 		-v "$(CURDIR)/frontend:/work" -v mindforge-e2e-node-modules:/work/node_modules -w /work \
 		mcr.microsoft.com/playwright:v1.66.1-noble \
 		sh -c "npm ci --no-audit --no-fund --loglevel=error && npx playwright test -c e2e/playwright.config.ts"

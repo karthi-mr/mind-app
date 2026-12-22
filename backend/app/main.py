@@ -23,9 +23,11 @@ from app.routers import (
     live,
     maps,
     members,
+    notifications,
     search,
     share,
     sheets,
+    tasks,
     templates,
     versions,
 )
@@ -98,6 +100,8 @@ def create_app() -> FastAPI:
     api.include_router(links.router)
     api.include_router(live.router)
     api.include_router(members.router)
+    api.include_router(tasks.router)
+    api.include_router(notifications.router)
     app.include_router(api)
     return app
 

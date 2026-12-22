@@ -141,6 +141,10 @@ class Comment(CamelModel):
     author_id: uuid.UUID | None = None
     author_name: str | None = Field(default=None, max_length=120)
     mentions: list[uuid.UUID] = Field(default_factory=list, max_length=20)
+    # A reply names the comment that starts its thread; the thread's first comment
+    # carries whether the thread is resolved.
+    reply_to: str | None = Field(default=None, max_length=64)
+    resolved: bool = False
 
 
 class Topic(CamelModel):

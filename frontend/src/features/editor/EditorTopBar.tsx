@@ -17,6 +17,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useRenameMap } from "@/api/maps";
 import { Logo } from "@/components/Logo";
+import { NotificationBell } from "@/components/NotificationBell";
 import { ThemeMenu } from "@/components/ThemeMenu";
 import { PeerAvatars } from "@/features/live/PeerAvatars";
 import { useDocStore } from "@/store/documentStore";
@@ -240,6 +241,7 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu, role = "ow
         </button>
         <div className="mx-1 h-5 w-px bg-slate-200 dark:bg-slate-700" />
         <ShortcutsDialog />
+        <NotificationBell iconClassName={icon} />
         <ThemeMenu className="btn-ghost px-2" iconClassName={icon} />
         <button
           className="btn-ghost px-2"

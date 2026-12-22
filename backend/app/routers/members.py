@@ -10,7 +10,8 @@ from sqlalchemy import func, select, text
 
 from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
-from app.models import MapMember, User
+from app.models import Map, MapMember, User
+from app.services import notify
 from app.services.access import map_access
 from app.services.live import rooms
 
@@ -107,6 +108,9 @@ async def add_member(
     if await session.get(MapMember, (map_id, invitee.id)) is not None:
         raise ApiError(409, "already_member", "This map is already shared with them")
     session.add(MapMember(map_id=map_id, user_id=invitee.id, role=body.role))
+    found = await session.get(Map, map_id)
+    if found is not None:
+        session.add(notify.shared(found, invitee.id, user, body.role))
     await session.commit()
     await rooms.broadcast(map_id, {"type": "members"})
     return await _members(session, map_id, owner_id)

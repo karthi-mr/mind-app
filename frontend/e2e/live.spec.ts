@@ -18,8 +18,11 @@ test("two people edit the same map at once and see each other's changes", async 
   await expect(dialog.getByText(friendAccount.email)).toBeVisible();
   await dialog.getByRole("button", { name: "Done" }).click();
 
-  // It shows up under "Shared with me", and opens for editing.
+  // The friend hears about it, and it shows up under "Shared with me", open for editing.
   await friend.goto("/maps?view=shared");
+  await friend.getByRole("button", { name: "Notifications (1 unread)" }).click();
+  await expect(friend.getByRole("menuitem", { name: /shared a map with you/ })).toBeVisible();
+  await friend.keyboard.press("Escape");
   await friend
     .getByRole("link", { name: /Untitled map/ })
     .first()

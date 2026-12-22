@@ -96,6 +96,10 @@ export interface Comment {
   authorName?: string | null;
   /** Ids of the people it @mentions. */
   mentions?: string[];
+  /** A reply: the id of the comment that starts its thread. */
+  replyTo?: string | null;
+  /** On a thread's first comment: the thread is resolved. */
+  resolved?: boolean;
 }
 
 export interface Topic {

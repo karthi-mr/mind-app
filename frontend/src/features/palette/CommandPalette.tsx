@@ -31,6 +31,27 @@ function useGlobalActions() {
     (): PaletteAction[] => [
       { id: "go-maps", group: "Go to", label: "All maps", run: () => navigate("/maps") },
       {
+        id: "go-tasks",
+        group: "Go to",
+        label: "My tasks",
+        keywords: "todo due overdue checklist",
+        run: () => navigate("/maps?tasks=1"),
+      },
+      {
+        id: "go-mentions",
+        group: "Go to",
+        label: "Mentions",
+        keywords: "comments @",
+        run: () => navigate("/maps?mentions=1"),
+      },
+      {
+        id: "go-whats-new",
+        group: "Go to",
+        label: "What's new",
+        keywords: "version changelog release",
+        run: () => navigate("/whats-new"),
+      },
+      {
         id: "go-settings",
         group: "Go to",
         label: "Settings",

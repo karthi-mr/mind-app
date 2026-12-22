@@ -22,7 +22,7 @@ from app.schemas.sheets_api import (
     SheetSave,
     SheetSummary,
 )
-from app.services import map_ops
+from app.services import map_ops, notify
 from app.services.access import map_access, sheet_access
 from app.services.live import rooms
 from app.services.search_index import reindex_sheet
@@ -101,7 +101,9 @@ async def save_sheet(
             {"currentRevision": parent.revision},
         )
     now = datetime.now(UTC)
+    before = sheet.content
     sheet.content = dump_content(body.content)
+    await notify.new_mentions(session, parent, sheet.id, before, body.content, user)
     sheet.updated_at = now
     parent.revision += 1
     parent.updated_at = now

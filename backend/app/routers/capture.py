@@ -13,6 +13,7 @@ from app.errors import ApiError
 from app.models import Map
 from app.schemas.sheet import dump_content
 from app.services import map_ops
+from app.services.live import rooms
 from app.services.search_index import reindex_sheet
 from app.services.sheet_defaults import blank_sheet_content
 
@@ -99,4 +100,8 @@ async def capture(body: CaptureIn, user: CurrentUser, session: DbSession) -> Cap
     locked.updated_at = now
     await reindex_sheet(session, locked.id, sheet.id, checked)
     await session.commit()
+    # Anyone with the map open merges the new ideas in.
+    await rooms.broadcast(
+        locked.id, {"type": "saved", "sheetId": str(sheet.id), "revision": locked.revision}
+    )
     return CaptureOut(map_id=locked.id, map_title=locked.title, added=len(ideas))

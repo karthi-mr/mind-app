@@ -17,6 +17,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.0.17",
+    date: "2026-12-22",
+    title: "My tasks, comment threads, notifications and installing the app",
+    items: [
+      "My tasks (dashboard sidebar or ⌘P): every task across your maps and maps shared with you, grouped into overdue, today, the next 7 days and later. Tick one done right there.",
+      "Reply to a comment to start a thread, and resolve a thread once it's settled. Resolved threads fold away, and the comment count on a topic counts only open ones.",
+      "A bell in the header tells you when someone mentions you or shares a map with you.",
+      "Install MindForge as an app from the account menu (in Chrome and Edge), with its own icon and window.",
+      "Maps you've opened recently still open without a connection; edits made offline are saved when you're back. Signing out removes the offline copies.",
+      "Ideas sent with quick capture now appear straight away for anyone who has that map open.",
+    ],
+  },
+  {
     version: "0.0.16",
     date: "2026-12-22",
     title: "Version numbers and this page",

@@ -1,18 +1,21 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Lightbulb, LogOut, Search, Settings, Sparkles } from "lucide-react";
+import { Lightbulb, LogOut, MonitorDown, Search, Settings, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { useLogout, useMe } from "@/api/auth";
 import { usePaletteStore } from "@/features/palette/paletteStore";
 import { APP_VERSION, RELEASES_SEEN_EVENT, hasUnseenRelease } from "@/features/whatsnew/releases";
 import { formatCombo } from "@/hooks/hotkeys";
+import { promptInstall, useCanInstall } from "@/lib/pwa";
 import { Logo } from "./Logo";
+import { NotificationBell } from "./NotificationBell";
 import { ThemeMenu } from "./ThemeMenu";
 
 export function AppShell() {
   const { data: user } = useMe();
   const logout = useLogout();
   const navigate = useNavigate();
+  const canInstall = useCanInstall();
   // A dot on the account menu until What's new has been opened for this version.
   const [unseen, setUnseen] = useState(hasUnseenRelease);
   useEffect(() => {
@@ -54,6 +57,7 @@ export function AppShell() {
         >
           <Lightbulb className="h-4 w-4" aria-hidden />
         </button>
+        <NotificationBell />
         <ThemeMenu />
         <Menu.Root>
           <Menu.Trigger
@@ -94,6 +98,14 @@ export function AppShell() {
                   {unseen && <span className="sr-only">new, </span>}v{APP_VERSION}
                 </span>
               </Menu.Item>
+              {canInstall && (
+                <Menu.Item
+                  onSelect={() => void promptInstall()}
+                  className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"
+                >
+                  <MonitorDown className="h-4 w-4" /> Install MindForge
+                </Menu.Item>
+              )}
               <Menu.Item
                 onSelect={onLogout}
                 className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"

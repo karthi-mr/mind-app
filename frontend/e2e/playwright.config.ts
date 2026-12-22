@@ -5,6 +5,8 @@
  */
 import { defineConfig, devices } from "@playwright/test";
 
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:8099";
+
 export default defineConfig({
   testDir: ".",
   timeout: 60_000,
@@ -15,7 +17,9 @@ export default defineConfig({
   reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
   outputDir: "test-results",
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:8099",
+    // `make e2e` runs the browser inside the app container's network, so the app is
+    // http://localhost: browsers only run service workers over https or on localhost.
+    baseURL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
