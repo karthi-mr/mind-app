@@ -43,13 +43,13 @@ export function Inspector() {
   return (
     <aside
       aria-label="Inspector"
-      className="flex w-80 shrink-0 flex-col border-l border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+      className="flex w-80 shrink-0 flex-col border-l border-slate-200/80 bg-white dark:border-white/10 dark:bg-slate-900"
     >
-      <div className="flex items-center border-b border-slate-200 px-2 dark:border-slate-800">
+      <div className="flex items-center gap-1 border-b border-slate-200/80 px-2 py-2 dark:border-white/10">
         <div
           role="tablist"
           aria-label="Inspector tabs"
-          className="flex flex-1"
+          className="flex flex-1 gap-0.5 rounded-full bg-slate-100/90 p-1 dark:bg-white/[0.06]"
           onKeyDown={onTabKey}
         >
           {TABS.map((t, i) => (
@@ -66,10 +66,10 @@ export function Inspector() {
               tabIndex={tab === t.id ? 0 : -1}
               onClick={() => setTab(t.id)}
               className={clsx(
-                "-mb-px whitespace-nowrap border-b-2 px-1.5 py-2.5 text-[13px] font-medium",
+                "flex-1 whitespace-nowrap rounded-full px-1 py-1 text-xs font-semibold transition",
                 tab === t.id
-                  ? "border-brand-500 text-slate-900 dark:text-white"
-                  : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200",
+                  ? "bg-brand-gradient text-white shadow-glow"
+                  : "text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white",
               )}
             >
               {t.label}

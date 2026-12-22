@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app/App";
+import "@fontsource-variable/plus-jakarta-sans";
 import "katex/dist/katex.min.css";
 import "./index.css";
 import { trackFocusModality } from "@/lib/focusModality";

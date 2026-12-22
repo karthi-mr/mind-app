@@ -74,14 +74,14 @@ function MapTitle({
   };
   if (!canRename) {
     return (
-      <h1 className="min-w-0 max-w-xs truncate px-2 text-sm font-semibold" title={title}>
+      <h1 className="min-w-0 max-w-xs truncate px-2 text-base font-bold" title={title}>
         {title}
       </h1>
     );
   }
   return (
     <input
-      className="w-24 min-w-0 max-w-xs flex-shrink rounded-md sm:w-40 xl:w-auto bg-transparent px-2 py-1 text-sm font-semibold hover:bg-slate-100 focus:bg-white dark:hover:bg-slate-800 dark:focus:bg-slate-900"
+      className="w-24 min-w-0 max-w-xs flex-shrink rounded-md sm:w-40 xl:w-auto bg-transparent rounded-xl px-2 py-1 text-base font-bold hover:bg-slate-100 focus:bg-white dark:hover:bg-slate-800 dark:focus:bg-slate-900"
       aria-label="Map title"
       value={value}
       onChange={(e) => setValue(e.target.value)}
@@ -103,19 +103,23 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu, role = "ow
   const { inspectorOpen, setInspectorOpen } = useUiStore();
   const findOpen = useViewStore((s) => s.find.open);
   const icon = "h-4 w-4";
-  const item =
-    "flex cursor-pointer items-center rounded-md px-3 py-1.5 text-sm outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800";
+  const item = "menu-item py-1.5 text-sm";
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-2 dark:border-slate-800 dark:bg-slate-900">
-      <Link to="/maps" className="btn-ghost px-2" aria-label="Back to all maps" title="All maps">
-        <ArrowLeft className={icon} />
+    <header className="relative z-20 flex h-14 shrink-0 items-center gap-1.5 border-b border-slate-200/80 bg-white/90 px-3 shadow-sm backdrop-blur before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-brand-gradient dark:border-white/10 dark:bg-slate-900/90">
+      <Link
+        to="/maps"
+        className="group flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2 transition hover:bg-slate-900/[0.06] dark:hover:bg-white/10"
+        aria-label="Back to all maps"
+        title="All maps"
+      >
+        <ArrowLeft className={`${icon} text-slate-500 transition group-hover:-translate-x-0.5`} />
+        <Logo size={28} />
       </Link>
-      <Logo size={22} />
       <MapTitle mapId={mapId} title={title} canRename={role === "owner"} />
       {fileMenu}
       {role === "viewer" ? (
-        <span className="ml-1 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+        <span className="ml-1 shrink-0 rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
           View only
         </span>
       ) : (
@@ -129,7 +133,11 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu, role = "ow
       <div className="flex-1" />
       <ViewSwitcher />
       <div className="flex-1" />
-      <div className="flex items-center gap-0.5" role="toolbar" aria-label="Editing">
+      <div
+        className="flex items-center gap-0.5 rounded-full bg-slate-100/90 p-1 dark:bg-white/[0.06]"
+        role="toolbar"
+        aria-label="Editing"
+      >
         <button
           className="btn-ghost px-2"
           onClick={() => useDocStore.getState().undo()}
@@ -148,7 +156,7 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu, role = "ow
         >
           <Redo2 className={icon} />
         </button>
-        <div className="mx-1 h-5 w-px bg-slate-200 dark:bg-slate-700" />
+        <div className="mx-1 h-5 w-px bg-slate-300 dark:bg-white/15" />
         <button
           className="btn-ghost px-2"
           onClick={() => addSiblingTopic()}
@@ -171,7 +179,11 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu, role = "ow
             <ChevronDown className="h-3 w-3 opacity-70" />
           </Menu.Trigger>
           <Menu.Portal>
-            <Menu.Content align="end" sideOffset={6} className="card z-50 min-w-56 p-1 shadow-lg">
+            <Menu.Content
+              align="end"
+              sideOffset={6}
+              className="card z-50 min-w-56 p-1.5 shadow-lift"
+            >
               {(
                 [
                   ["Relationship", startLinking, "Mod+Shift+R"],
@@ -194,7 +206,11 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu, role = "ow
             <ChevronDown className="h-3 w-3 opacity-70" />
           </Menu.Trigger>
           <Menu.Portal>
-            <Menu.Content align="end" sideOffset={6} className="card z-50 min-w-44 p-1 shadow-lg">
+            <Menu.Content
+              align="end"
+              sideOffset={6}
+              className="card z-50 min-w-44 p-1.5 shadow-lift"
+            >
               <Menu.Item className={item} onSelect={expandAll}>
                 Expand all
               </Menu.Item>
@@ -210,7 +226,7 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu, role = "ow
             </Menu.Content>
           </Menu.Portal>
         </Menu.Root>
-        <div className="mx-1 h-5 w-px bg-slate-200 dark:bg-slate-700" />
+        <div className="mx-1 h-5 w-px bg-slate-300 dark:bg-white/15" />
         <button
           className="btn-ghost px-2"
           onClick={openFind}
@@ -232,14 +248,14 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu, role = "ow
           <Expand className={icon} />
         </button>
         <button
-          className="btn-ghost px-2"
+          className="btn-primary px-2.5 py-1.5"
           onClick={startPitch}
           aria-label="Present"
           title="Present (F5)"
         >
           <Presentation className={icon} />
         </button>
-        <div className="mx-1 h-5 w-px bg-slate-200 dark:bg-slate-700" />
+        <div className="mx-1 h-5 w-px bg-slate-300 dark:bg-white/15" />
         <ShortcutsDialog />
         <NotificationBell iconClassName={icon} />
         <ThemeMenu className="btn-ghost px-2" iconClassName={icon} />

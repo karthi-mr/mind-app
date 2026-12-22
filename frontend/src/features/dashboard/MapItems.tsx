@@ -76,35 +76,95 @@ function Opener({
   );
 }
 
-/** The map's saved picture, or an icon until it has one (or if it fails to load). */
+/** Each map gets one of these colours, picked from its id, so it keeps it. */
+const TONES = [
+  {
+    wash: "from-orange-400 to-rose-500",
+    soft: "from-orange-50 to-rose-100",
+    chip: "bg-orange-100 text-orange-700",
+  },
+  {
+    wash: "from-violet-500 to-fuchsia-500",
+    soft: "from-violet-50 to-fuchsia-100",
+    chip: "bg-violet-100 text-violet-700",
+  },
+  {
+    wash: "from-sky-400 to-indigo-500",
+    soft: "from-sky-50 to-indigo-100",
+    chip: "bg-sky-100 text-sky-700",
+  },
+  {
+    wash: "from-emerald-400 to-teal-500",
+    soft: "from-emerald-50 to-teal-100",
+    chip: "bg-emerald-100 text-emerald-700",
+  },
+  {
+    wash: "from-amber-400 to-orange-500",
+    soft: "from-amber-50 to-orange-100",
+    chip: "bg-amber-100 text-amber-800",
+  },
+  {
+    wash: "from-pink-400 to-rose-500",
+    soft: "from-pink-50 to-rose-100",
+    chip: "bg-pink-100 text-pink-700",
+  },
+] as const;
+
+function toneFor(id: string) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return TONES[h % TONES.length] as (typeof TONES)[number];
+}
+
+/** The map's saved picture on a soft tint, or a bold colour tile until it has one. */
 function Thumbnail({ map }: { map: MapSummary }) {
   const [failed, setFailed] = useState(false);
+  const tone = toneFor(map.id);
   if (!map.thumbnail_path || failed) {
-    return <Network className="h-10 w-10 text-brand-400" aria-hidden />;
+    return (
+      <div
+        className={clsx(
+          "relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br",
+          tone.wash,
+        )}
+      >
+        <span className="absolute -left-6 -top-8 h-28 w-28 rounded-full bg-white/15" aria-hidden />
+        <span
+          className="absolute -bottom-10 right-4 h-24 w-24 rounded-full bg-white/10"
+          aria-hidden
+        />
+        <Network className="relative h-12 w-12 text-white drop-shadow" aria-hidden />
+      </div>
+    );
   }
   return (
-    <img
-      src={thumbnailUrl(map.id, map.updated_at)}
-      alt=""
-      loading="lazy"
-      className="h-full w-full object-contain p-2"
-      onError={() => setFailed(true)}
-    />
+    <div
+      className={clsx(
+        "flex h-full w-full items-center justify-center bg-gradient-to-br dark:from-slate-800 dark:to-slate-900",
+        tone.soft,
+      )}
+    >
+      <img
+        src={thumbnailUrl(map.id, map.updated_at)}
+        alt=""
+        loading="lazy"
+        className="h-full w-full object-contain p-3 transition duration-300 group-hover:scale-[1.04]"
+        onError={() => setFailed(true)}
+      />
+    </div>
   );
 }
 
 export function MapCard({ map }: { map: MapSummary }) {
   return (
-    <li className="card overflow-hidden transition hover:shadow-md">
-      <Opener map={map} className="block">
-        <div className="flex h-32 items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900">
-          <Thumbnail map={map} />
-        </div>
+    <li className="card group overflow-hidden rounded-3xl transition duration-200 hover:-translate-y-1 hover:shadow-lift">
+      <Opener map={map} className="block h-40">
+        <Thumbnail map={map} />
       </Opener>
-      <div className="flex items-center gap-1 py-2 pl-3 pr-1.5">
+      <div className="flex items-center gap-1 py-3 pl-4 pr-2">
         <Opener map={map} className="min-w-0 flex-1">
-          <div className="truncate font-medium">{map.title}</div>
-          <div className="text-xs text-slate-500">{when(map)}</div>
+          <div className="truncate font-bold">{map.title}</div>
+          <div className="truncate text-xs text-slate-500 dark:text-slate-400">{when(map)}</div>
         </Opener>
         <Actions map={map} />
       </div>
@@ -113,12 +173,22 @@ export function MapCard({ map }: { map: MapSummary }) {
 }
 
 export function MapRow({ map }: { map: MapSummary }) {
+  const tone = toneFor(map.id);
   return (
-    <li className="flex items-center gap-2 pr-2 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+    <li className="flex items-center gap-2 pr-2 transition hover:bg-brand-50/60 dark:hover:bg-white/5">
       <Opener map={map} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4">
-        <Network className="h-5 w-5 shrink-0 text-brand-400" aria-hidden />
-        <span className="flex-1 truncate font-medium">{map.title}</span>
-        <span className="hidden text-xs text-slate-500 sm:block">{when(map)}</span>
+        <span
+          className={clsx(
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm",
+            tone.wash,
+          )}
+        >
+          <Network className="h-5 w-5" aria-hidden />
+        </span>
+        <span className="flex-1 truncate font-semibold">{map.title}</span>
+        <span className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">
+          {when(map)}
+        </span>
       </Opener>
       <Actions map={map} />
     </li>

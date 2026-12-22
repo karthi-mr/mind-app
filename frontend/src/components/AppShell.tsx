@@ -28,46 +28,53 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900">
+      <header className="sticky top-0 z-40 flex h-16 items-center gap-2 bg-brand-gradient px-4 text-white shadow-lg shadow-rose-900/10 sm:px-6 dark:bg-brand-gradient-dark">
         <Link
           to="/maps"
-          className="flex items-center gap-2 font-semibold"
+          className="mr-2 flex items-center gap-2.5 rounded-xl text-lg font-extrabold tracking-tight"
           aria-label="MindForge home"
         >
-          <Logo />
+          <Logo size={32} inverse />
           <span>MindForge</span>
         </Link>
         <div className="flex-1" />
         <button
           type="button"
-          className="btn-ghost hidden gap-2 border border-slate-200 px-3 text-sm text-slate-500 sm:flex dark:border-slate-700 dark:text-slate-400"
+          className="hidden h-10 w-72 items-center gap-2 rounded-full bg-white/15 px-4 text-sm text-white/90 ring-1 ring-inset ring-white/25 transition hover:bg-white/25 md:flex"
           onClick={() => usePaletteStore.getState().setOpen(true)}
           aria-label="Command palette"
           title={`Find commands, maps and topics (${formatCombo("Mod+P")})`}
         >
-          <Search className="h-4 w-4" aria-hidden /> Search or run a command…
-          <kbd className="text-xs">{formatCombo("Mod+P")}</kbd>
+          <Search className="h-4 w-4" aria-hidden />
+          <span className="flex-1 text-left">Search or run a command…</span>
+          <kbd className="rounded-md bg-white/20 px-1.5 py-0.5 font-sans text-xs">
+            {formatCombo("Mod+P")}
+          </kbd>
         </button>
         <button
           type="button"
-          className="btn-ghost px-2"
+          className="btn-on-brand"
           onClick={() => usePaletteStore.getState().openCapture()}
           aria-label="Quick capture"
           title="Quick capture: add ideas to a map without opening it"
         >
-          <Lightbulb className="h-4 w-4" aria-hidden />
+          <Lightbulb className="h-[18px] w-[18px]" aria-hidden />
         </button>
-        <NotificationBell />
-        <ThemeMenu />
+        <NotificationBell
+          className="btn-on-brand relative"
+          iconClassName="h-[18px] w-[18px]"
+          onBrand
+        />
+        <ThemeMenu className="btn-on-brand" iconClassName="h-[18px] w-[18px]" />
         <Menu.Root>
           <Menu.Trigger
-            className="relative flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-100"
+            className="relative ml-1 flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-bold text-rose-700 shadow-md ring-2 ring-white/40 transition hover:scale-105"
             aria-label={unseen ? "Account menu (what's new)" : "Account menu"}
           >
             {user?.display_name.slice(0, 1).toUpperCase() ?? "?"}
             {unseen && (
               <span
-                className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-brand-600 dark:border-slate-900"
+                className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-amber-400"
                 aria-hidden
               />
             )}
@@ -76,40 +83,28 @@ export function AppShell() {
             <Menu.Content
               align="end"
               sideOffset={6}
-              className="card z-50 min-w-48 p-1 text-sm shadow-lg"
+              className="card z-50 min-w-56 p-1.5 text-sm shadow-lift"
             >
               <div className="px-3 py-2">
-                <div className="font-medium">{user?.display_name}</div>
+                <div className="font-semibold">{user?.display_name}</div>
                 <div className="text-xs text-slate-500">{user?.email}</div>
               </div>
               <Menu.Separator className="my-1 h-px bg-slate-200 dark:bg-slate-800" />
-              <Menu.Item
-                onSelect={() => navigate("/settings")}
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"
-              >
+              <Menu.Item onSelect={() => navigate("/settings")} className="menu-item">
                 <Settings className="h-4 w-4" /> Settings
               </Menu.Item>
-              <Menu.Item
-                onSelect={() => navigate("/whats-new")}
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"
-              >
+              <Menu.Item onSelect={() => navigate("/whats-new")} className="menu-item">
                 <Sparkles className="h-4 w-4" /> What's new
                 <span className="ml-auto pl-3 text-xs text-slate-500">
                   {unseen && <span className="sr-only">new, </span>}v{APP_VERSION}
                 </span>
               </Menu.Item>
               {canInstall && (
-                <Menu.Item
-                  onSelect={() => void promptInstall()}
-                  className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"
-                >
+                <Menu.Item onSelect={() => void promptInstall()} className="menu-item">
                   <MonitorDown className="h-4 w-4" /> Install MindForge
                 </Menu.Item>
               )}
-              <Menu.Item
-                onSelect={onLogout}
-                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"
-              >
+              <Menu.Item onSelect={onLogout} className="menu-item">
                 <LogOut className="h-4 w-4" /> Sign out
               </Menu.Item>
             </Menu.Content>

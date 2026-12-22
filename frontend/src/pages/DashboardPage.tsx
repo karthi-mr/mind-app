@@ -1,5 +1,20 @@
 import clsx from "clsx";
-import { Folder, LayoutGrid, List, Network, Plus, Search } from "lucide-react";
+import {
+  Archive,
+  AtSign,
+  Clock3,
+  Folder,
+  LayoutGrid,
+  List,
+  ListChecks,
+  type LucideIcon,
+  Network,
+  Plus,
+  Search,
+  Star,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useFolders, useMaps, useTopicSearch } from "@/api/maps";
@@ -35,13 +50,71 @@ const SORTS: { id: MapSort; label: string }[] = [
   { id: "title_desc", label: "Title Z–A" },
 ];
 
-const navClass = (active: boolean) =>
-  clsx(
-    "w-full rounded-lg px-3 py-2 text-left text-sm",
-    active
-      ? "bg-slate-100 font-medium text-slate-900 dark:bg-slate-800 dark:text-white"
-      : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
+/** Icon and colour for each sidebar entry. */
+const NAV_LOOK: Record<string, { icon: LucideIcon; chip: string }> = {
+  active: {
+    icon: LayoutGrid,
+    chip: "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
+  },
+  recent: { icon: Clock3, chip: "bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300" },
+  shared: {
+    icon: Users,
+    chip: "bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300",
+  },
+  starred: {
+    icon: Star,
+    chip: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
+  },
+  archived: {
+    icon: Archive,
+    chip: "bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-slate-300",
+  },
+  trash: { icon: Trash2, chip: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300" },
+  tasks: {
+    icon: ListChecks,
+    chip: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+  },
+  mentions: {
+    icon: AtSign,
+    chip: "bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300",
+  },
+};
+
+function NavButton({
+  look,
+  label,
+  active,
+  onClick,
+}: {
+  look: string;
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  const { icon: Icon, chip } = NAV_LOOK[look] ?? (NAV_LOOK.active as (typeof NAV_LOOK)[string]);
+  return (
+    <button
+      className={clsx(
+        "flex w-full items-center gap-3 rounded-2xl px-2 py-1.5 text-left text-sm font-semibold transition",
+        active
+          ? "bg-brand-gradient text-white shadow-glow"
+          : "text-slate-700 hover:bg-white hover:shadow-card dark:text-slate-200 dark:hover:bg-white/10",
+      )}
+      aria-current={active ? "page" : undefined}
+      onClick={onClick}
+    >
+      <span
+        className={clsx(
+          "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl",
+          active ? "bg-white/20 text-white" : chip,
+        )}
+      >
+        <Icon className="h-4 w-4" aria-hidden />
+      </span>
+      {label}
+    </button>
   );
+}
 
 function isView(v: string | null): v is DashView {
   return VIEWS.some((x) => x.id === v);
@@ -97,44 +170,41 @@ export function DashboardPage() {
     : VIEWS.find((v) => v.id === view)?.label;
 
   return (
-    <div className="mx-auto flex max-w-6xl gap-8 px-4 py-8">
-      <nav aria-label="Map views" className="hidden w-52 shrink-0 md:block">
-        <button className="btn-primary mb-4 w-full" onClick={() => setNewOpen(true)}>
-          <Plus className="h-4 w-4" /> New map
+    <div className="mx-auto flex max-w-7xl gap-10 px-4 py-10 sm:px-6">
+      <nav aria-label="Map views" className="hidden w-60 shrink-0 md:block">
+        <button className="btn-primary mb-2 w-full py-3 text-base" onClick={() => setNewOpen(true)}>
+          <Plus className="h-5 w-5" /> New map
         </button>
-        <ImportButton folderId={folderId} className="btn-ghost -mt-2 mb-4 w-full justify-center" />
+        <ImportButton folderId={folderId} className="btn-ghost mb-5 w-full justify-center" />
         <ul className="space-y-1">
           {VIEWS.map((v) => {
             const active = !folderId && !label && !mentions && !myTasks && view === v.id;
             return (
               <li key={v.id}>
-                <button
-                  className={navClass(active)}
-                  aria-current={active ? "page" : undefined}
+                <NavButton
+                  look={v.id}
+                  label={v.label}
+                  active={active}
                   onClick={() => select({ view: v.id })}
-                >
-                  {v.label}
-                </button>
+                />
               </li>
             );
           })}
-          <li>
-            <button
-              className={navClass(myTasks)}
-              aria-current={myTasks ? "page" : undefined}
+          <li className="pt-2">
+            <NavButton
+              look="tasks"
+              label="My tasks"
+              active={myTasks}
               onClick={() => setParams({ tasks: "1" })}
-            >
-              My tasks
-            </button>
+            />
           </li>
           <li>
-            <button
-              className={navClass(mentions)}
-              aria-current={mentions ? "page" : undefined}
+            <NavButton
+              look="mentions"
+              label="Mentions"
+              active={mentions}
               onClick={() => setParams({ mentions: "1" })}
-            >
-              Mentions
-            </button>
+            />
           </li>
         </ul>
         <FolderList
@@ -164,15 +234,22 @@ export function DashboardPage() {
         <LabelResults label={label} />
       ) : (
         <section className="min-w-0 flex-1">
-          <div className="mb-6 flex flex-wrap items-center gap-3">
-            <h1 className="mr-auto flex min-w-0 items-center gap-2 text-2xl font-semibold">
-              {folderId && <Folder className="h-6 w-6 shrink-0 text-slate-400" aria-hidden />}
-              <span className="truncate">{heading}</span>
-            </h1>
+          <div className="mb-8 flex flex-wrap items-end gap-3">
+            <div className="mr-auto min-w-0">
+              <h1 className="flex min-w-0 items-center gap-3 text-4xl font-extrabold tracking-tight">
+                {folderId && <Folder className="h-8 w-8 shrink-0 text-rose-500" aria-hidden />}
+                <span className="text-brand-gradient truncate pb-1">{heading}</span>
+              </h1>
+              {shown && (
+                <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                  {shown.length} {shown.length === 1 ? "map" : "maps"}
+                </p>
+              )}
+            </div>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
               <input
-                className="input w-56 pl-9"
+                className="input w-60 rounded-full pl-10"
                 placeholder="Search maps and topics"
                 aria-label="Search maps"
                 value={query}
@@ -180,7 +257,7 @@ export function DashboardPage() {
               />
             </div>
             <select
-              className="input w-auto"
+              className="input w-auto rounded-full pr-9"
               aria-label="Sort maps"
               value={sort}
               onChange={(e) => setSort(e.target.value as MapSort)}
@@ -193,14 +270,15 @@ export function DashboardPage() {
               ))}
             </select>
             <div
-              className="flex rounded-lg border border-slate-300 dark:border-slate-700"
+              className="flex rounded-full bg-white p-1 shadow-card dark:bg-slate-900"
               role="group"
               aria-label="Layout"
             >
               <button
                 className={clsx(
-                  "btn-ghost rounded-r-none",
-                  dashboardLayout === "grid" && "bg-slate-100 dark:bg-slate-800",
+                  "btn-ghost px-3 py-1.5",
+                  dashboardLayout === "grid" &&
+                    "bg-brand-gradient text-white hover:bg-brand-gradient hover:text-white",
                 )}
                 aria-pressed={dashboardLayout === "grid"}
                 aria-label="Grid view"
@@ -210,8 +288,9 @@ export function DashboardPage() {
               </button>
               <button
                 className={clsx(
-                  "btn-ghost rounded-l-none",
-                  dashboardLayout === "list" && "bg-slate-100 dark:bg-slate-800",
+                  "btn-ghost px-3 py-1.5",
+                  dashboardLayout === "list" &&
+                    "bg-brand-gradient text-white hover:bg-brand-gradient hover:text-white",
                 )}
                 aria-pressed={dashboardLayout === "list"}
                 aria-label="List view"
@@ -259,8 +338,8 @@ export function DashboardPage() {
             <ul
               className={clsx(
                 dashboardLayout === "grid"
-                  ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                  : "card divide-y divide-slate-200 dark:divide-slate-800",
+                  ? "grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3"
+                  : "card divide-y divide-slate-100 overflow-hidden dark:divide-white/10",
               )}
             >
               {shown.map((m) =>
@@ -326,9 +405,11 @@ function EmptyState({
             : `Nothing in ${VIEWS.find((v) => v.id === view)?.label.toLowerCase()}.`;
   const canCreate = (view === "active" || inFolder) && !searching;
   return (
-    <div className="card flex flex-col items-center gap-4 px-6 py-16 text-center">
-      <Network className="h-12 w-12 text-slate-300 dark:text-slate-600" aria-hidden />
-      <p className="text-slate-500">{message}</p>
+    <div className="card flex flex-col items-center gap-4 rounded-3xl px-6 py-16 text-center">
+      <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-brand-gradient text-white shadow-glow">
+        <Network className="h-10 w-10" aria-hidden />
+      </span>
+      <p className="max-w-md font-medium text-slate-600 dark:text-slate-300">{message}</p>
       {canCreate && (
         <button className="btn-primary" onClick={onCreate}>
           <Plus className="h-4 w-4" /> {inFolder ? "New map here" : "Create your first map"}

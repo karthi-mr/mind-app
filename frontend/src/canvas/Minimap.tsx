@@ -42,7 +42,7 @@ export function Minimap({ background, topicColor }: { background: string; topicC
 
   return (
     <div
-      className="card absolute bottom-4 left-4 overflow-hidden p-0 shadow-md"
+      className="card absolute bottom-4 left-4 overflow-hidden rounded-2xl p-0 shadow-lift"
       style={{ background }}
     >
       <svg

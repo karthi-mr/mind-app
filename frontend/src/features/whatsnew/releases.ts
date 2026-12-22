@@ -17,6 +17,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.0.18",
+    date: "2026-12-22",
+    title: "A bolder, more colourful look",
+    items: [
+      "A new look across the app: a gradient header, a warm colourful background, rounder buttons, cards and fields, and a friendlier typeface (Plus Jakarta Sans, served from your own server).",
+      "The dashboard sidebar has a colourful icon for each view, and the page you're on is highlighted in the brand gradient.",
+      "Maps without a picture yet get a bright colour tile of their own; cards lift gently when you point at them.",
+      "Sign-in and sign-up have a new split-screen design.",
+      "In the editor: a gradient strip along the top, pill-shaped toolbars, and gradient highlights for the current view, sheet and inspector tab. Map themes are unchanged.",
+      "Dark mode gets the same treatment, in deep navy.",
+    ],
+  },
+  {
     version: "0.0.17",
     date: "2026-12-22",
     title: "My tasks, comment threads, notifications and installing the app",

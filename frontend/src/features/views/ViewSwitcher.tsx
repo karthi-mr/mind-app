@@ -14,7 +14,7 @@ export function ViewSwitcher() {
   const setView = useViewStore((s) => s.setView);
   return (
     <div
-      className="flex items-center gap-0.5 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800"
+      className="flex items-center gap-0.5 rounded-full bg-slate-100/90 p-1 dark:bg-white/[0.06]"
       role="tablist"
       aria-label="View"
     >
@@ -26,10 +26,10 @@ export function ViewSwitcher() {
           aria-label={label}
           onClick={() => setView(id)}
           title={`${label} (${keys})`}
-          className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+          className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
             view === id
-              ? "bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white"
-              : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+              ? "bg-brand-gradient text-white shadow-glow"
+              : "text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
           }`}
         >
           <Icon className="h-3.5 w-3.5" />

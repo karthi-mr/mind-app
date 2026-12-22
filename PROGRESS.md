@@ -355,3 +355,19 @@ Decisions (simplest option):
 - Simplest choices, noted: browsers allow service workers only over https or on localhost, so offline opening and install don't work over plain `http://<ip>`. `make e2e` now runs the browser in the app container's network (`http://localhost`) so the service worker can be tested. The desktop app's built-in browser pane refuses service workers, so that pane can't show it either.
 - Quick capture now announces its change to open editors, as saves do.
 - Tests: 176 backend, 1,412 frontend, 8 browser tests (new: offline opening, My tasks, the share notification), lint clean, clean install OK. The user's stack was backed up (`backups/mindforge-20261222-124139.dump`), migrated to 0004 and rebuilt with its data intact (2 accounts, 8 maps).
+
+## 0.0.18: a bolder, more colourful look (2026-12-22)
+
+The user asked for a more attractive, modern UI and chose "Bold & colourful", keeping the orange brand.
+
+- **Shared styles** (`tailwind.config.ts`, `index.css`): an orange → rose → magenta `brand-gradient` (and a deeper `brand-gradient-dark`), `card`/`lift`/`glow` shadows, pill-shaped buttons, rounder fields and cards, a warm tinted page background (deep navy in dark mode), and new `.btn-on-brand` and `.menu-item` classes.
+- **Typeface**: Plus Jakarta Sans (variable), bundled through `@fontsource-variable/plus-jakarta-sans`, so it's served from this server and works offline. Map topics keep their theme's own fonts.
+- **Header**: a gradient band with a white logo tile, a frosted search pill, white icon buttons and a white avatar; the What's new dot is amber and the bell's count is white with rose text so both show on the gradient.
+- **Dashboard**: each sidebar view has a coloured icon chip and the current one is a gradient pill; big gradient headings with a map count; map cards are rounder and lift on hover; maps without a thumbnail get a bright gradient tile, its colour picked from the map's id so it stays the same.
+- **Sign-in / sign-up**: split screen with a gradient panel, a small decorative map and a headline.
+- **Editor**: a gradient strip along the top, the toolbar and view switcher in pill containers, gradient highlights for the current view, sheet and inspector tab, and a gradient Present button; floating pill zoom bar and rounder minimap.
+- **Decisions**:
+  - White text sits only on the darker end of the orange (`#c42e08`) and on rose/magenta, which all keep 4.5:1 contrast; the axe checks in `make e2e` pass.
+  - Field focus stays grey, and keyboard focus rings stay keyboard-only, so clicking still draws no coloured border.
+  - The `Logo` component takes `inverse` for use on the gradient, and each logo gets its own gradient id so several on one page don't clash.
+- **Checks**: lint clean; 1,412 frontend tests and all 8 browser tests pass; `make verify-clean` passes. Checked in the browser at 1440×900 in light and dark mode: dashboard, editor and sign-up.

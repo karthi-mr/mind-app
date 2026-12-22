@@ -30,7 +30,7 @@ export function SheetTabs({ actions }: { actions: SheetActions }) {
 
   return (
     <div
-      className="flex h-9 shrink-0 items-stretch gap-0.5 overflow-x-auto border-t border-slate-200 bg-slate-50 px-2 dark:border-slate-800 dark:bg-slate-900"
+      className="flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-t border-slate-200/80 bg-white/90 px-3 backdrop-blur dark:border-white/10 dark:bg-slate-900/90"
       role="group"
       aria-label="Sheets"
     >
@@ -59,10 +59,10 @@ export function SheetTabs({ actions }: { actions: SheetActions }) {
           <div
             key={s.id}
             className={clsx(
-              "flex shrink-0 items-center rounded-b-md text-sm",
+              "flex h-8 shrink-0 items-center rounded-full text-sm transition",
               active
-                ? "-mt-px border-x border-b border-slate-200 bg-white font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
+                ? "bg-brand-gradient font-semibold text-white shadow-glow"
+                : "font-medium text-slate-600 hover:bg-slate-900/[0.06] dark:text-slate-300 dark:hover:bg-white/10",
               dragging && dragging !== s.id && "outline-dashed outline-1 outline-slate-300",
             )}
             draggable
@@ -90,7 +90,12 @@ export function SheetTabs({ actions }: { actions: SheetActions }) {
             </button>
             <Menu.Root>
               <Menu.Trigger
-                className="mr-1 rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+                className={clsx(
+                  "mr-1.5 rounded-full p-0.5",
+                  active
+                    ? "text-white/80 hover:bg-white/20 hover:text-white"
+                    : "text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200",
+                )}
                 aria-label={`Sheet actions for ${s.title}`}
               >
                 <ChevronUp className="h-3.5 w-3.5" />
@@ -100,7 +105,7 @@ export function SheetTabs({ actions }: { actions: SheetActions }) {
                   side="top"
                   align="start"
                   sideOffset={4}
-                  className="card z-50 min-w-44 p-1 shadow-lg"
+                  className="card z-50 min-w-44 p-1.5 shadow-lift"
                 >
                   <Menu.Item className={item} onSelect={() => startRename(s)}>
                     Rename
@@ -137,7 +142,7 @@ export function SheetTabs({ actions }: { actions: SheetActions }) {
         );
       })}
       <button
-        className="btn-ghost my-1 shrink-0 px-2 py-0"
+        className="btn-ghost h-8 w-8 shrink-0 p-0"
         aria-label="Add sheet"
         title="Add sheet"
         onClick={() => void actions.add()}

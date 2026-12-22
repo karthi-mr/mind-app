@@ -24,19 +24,46 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100;
   }
   .btn-primary {
-    @apply btn bg-brand-700 text-white hover:bg-brand-800;
+    @apply btn bg-brand-gradient text-white shadow-glow hover:shadow-lg hover:brightness-110 dark:shadow-none;
   }
   .btn-ghost {
-    @apply btn text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800;
+    @apply btn font-medium text-slate-600 hover:bg-slate-900/[0.06] hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white;
   }
   .input {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:border-slate-400 dark:border-slate-700 dark:focus:border-slate-500 dark:bg-slate-900;
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm shadow-sm transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-4 focus:ring-slate-900/[0.06] dark:border-slate-700 dark:bg-slate-900 dark:focus:border-slate-500 dark:focus:ring-white/10;
   }
   .card {
-    @apply rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900;
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card dark:border-white/10 dark:bg-slate-900;
+  }
+  /* Buttons sitting on the gradient header. */
+  .btn-on-brand {
+    @apply btn px-2.5 font-medium text-white/90 hover:bg-white/15 hover:text-white;
+  }
+  /* Rows in dropdown menus. */
+  .menu-item {
+    @apply flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 outline-none data-[highlighted]:bg-brand-50 data-[highlighted]:text-brand-900 dark:data-[highlighted]:bg-white/10 dark:data-[highlighted]:text-white;
+  }
+  /* Headings in the brand gradient (dark mode uses a light warm tone for contrast). */
+  .text-brand-gradient {
+    @apply bg-brand-text bg-clip-text text-transparent dark:bg-none dark:text-brand-200;
+  }
+  /* The colourful wash behind app pages (not the map canvas). */
+  .mf-page-bg {
+    background:
+      radial-gradient(60rem 30rem at -10% -10%, rgb(251 90 17 / 0.13), transparent 60%),
+      radial-gradient(50rem 28rem at 110% 0%, rgb(225 29 72 / 0.11), transparent 60%),
+      radial-gradient(60rem 30rem at 50% 120%, rgb(139 92 246 / 0.09), transparent 60%), #fffaf7;
+    background-attachment: fixed;
+  }
+  .dark .mf-page-bg {
+    background:
+      radial-gradient(60rem 30rem at -10% -10%, rgb(251 90 17 / 0.16), transparent 60%),
+      radial-gradient(50rem 28rem at 110% 0%, rgb(225 29 72 / 0.14), transparent 60%),
+      radial-gradient(60rem 30rem at 50% 120%, rgb(139 92 246 / 0.14), transparent 60%), #0b1020;
+    background-attachment: fixed;
   }
 }
 

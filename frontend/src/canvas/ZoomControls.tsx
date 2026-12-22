@@ -8,10 +8,10 @@ export function ZoomControls() {
   const minimap = useViewStore((s) => s.minimap);
   const setMinimap = useViewStore((s) => s.setMinimap);
   const btn =
-    "flex h-8 w-8 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800";
+    "flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-900/[0.06] hover:text-slate-900 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-white/10";
   return (
     <div
-      className="card absolute bottom-4 right-4 flex items-center gap-0.5 p-1 shadow-md"
+      className="card absolute bottom-4 right-4 flex items-center gap-0.5 rounded-full p-1 shadow-lift"
       role="toolbar"
       aria-label="Zoom"
     >
@@ -25,7 +25,7 @@ export function ZoomControls() {
         <Minus className="h-4 w-4" />
       </button>
       <button
-        className="h-8 w-14 rounded-md text-xs font-medium tabular-nums hover:bg-slate-100 dark:hover:bg-slate-800"
+        className="h-8 w-14 rounded-full text-xs font-bold tabular-nums hover:bg-slate-900/[0.06] dark:hover:bg-white/10"
         onClick={() => zoomTo(1)}
         aria-label={`Zoom ${Math.round(k * 100)}%, reset to 100%`}
         title="Reset to 100%"
@@ -41,7 +41,7 @@ export function ZoomControls() {
       >
         <Plus className="h-4 w-4" />
       </button>
-      <div className="mx-1 h-5 w-px bg-slate-200 dark:bg-slate-700" />
+      <div className="mx-1 h-5 w-px bg-slate-200 dark:bg-white/15" />
       <button
         className={btn}
         onClick={fitToScreen}
@@ -59,7 +59,7 @@ export function ZoomControls() {
         <Crosshair className="h-4 w-4" />
       </button>
       <button
-        className={`${btn} ${minimap ? "text-brand-600 dark:text-brand-300" : ""}`}
+        className={`${btn} ${minimap ? "bg-brand-gradient text-white hover:text-white" : ""}`}
         onClick={() => setMinimap(!minimap)}
         aria-label={minimap ? "Hide minimap" : "Show minimap"}
         aria-pressed={minimap}

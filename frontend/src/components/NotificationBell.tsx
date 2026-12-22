@@ -5,7 +5,16 @@ import { useNavigate } from "react-router-dom";
 import { notificationHref, useMarkNotificationsRead, useNotifications } from "@/api/notifications";
 import { formatTimestamp } from "@/lib/format";
 
-export function NotificationBell({ iconClassName = "h-4 w-4" }: { iconClassName?: string }) {
+export function NotificationBell({
+  className = "btn-ghost relative px-2",
+  iconClassName = "h-4 w-4",
+  onBrand = false,
+}: {
+  className?: string;
+  iconClassName?: string;
+  /** On the gradient header: a white count badge. */
+  onBrand?: boolean;
+}) {
   const list = useNotifications();
   const markRead = useMarkNotificationsRead();
   const navigate = useNavigate();
@@ -15,14 +24,16 @@ export function NotificationBell({ iconClassName = "h-4 w-4" }: { iconClassName?
   return (
     <Menu.Root>
       <Menu.Trigger
-        className="btn-ghost relative px-2"
+        className={className}
         aria-label={unread ? `Notifications (${unread} unread)` : "Notifications"}
         title="Notifications"
       >
         <Bell className={iconClassName} aria-hidden />
         {unread > 0 && (
           <span
-            className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-brand-600 px-1 text-center text-[10px] font-semibold leading-4 text-white"
+            className={`absolute right-0.5 top-0.5 min-w-4 rounded-full px-1 text-center text-[10px] font-bold leading-4 ${
+              onBrand ? "bg-white text-rose-700 shadow" : "bg-rose-600 text-white"
+            }`}
             aria-hidden
           >
             {unread > 9 ? "9+" : unread}
@@ -30,7 +41,11 @@ export function NotificationBell({ iconClassName = "h-4 w-4" }: { iconClassName?
         )}
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content align="end" sideOffset={6} className="card z-50 w-80 p-0 text-sm shadow-lg">
+        <Menu.Content
+          align="end"
+          sideOffset={6}
+          className="card z-50 w-96 overflow-hidden p-0 text-sm shadow-lift"
+        >
           <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 dark:border-slate-800">
             <span className="font-medium">Notifications</span>
             {unread > 0 && (
