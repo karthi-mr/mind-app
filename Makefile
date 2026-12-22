@@ -6,7 +6,7 @@ BACKUP_DIR   := backups
 VERIFY       := docker compose -p mindforge-verify
 VERIFY_PORT  ?= 8099
 
-.PHONY: help env up dev down logs migrate test test-backend test-frontend lint seed backup-db verify-clean verify-down
+.PHONY: help env up dev down logs migrate test test-backend test-frontend lint seed backup-db restore-db cleanup-uploads verify-clean verify-down e2e
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -50,6 +50,19 @@ backup-db: ## Dump the database to ./backups
 		> $(BACKUP_DIR)/mindforge-$$(date +%Y%m%d-%H%M%S).dump
 	@ls -1t $(BACKUP_DIR) | head -1
 
+restore-db: ## Replace the database with a backup: make restore-db FILE=backups/<name>.dump (asks first)
+	@test -n "$(FILE)" || { echo "Usage: make restore-db FILE=backups/<name>.dump"; exit 1; }
+	@test -f "$(FILE)" || { echo "No such file: $(FILE)"; exit 1; }
+	@printf "This replaces ALL accounts and maps with the contents of %s. Type 'restore' to go on: " "$(FILE)"; \
+		read answer; [ "$$answer" = "restore" ] || { echo "Cancelled."; exit 1; }
+	$(COMPOSE) stop backend
+	$(COMPOSE) exec -T db sh -c 'pg_restore -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --clean --if-exists --no-owner' < $(FILE)
+	$(COMPOSE) start backend
+	@echo "Restored $(FILE)."
+
+cleanup-uploads: ## Delete uploads no map refers to any more (older than 7 days; also runs daily)
+	$(COMPOSE) exec backend python -m app.cli cleanup-uploads
+
 verify-clean: env ## Build and start a separate, empty copy of the app and check it works (your data is untouched; KEEP=1 leaves it running)
 	@$(VERIFY) down -v --remove-orphans >/dev/null 2>&1 || true
 	@set -e; \
@@ -62,3 +75,14 @@ verify-clean: env ## Build and start a separate, empty copy of the app and check
 
 verify-down: ## Stop and delete the throwaway copy started by verify-clean
 	$(VERIFY) down -v --remove-orphans
+
+e2e: env ## Browser tests (Playwright + axe) against a separate, empty copy of the app; your data is untouched
+	@$(VERIFY) down -v --remove-orphans >/dev/null 2>&1 || true
+	@set -e; \
+	trap '$(VERIFY) down -v --remove-orphans >/dev/null 2>&1' EXIT; \
+	AUTH_RATE_LIMIT_PER_MINUTE=1000 APP_PORT=$(VERIFY_PORT) $(VERIFY) up --build -d --wait; \
+	docker run --rm --ipc=host --network mindforge-verify_default \
+		-e E2E_BASE_URL=http://frontend -e CI=1 \
+		-v "$(CURDIR)/frontend:/work" -v mindforge-e2e-node-modules:/work/node_modules -w /work \
+		mcr.microsoft.com/playwright:v1.66.1-noble \
+		sh -c "npm ci --no-audit --no-fund --loglevel=error && npx playwright test -c e2e/playwright.config.ts"

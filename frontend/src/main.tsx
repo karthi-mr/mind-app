@@ -4,8 +4,10 @@ import { App } from "@/app/App";
 import "katex/dist/katex.min.css";
 import "./index.css";
 import { trackFocusModality } from "@/lib/focusModality";
+import { installGlobalErrorHandlers } from "@/lib/globalErrors";
 
 trackFocusModality();
+installGlobalErrorHandlers();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root element missing");

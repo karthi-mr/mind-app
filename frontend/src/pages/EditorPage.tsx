@@ -19,7 +19,10 @@ import { sheetsKey, useSheets } from "@/features/editor/useSheets";
 import { VersionHistory } from "@/features/editor/VersionHistory";
 import { recordRecentMap } from "@/lib/recent";
 import { setUploadQueryClient } from "@/features/editor/uploads";
+import { restoreQueued } from "@/features/editor/offlineSync";
 import { useAutosave } from "@/features/editor/useAutosave";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { toast } from "@/components/toastStore";
 import { Inspector } from "@/features/inspector/Inspector";
 import { useDocStore } from "@/store/documentStore";
 import { isTypingTarget, resolveCommand } from "@/hooks/hotkeys";
@@ -135,6 +138,14 @@ export function EditorPage() {
     setLoadedSheetId(data.id);
   }, [sheetQuery.data, wanted, mapId, loadedSheetId]);
 
+  // Edits made offline on an earlier visit (kept in IndexedDB) come back as one undo step.
+  useEffect(() => {
+    if (!loadedSheetId) return;
+    void restoreQueued(loadedSheetId).then((restored) => {
+      if (restored) toast("Restored changes you made while offline", "success");
+    });
+  }, [loadedSheetId]);
+
   // ?topic=… (from search results or a link): select and show that topic once loaded.
   const topicParam = params.get("topic");
   useEffect(() => {
@@ -213,15 +224,17 @@ export function EditorPage() {
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <main className="relative min-h-0 min-w-0 flex-1" aria-busy={switching}>
-            {view === "map" && (
-              <>
-                <MapCanvas />
-                {!zen && <ZoomControls />}
-              </>
-            )}
-            {view === "outline" && <OutlineView />}
-            {view === "gantt" && <GanttView />}
-            {view === "brainstorm" && <BrainstormView />}
+            <ErrorBoundary area={`${view} view`} resetKeys={[view, loadedSheetId]}>
+              {view === "map" && (
+                <>
+                  <MapCanvas />
+                  {!zen && <ZoomControls />}
+                </>
+              )}
+              {view === "outline" && <OutlineView />}
+              {view === "gantt" && <GanttView />}
+              {view === "brainstorm" && <BrainstormView />}
+            </ErrorBoundary>
             {(view === "map" || view === "outline") && <FindBar />}
             {zen && <ZenExit />}
             <AiStatusPill />
@@ -233,9 +246,17 @@ export function EditorPage() {
           </main>
           {!zen && <SheetTabs actions={sheets} />}
         </div>
-        {!zen && <Inspector />}
+        {!zen && (
+          <ErrorBoundary area="inspector" resetKeys={[loadedSheetId]}>
+            <Inspector />
+          </ErrorBoundary>
+        )}
       </div>
-      {pitch && <PitchMode />}
+      {pitch && (
+        <ErrorBoundary area="presentation">
+          <PitchMode />
+        </ErrorBoundary>
+      )}
       <ShareDialog mapId={mapId} open={shareOpen} onOpenChange={setShareOpen} />
       <ExportDialog
         mapId={mapId}

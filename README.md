@@ -2,7 +2,7 @@
 
 A self-hosted mind-mapping and brainstorming app: React + TypeScript, FastAPI, PostgreSQL. Everything runs with Docker Compose.
 
-> Status: **Phases 1–6** of 10 are done: accounts, dashboard, the mind map editor (keyboard editing, drag and drop, undo/redo, autosave), topic content (notes, labels, markers, images, links, attachments, equations, comments, tasks) with an inspector panel, every structure (mind map, logic, org, tree, brace, timeline, fishbone, matrix, tree table) for the whole map or per branch with floating topics, and styling: 16 themes, rainbow branches, shapes, branch line styles, a format painter, relationships, boundaries, summaries and callouts., plus views and modes: outline, Gantt, brainstorm board, presentation, zen mode, minimap, find & replace, filters and drill-down. See [PROGRESS.md](PROGRESS.md).
+> Status: **all 10 phases are done**: accounts and a dashboard with folders, archive and trash; a keyboard-first mind map editor with undo, autosave and an offline save queue; topic content (notes, labels, markers, images, links, attachments, equations, comments, tasks); nine structures; 400 themes and full styling with relationships, boundaries, summaries and callouts; outline, Gantt, brainstorm and presentation views; multiple sheets, version history and templates; import and export; read-only share links; optional AI assist. See [PROGRESS.md](PROGRESS.md).
 
 ## Quick start
 
@@ -38,15 +38,14 @@ Want a demo account? Run `make seed`, then sign in as `demo@example.com` / `demo
 | `make lint` | ruff + ruff format + mypy (strict), and eslint + prettier + tsc |
 | `make seed` | Create the demo user and a sample map |
 | `make backup-db` | `pg_dump` (custom format) into `./backups/` |
+| `make restore-db FILE=backups/<name>.dump` | Replace the database with a backup. Asks you to type `restore` first, because it overwrites every account and map |
+| `make cleanup-uploads` | Delete uploads no sheet or saved version refers to and that are older than 7 days (this also runs by itself once a day) |
+| `make e2e` | Browser tests (Playwright + axe accessibility checks) in the Playwright Docker image, against a separate empty copy of the app on `VERIFY_PORT`; your data is never touched. Reports go to `frontend/e2e/playwright-report/` |
 | `make verify-clean` | Build a separate, empty copy of the app (Docker project `mindforge-verify`, port `VERIFY_PORT`, default 8099), check it starts and answers, then delete it. Your own stack and its data are never touched. `KEEP=1` leaves it running to look at; `make verify-down` removes it |
 
 > `docker compose down -v` deletes the database and uploads volumes, which means every account and map. Use `make down` to stop the app, and `make verify-clean` to test a fresh install.
 
-Restore a backup:
-
-```bash
-docker compose exec -T db pg_restore -U mindforge -d mindforge --clean < backups/<file>.dump
-```
+Restore a backup with `make restore-db FILE=backups/<file>.dump` (it stops the backend, restores, and starts it again).
 
 ## Architecture
 
@@ -91,7 +90,29 @@ Every setting is in [.env.example](.env.example). The important ones:
 
 ## Screenshots
 
-_Placeholders, added in Phase 10._
+_Placeholders: add your own captures to `docs/screenshots/`._
+
+| | |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Mind map editor](docs/screenshots/editor.png) |
+| Dashboard: grid and list views, folders, search | Editor with the inspector open |
+| ![Outline view](docs/screenshots/outline.png) | ![Theme picker](docs/screenshots/themes.png) |
+| Outline view | Theme picker with collections |
+
+## Saving and working offline
+
+Changes save 1.5 s after you stop typing; the status in the top bar says where things stand. If the server can't be reached the status reads **Offline – changes queued**: the latest state of the open sheet is kept in the browser (IndexedDB) and retried with backoff, and again as soon as the browser is back online. If the tab is closed first, the queued copy is restored the next time you open that sheet, as one undo step, with a note saying so. If someone else saved the sheet in the meantime, the usual "changed elsewhere" dialog lets you keep yours or reload theirs. Copies queued for other sheets are sent when you next sign in.
+
+## When something goes wrong
+
+- A problem in one part of the editor (a view, the inspector, presentation mode) shows a small panel with **Try again** there; the rest of the editor keeps working and saving.
+- After an update, an open page that can't load part of the new version offers **Reload**.
+- Unexpected server errors return `500` with the usual `{"error": {...}}` body and no internal details; the full error is in `make logs`.
+
+## Tests
+
+- `make test`: backend pytest and frontend Vitest (unit and component tests, including layout benchmarks on a 2,000-topic map for every structure).
+- `make e2e`: Playwright in Chromium, covering sign-up, building a map with the keyboard, reload, the outline view, offline edits, import, share links, and trash/restore/empty trash, with axe accessibility checks (WCAG 2 A/AA; serious and critical issues fail the run).
 
 ## Keyboard shortcuts
 
@@ -192,7 +213,7 @@ Choose a structure in the inspector's **Structure** tab: mind map (balanced, clo
 
 ## Uploads
 
-Images and attachments are stored on the `uploads` Docker volume (`/data/uploads`) and served only to the map's owner via `/api/attachments/{id}`. Allowed types: PNG, JPEG, GIF, WebP, PDF, TXT, MD, CSV, JSON, ZIP, Office/OpenDocument files, MP3 and MP4, up to `MAX_UPLOAD_MB` (default 20). The server checks each file's contents against its extension, never serves uploads as HTML or SVG, and only shows images inline.
+Images and attachments are stored on the `uploads` Docker volume (`/data/uploads`) and served only to the map's owner via `/api/attachments/{id}`. Unused uploads (no sheet or saved version refers to them) are deleted after 7 days; until then undo and version restore can bring them back. Allowed types: PNG, JPEG, GIF, WebP, PDF, TXT, MD, CSV, JSON, ZIP, Office/OpenDocument files, MP3 and MP4, up to `MAX_UPLOAD_MB` (default 20). The server checks each file's contents against its extension, never serves uploads as HTML or SVG, and only shows images inline.
 
 ## Sheet format
 

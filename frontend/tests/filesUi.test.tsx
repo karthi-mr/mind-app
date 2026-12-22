@@ -202,7 +202,7 @@ describe("sheet tabs", () => {
         if (root) root.title = "Edited";
       });
     });
-    await userEvent.click(screen.getByRole("tab", { name: "Ideas" }));
+    await userEvent.click(screen.getByRole("button", { name: "Ideas" }));
     expect(await screen.findByRole("tree", { name: "Second sheet" })).toBeInTheDocument();
     expect(order).toEqual(["save s1", "load s2"]);
     expect(saved.at(-1)?.content.topics[saved.at(-1)?.content.rootTopicId ?? ""]?.title).toBe(
@@ -241,14 +241,16 @@ describe("sheet tabs", () => {
       return null;
     });
     const user = userEvent.setup();
-    await user.dblClick(screen.getByRole("tab", { name: "Sheet 1" }));
+    await user.dblClick(screen.getByRole("button", { name: "Sheet 1" }));
     const input = screen.getByRole("textbox", { name: "Sheet name" });
     await user.clear(input);
     await user.type(input, "Overview{Enter}");
-    expect(await screen.findByRole("tab", { name: "Overview" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Overview" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Add sheet" }));
-    expect(await screen.findByRole("tab", { name: "Sheet 3", selected: true })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Sheet 3", current: "page" }),
+    ).toBeInTheDocument();
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
       "PATCH /api/sheets/s1",
       "POST /api/maps/m1/sheets",

@@ -31,7 +31,7 @@ export function SheetTabs({ actions }: { actions: SheetActions }) {
   return (
     <div
       className="flex h-9 shrink-0 items-stretch gap-0.5 overflow-x-auto border-t border-slate-200 bg-slate-50 px-2 dark:border-slate-800 dark:bg-slate-900"
-      role="tablist"
+      role="group"
       aria-label="Sheets"
     >
       {sheets.map((s, index) => {
@@ -80,8 +80,7 @@ export function SheetTabs({ actions }: { actions: SheetActions }) {
             }}
           >
             <button
-              role="tab"
-              aria-selected={active}
+              aria-current={active ? "page" : undefined}
               className="max-w-48 truncate py-1 pl-3 pr-1"
               onClick={() => void actions.switchTo(s.id)}
               onDoubleClick={() => startRename(s)}

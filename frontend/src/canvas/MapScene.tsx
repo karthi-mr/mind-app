@@ -102,52 +102,55 @@ export function MapScene({
             );
           })}
         </g>
-        {[...shown].map((id) => {
-          const topic = sheet.topics[id];
-          const box = result.boxes.get(id);
-          const m = result.measures.get(id);
-          if (!topic || !box || !m) return null;
-          const depth = result.depths.get(id) ?? 2;
-          const hl = highlights?.get(id);
-          return (
-            <g key={id}>
-              {hl && (
-                <rect
-                  x={box.x - 7}
-                  y={box.y - 7}
-                  width={box.width + 14}
-                  height={box.height + 14}
-                  rx={12}
-                  fill="#facc15"
-                  fillOpacity={hl === "current" ? 0.55 : 0.28}
-                  stroke={hl === "current" ? "#eab308" : "none"}
-                  strokeWidth={2}
-                  data-highlight={hl}
-                  pointerEvents="none"
+        {/* The editor's canvas is the tree; a read-only drawing (shared link, preview) has none. */}
+        <g role={readOnly ? "tree" : undefined} aria-label={readOnly ? "Map topics" : undefined}>
+          {[...shown].map((id) => {
+            const topic = sheet.topics[id];
+            const box = result.boxes.get(id);
+            const m = result.measures.get(id);
+            if (!topic || !box || !m) return null;
+            const depth = result.depths.get(id) ?? 2;
+            const hl = highlights?.get(id);
+            return (
+              <g key={id}>
+                {hl && (
+                  <rect
+                    x={box.x - 7}
+                    y={box.y - 7}
+                    width={box.width + 14}
+                    height={box.height + 14}
+                    rx={12}
+                    fill="#facc15"
+                    fillOpacity={hl === "current" ? 0.55 : 0.28}
+                    stroke={hl === "current" ? "#eab308" : "none"}
+                    strokeWidth={2}
+                    data-highlight={hl}
+                    pointerEvents="none"
+                  />
+                )}
+                <TopicNode
+                  id={id}
+                  topic={topic}
+                  title={topic.title}
+                  box={box}
+                  measure={m}
+                  depth={depth}
+                  direction={result.directions.get(id)}
+                  look={look.styleOf(id, depth) as ResolvedStyle}
+                  selected={!readOnly && selected.has(id)}
+                  selectionColor={ui.selection}
+                  editing={editingId === id}
+                  dimmed={faded(id)}
+                  childCount={readOnly ? 0 : topic.children.length}
+                  collapsed={topic.collapsed}
+                  hiddenCount={topic.collapsed ? subtreeIds(sheet, id).length - 1 : 0}
+                  toggleFill={ui.toggleFill}
+                  toggleText={ui.toggleText}
                 />
-              )}
-              <TopicNode
-                id={id}
-                topic={topic}
-                title={topic.title}
-                box={box}
-                measure={m}
-                depth={depth}
-                direction={result.directions.get(id)}
-                look={look.styleOf(id, depth) as ResolvedStyle}
-                selected={!readOnly && selected.has(id)}
-                selectionColor={ui.selection}
-                editing={editingId === id}
-                dimmed={faded(id)}
-                childCount={readOnly ? 0 : topic.children.length}
-                collapsed={topic.collapsed}
-                hiddenCount={topic.collapsed ? subtreeIds(sheet, id).length - 1 : 0}
-                toggleFill={ui.toggleFill}
-                toggleText={ui.toggleText}
-              />
-            </g>
-          );
-        })}
+              </g>
+            );
+          })}
+        </g>
         <RelationshipLayer
           geoms={result.relationships}
           relationships={sheet.relationships}

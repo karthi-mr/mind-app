@@ -1,7 +1,13 @@
+import asyncio
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, suppress
+
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.db import SessionLocal
 from app.errors import install_error_handlers
 from app.logging_config import configure_logging, log_requests
 from app.routers import (
@@ -18,6 +24,34 @@ from app.routers import (
     templates,
     versions,
 )
+from app.services.upload_cleanup import delete_unused_uploads
+from app.storage import get_storage
+
+CLEANUP_EVERY_SECONDS = 24 * 3600
+CLEANUP_FIRST_DELAY_SECONDS = 60
+
+
+async def _cleanup_loop() -> None:
+    """Delete unused uploads shortly after start, then once a day."""
+    await asyncio.sleep(CLEANUP_FIRST_DELAY_SECONDS)
+    while True:
+        try:
+            async with SessionLocal() as session:
+                await delete_unused_uploads(session, get_storage())
+        except Exception:
+            logging.getLogger("app.cleanup").exception("Upload cleanup failed")
+        await asyncio.sleep(CLEANUP_EVERY_SECONDS)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    task = asyncio.create_task(_cleanup_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
 
 def create_app() -> FastAPI:
@@ -30,6 +64,7 @@ def create_app() -> FastAPI:
         docs_url="/api/docs",
         redoc_url=None,
         openapi_url="/api/openapi.json",
+        lifespan=lifespan,
     )
     app.add_middleware(
         CORSMiddleware,

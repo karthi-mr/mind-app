@@ -1,11 +1,14 @@
 """Consistent error envelope: {"error": {"code": str, "message": str, "details": any}}."""
 
+import logging
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+logger = logging.getLogger("app.errors")
 
 
 class ApiError(Exception):
@@ -52,4 +55,13 @@ def install_error_handlers(app: FastAPI) -> None:
         ]
         return JSONResponse(
             _body("validation_error", "Request validation failed", details), status_code=422
+        )
+
+    @app.exception_handler(Exception)
+    async def _unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        # Logged with the traceback; the client gets the usual envelope and no internals.
+        logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse(
+            _body("internal_error", "Something went wrong on the server. Please try again."),
+            status_code=500,
         )

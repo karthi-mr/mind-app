@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getSheet, saveSheet } from "@/api/sheets";
 import { useDocStore } from "@/store/documentStore";
+import { clearQueued, queueSave } from "@/lib/offlineQueue";
+import { flushQueuedSaves } from "./offlineSync";
 import { SaveController, type SaveStatus } from "./saveController";
+
+/** How often, at most, the open sheet is written to the offline queue while offline. */
+const QUEUE_THROTTLE_MS = 500;
 
 export interface AutosaveState {
   status: SaveStatus;
@@ -20,6 +25,18 @@ export function useAutosave(sheetId: string | null): AutosaveState {
 
   useEffect(() => {
     if (!sheetId) return;
+    let queueTimer: ReturnType<typeof setTimeout> | null = null;
+    // Keep the latest unsaved content in IndexedDB while the server can't be reached.
+    const queueLatest = () => {
+      if (queueTimer) return;
+      queueTimer = setTimeout(() => {
+        queueTimer = null;
+        const s = useDocStore.getState();
+        if (s.sheet && s.sheetId === sheetId && s.mapId) {
+          void queueSave({ sheetId, mapId: s.mapId, content: s.sheet, revision: s.revision });
+        }
+      }, QUEUE_THROTTLE_MS);
+    };
     const ctl = new SaveController(
       {
         snapshot: () => {
@@ -33,10 +50,14 @@ export function useAutosave(sheetId: string | null): AutosaveState {
           // A late save (after switching sheets) must not touch the new sheet's revision.
           if (useDocStore.getState().sheetId === sheetId)
             useDocStore.getState().setRevision(revision);
+          if (queueTimer) clearTimeout(queueTimer);
+          queueTimer = null;
+          void clearQueued(sheetId);
         },
         onStatus: (next, err) => {
           setStatus(next);
           setError(err ?? null);
+          if (next === "offline") queueLatest();
         },
       },
       useDocStore.getState().changeId,
@@ -49,9 +70,13 @@ export function useAutosave(sheetId: string | null): AutosaveState {
       if (state.changeId !== lastChange) {
         lastChange = state.changeId;
         ctl.notifyChange();
+        if (ctl.currentStatus === "offline") queueLatest();
       }
     });
-    const onOnline = () => ctl.retryNow();
+    const onOnline = () => {
+      ctl.retryNow();
+      void flushQueuedSaves(sheetId);
+    };
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (ctl.hasUnsavedChanges()) {
         void ctl.flush();
@@ -67,6 +92,7 @@ export function useAutosave(sheetId: string | null): AutosaveState {
       // Leaving the editor (in-app navigation): push any pending edit before letting go.
       if (ctl.hasUnsavedChanges() && ctl.currentStatus !== "conflict") void ctl.flush();
       ctl.dispose();
+      if (queueTimer) clearTimeout(queueTimer);
       controller.current = null;
     };
   }, [sheetId]);

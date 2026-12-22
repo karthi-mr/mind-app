@@ -11,7 +11,7 @@
 | 7. Files | ✅ Done (2026-12-21) |
 | 8. Import/export | ✅ Done (2026-12-21) |
 | 9. Sharing + AI | ✅ Done (2026-12-21) |
-| 10. Hardening | ⏳ Next |
+| 10. Hardening | ✅ Done (2026-12-22) |
 
 ## Phase 1: Foundation
 
@@ -281,3 +281,21 @@ Decisions (simplest option):
 - Rainbow branches respect the main-topic style: a solid theme fills each main topic with its branch colour (text picked for contrast), an outline theme colours only the border.
 - The picker gained collection filters (All, Classic, Pastel, Bold, Outline, Minimal, Duotone) above the scrolling list; the existing 100 families are "Classic".
 - Tests: every one of the 400 themes passes the readability test and the "central topic stands out in dark mode" test (outlined centres are checked by their border, in both modes); rainbow on solid and outline themes; filtering by collection in the picker.
+
+## Phase 10 — Hardening ✅
+
+- **Performance**: `tests/layout/performance.test.ts` lays out a 2,011-topic map in every structure under a 400 ms budget (measured 3–35 ms; timeline is the slowest). On the running app with the same map: selecting, adding a subtopic, undo, zoom and pan each take 8–9 ms including the redraw, and the page shows topics 380 ms after a fresh load. The canvas already drew only what's on screen, so it needed no change. The outline view did: typing in it took 350 ms per key on that map, because every row redrew. Rows are now memoized and typing takes about 8 ms.
+- **Offline save queue** (`src/lib/offlineQueue.ts`, `src/features/editor/offlineSync.ts`): while saves fail, the open sheet's latest content is written to IndexedDB (at most twice a second) and cleared once a save succeeds. Opening a sheet with a queued copy restores it as one "Restore offline changes" undo step, saved against the revision it was based on, so newer changes from elsewhere raise the conflict dialog instead of being overwritten. Queued copies of other sheets are sent on sign-in and when the browser comes back online; ones the server rejects for good (sheet deleted, invalid) are dropped, conflicts are kept. Without IndexedDB (some private windows) it quietly does nothing and the in-memory retry still works.
+- **Error handling**: a catch-all backend handler returns `500 internal_error` in the standard envelope without internals and logs the traceback. The editor's views, inspector and presentation mode each have their own error boundary with **Try again** (cleared when you switch sheet or view); a page whose old code chunks are gone after an update offers **Reload**; unhandled promise rejections are logged and shown once as a toast (at most every 5 s), except aborted requests and API errors already shown where they happened.
+- **Upload cleanup**: `app/services/upload_cleanup.py` deletes uploads older than 7 days that no sheet or saved version of their map mentions (rows first, files after). It runs a minute after the backend starts and then daily, and on demand with `make cleanup-uploads` (`python -m app.cli cleanup-uploads --grace-days N`).
+- **Backups**: `make restore-db FILE=…` asks for confirmation, stops the backend, runs `pg_restore --clean`, and starts it again. `make backup-db` was already there.
+- **End-to-end tests** (`frontend/e2e/`, `make e2e`): 5 Playwright tests in the official Playwright image against a throwaway `mindforge-verify` stack (login rate limit raised only there): sign up, build a map with the keyboard, reload, outline view; offline edits saved after reconnecting; import a Markdown outline; share a link and open it signed out; trash, restore and empty trash. axe checks the dashboard, editor, outline, trash and shared view.
+- **Accessibility fixes found by axe**: primary buttons used white text on the brand orange (3.2:1); they now use the darker brand-700 (5.6:1). The sheet bar claimed to be a tab list but also held menu and add buttons; it's now a "Sheets" group whose open sheet is marked current. Read-only drawings (shared link, previews) had tree items with no tree; they're now wrapped in one.
+- **Tests**: 143 backend and 1,023 frontend tests pass in Docker, 5 e2e tests pass, lint and type checks are clean, and `make verify-clean` passes. The user's stack was rebuilt with its data intact (2 accounts, 8 maps).
+
+Decisions (simplest option):
+- One queued copy per sheet (the latest), not a log of edits; restoring it replaces the sheet in one step.
+- Unused uploads get a 7-day grace period so undo and version restore keep working; any mention of the upload's id in a sheet or version keeps it.
+- The cleanup runs inside the backend process (one worker), not a separate scheduler container.
+- e2e tests run in Chromium only, one worker, with one retry in `make e2e`.
+
