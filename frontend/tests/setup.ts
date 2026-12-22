@@ -17,6 +17,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// Live editing opens a WebSocket per map: in tests it never connects (and never retries).
+class NoSocket {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static readonly CLOSED = 3;
+  readyState = 0;
+  onmessage: ((event: MessageEvent) => void) | null = null;
+  onclose: ((event: CloseEvent) => void) | null = null;
+  send() {}
+  close() {}
+}
+globalThis.WebSocket = NoSocket as unknown as typeof WebSocket;
+
 // jsdom has no PointerEvent or pointer capture; the canvas relies on both.
 if (typeof window.PointerEvent === "undefined") {
   class PointerEventShim extends MouseEvent {

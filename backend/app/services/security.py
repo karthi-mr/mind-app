@@ -27,7 +27,7 @@ def verify_password(password_hash: str, password: str) -> bool:
         return False
 
 
-def create_token(user_id: uuid.UUID, token_type: TokenType) -> str:
+def create_token(user_id: uuid.UUID, token_type: TokenType, version: int = 0) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
     if token_type == "access":
@@ -42,12 +42,13 @@ def create_token(user_id: uuid.UUID, token_type: TokenType) -> str:
         "iat": now,
         "exp": now + lifetime,
         "jti": uuid.uuid4().hex,
+        "ver": version,
     }
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
-def decode_token(token: str, expected_type: TokenType) -> uuid.UUID | None:
-    """Return the user id if the token is valid and of the expected type, else None."""
+def token_claims(token: str, expected_type: TokenType) -> tuple[uuid.UUID, int] | None:
+    """The subject id and token version if the token is valid and of the expected type."""
     settings = get_settings()
     try:
         payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
@@ -56,6 +57,14 @@ def decode_token(token: str, expected_type: TokenType) -> uuid.UUID | None:
     if payload.get("type") != expected_type:
         return None
     try:
-        return uuid.UUID(str(payload.get("sub")))
-    except ValueError:
+        subject = uuid.UUID(str(payload.get("sub")))
+        version = int(payload.get("ver", 0))
+    except (ValueError, TypeError):
         return None
+    return subject, version
+
+
+def decode_token(token: str, expected_type: TokenType) -> uuid.UUID | None:
+    """Return the subject id if the token is valid and of the expected type, else None."""
+    claims = token_claims(token, expected_type)
+    return claims[0] if claims else None

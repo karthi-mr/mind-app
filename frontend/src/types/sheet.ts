@@ -91,6 +91,11 @@ export interface Comment {
   id: string;
   text: string;
   createdAt: string;
+  /** On shared maps: who wrote it. */
+  authorId?: string | null;
+  authorName?: string | null;
+  /** Ids of the people it @mentions. */
+  mentions?: string[];
 }
 
 export interface Topic {

@@ -5,6 +5,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useFolders, useMaps, useTopicSearch } from "@/api/maps";
 import { EmptyTrashButton } from "@/features/dashboard/EmptyTrashButton";
 import { FolderList } from "@/features/dashboard/FolderList";
+import { LabelList, LabelResults } from "@/features/dashboard/Labels";
+import { MentionResults } from "@/features/dashboard/Mentions";
 import { folderPath } from "@/features/dashboard/folders";
 import { MapCard, MapRow } from "@/features/dashboard/MapItems";
 import { ImportButton } from "@/features/dashboard/ImportButton";
@@ -19,6 +21,7 @@ type DashView = MapView | "recent";
 const VIEWS: { id: DashView; label: string }[] = [
   { id: "active", label: "All maps" },
   { id: "recent", label: "Recent" },
+  { id: "shared", label: "Shared with me" },
   { id: "starred", label: "Starred" },
   { id: "archived", label: "Archived" },
   { id: "trash", label: "Trash" },
@@ -46,8 +49,11 @@ function isView(v: string | null): v is DashView {
 export function DashboardPage() {
   const [params, setParams] = useSearchParams();
   const folderId = params.get("folder");
+  const label = params.get("label");
+  const mentions = params.get("mentions") === "1";
   const rawView = params.get("view");
-  const view: DashView = folderId ? "active" : isView(rawView) ? rawView : "active";
+  const view: DashView =
+    folderId || label || mentions ? "active" : isView(rawView) ? rawView : "active";
   const [sort, setSort] = useState<MapSort>("updated_desc");
   const [query, setQuery] = useState("");
   const [newOpen, setNewOpen] = useState(false);
@@ -97,7 +103,7 @@ export function DashboardPage() {
         <ImportButton folderId={folderId} className="btn-ghost -mt-2 mb-4 w-full justify-center" />
         <ul className="space-y-1">
           {VIEWS.map((v) => {
-            const active = !folderId && view === v.id;
+            const active = !folderId && !label && !mentions && view === v.id;
             return (
               <li key={v.id}>
                 <button
@@ -110,11 +116,21 @@ export function DashboardPage() {
               </li>
             );
           })}
+          <li>
+            <button
+              className={navClass(mentions)}
+              aria-current={mentions ? "page" : undefined}
+              onClick={() => setParams({ mentions: "1" })}
+            >
+              Mentions
+            </button>
+          </li>
         </ul>
         <FolderList
           selected={folderId}
           onSelect={(id) => select(id ? { folder: id } : { view: "active" })}
         />
+        <LabelList selected={label} onSelect={(l) => setParams({ label: l })} />
         <label className="mt-8 flex items-start gap-2 px-3 text-xs text-slate-500">
           <input
             type="checkbox"
@@ -129,139 +145,145 @@ export function DashboardPage() {
         </label>
       </nav>
 
-      <section className="min-w-0 flex-1">
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <h1 className="mr-auto flex min-w-0 items-center gap-2 text-2xl font-semibold">
-            {folderId && <Folder className="h-6 w-6 shrink-0 text-slate-400" aria-hidden />}
-            <span className="truncate">{heading}</span>
-          </h1>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input
-              className="input w-56 pl-9"
-              placeholder="Search maps and topics"
-              aria-label="Search maps"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          <select
-            className="input w-auto"
-            aria-label="Sort maps"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as MapSort)}
-            disabled={view === "recent"}
-          >
-            {SORTS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-          <div
-            className="flex rounded-lg border border-slate-300 dark:border-slate-700"
-            role="group"
-            aria-label="Layout"
-          >
-            <button
-              className={clsx(
-                "btn-ghost rounded-r-none",
-                dashboardLayout === "grid" && "bg-slate-100 dark:bg-slate-800",
-              )}
-              aria-pressed={dashboardLayout === "grid"}
-              aria-label="Grid view"
-              onClick={() => setDashboardLayout("grid")}
+      {mentions ? (
+        <MentionResults />
+      ) : label ? (
+        <LabelResults label={label} />
+      ) : (
+        <section className="min-w-0 flex-1">
+          <div className="mb-6 flex flex-wrap items-center gap-3">
+            <h1 className="mr-auto flex min-w-0 items-center gap-2 text-2xl font-semibold">
+              {folderId && <Folder className="h-6 w-6 shrink-0 text-slate-400" aria-hidden />}
+              <span className="truncate">{heading}</span>
+            </h1>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                className="input w-56 pl-9"
+                placeholder="Search maps and topics"
+                aria-label="Search maps"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+            <select
+              className="input w-auto"
+              aria-label="Sort maps"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as MapSort)}
+              disabled={view === "recent"}
             >
-              <LayoutGrid className="h-4 w-4" />
-            </button>
-            <button
-              className={clsx(
-                "btn-ghost rounded-l-none",
-                dashboardLayout === "list" && "bg-slate-100 dark:bg-slate-800",
-              )}
-              aria-pressed={dashboardLayout === "list"}
-              aria-label="List view"
-              onClick={() => setDashboardLayout("list")}
-            >
-              <List className="h-4 w-4" />
-            </button>
-          </div>
-          <ImportButton folderId={folderId} className="btn-ghost md:hidden" compact />
-          <button
-            className="btn-primary md:hidden"
-            onClick={() => setNewOpen(true)}
-            aria-label="New map"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
-
-        {view === "trash" && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-slate-500">
-              Maps in the trash are deleted for good after 30 days.
-            </p>
-            <EmptyTrashButton
-              count={searching ? null : (shown?.length ?? null)}
-              disabled={!searching && (shown?.length ?? 0) === 0}
-            />
-          </div>
-        )}
-        {maps.isLoading && <p className="text-sm text-slate-500">Loading maps…</p>}
-        {maps.isError && (
-          <p role="alert" className="text-sm text-red-600">
-            Could not load maps: {maps.error.message}
-          </p>
-        )}
-        {shown && shown.length === 0 && (
-          <EmptyState
-            view={view}
-            inFolder={folderId !== null}
-            searching={searching}
-            onCreate={() => setNewOpen(true)}
-          />
-        )}
-        {shown && shown.length > 0 && (
-          <ul
-            className={clsx(
-              dashboardLayout === "grid"
-                ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                : "card divide-y divide-slate-200 dark:divide-slate-800",
-            )}
-          >
-            {shown.map((m) =>
-              dashboardLayout === "grid" ? (
-                <MapCard key={m.id} map={m} />
-              ) : (
-                <MapRow key={m.id} map={m} />
-              ),
-            )}
-          </ul>
-        )}
-
-        {searching && hits.data && hits.data.length > 0 && (
-          <section className="mt-8" aria-label="Matching topics">
-            <h2 className="mb-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
-              Matching topics
-            </h2>
-            <ul className="card divide-y divide-slate-200 dark:divide-slate-800">
-              {hits.data.map((h) => (
-                <li key={`${h.sheet_id}:${h.topic_id}`}>
-                  <Link
-                    to={`/maps/${h.map_id}?sheet=${h.sheet_id}&topic=${encodeURIComponent(h.topic_id)}`}
-                    className="block px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                  >
-                    <div className="truncate text-sm">{h.text}</div>
-                    <div className="truncate text-xs text-slate-500">
-                      {h.map_title} · {h.sheet_title}
-                    </div>
-                  </Link>
-                </li>
+              {SORTS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
               ))}
+            </select>
+            <div
+              className="flex rounded-lg border border-slate-300 dark:border-slate-700"
+              role="group"
+              aria-label="Layout"
+            >
+              <button
+                className={clsx(
+                  "btn-ghost rounded-r-none",
+                  dashboardLayout === "grid" && "bg-slate-100 dark:bg-slate-800",
+                )}
+                aria-pressed={dashboardLayout === "grid"}
+                aria-label="Grid view"
+                onClick={() => setDashboardLayout("grid")}
+              >
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+              <button
+                className={clsx(
+                  "btn-ghost rounded-l-none",
+                  dashboardLayout === "list" && "bg-slate-100 dark:bg-slate-800",
+                )}
+                aria-pressed={dashboardLayout === "list"}
+                aria-label="List view"
+                onClick={() => setDashboardLayout("list")}
+              >
+                <List className="h-4 w-4" />
+              </button>
+            </div>
+            <ImportButton folderId={folderId} className="btn-ghost md:hidden" compact />
+            <button
+              className="btn-primary md:hidden"
+              onClick={() => setNewOpen(true)}
+              aria-label="New map"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+
+          {view === "trash" && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-slate-500">
+                Maps in the trash are deleted for good after 30 days.
+              </p>
+              <EmptyTrashButton
+                count={searching ? null : (shown?.length ?? null)}
+                disabled={!searching && (shown?.length ?? 0) === 0}
+              />
+            </div>
+          )}
+          {maps.isLoading && <p className="text-sm text-slate-500">Loading maps…</p>}
+          {maps.isError && (
+            <p role="alert" className="text-sm text-red-600">
+              Could not load maps: {maps.error.message}
+            </p>
+          )}
+          {shown && shown.length === 0 && (
+            <EmptyState
+              view={view}
+              inFolder={folderId !== null}
+              searching={searching}
+              onCreate={() => setNewOpen(true)}
+            />
+          )}
+          {shown && shown.length > 0 && (
+            <ul
+              className={clsx(
+                dashboardLayout === "grid"
+                  ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                  : "card divide-y divide-slate-200 dark:divide-slate-800",
+              )}
+            >
+              {shown.map((m) =>
+                dashboardLayout === "grid" ? (
+                  <MapCard key={m.id} map={m} />
+                ) : (
+                  <MapRow key={m.id} map={m} />
+                ),
+              )}
             </ul>
-          </section>
-        )}
-      </section>
+          )}
+
+          {searching && hits.data && hits.data.length > 0 && (
+            <section className="mt-8" aria-label="Matching topics">
+              <h2 className="mb-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                Matching topics
+              </h2>
+              <ul className="card divide-y divide-slate-200 dark:divide-slate-800">
+                {hits.data.map((h) => (
+                  <li key={`${h.sheet_id}:${h.topic_id}`}>
+                    <Link
+                      to={`/maps/${h.map_id}?sheet=${h.sheet_id}&topic=${encodeURIComponent(h.topic_id)}`}
+                      className="block px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    >
+                      <div className="truncate text-sm">{h.text}</div>
+                      <div className="truncate text-xs text-slate-500">
+                        {h.map_title} · {h.sheet_title}
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </section>
+      )}
       <NewMapDialog open={newOpen} onOpenChange={setNewOpen} folderId={folderId} />
     </div>
   );
@@ -286,7 +308,9 @@ function EmptyState({
         ? "You don't have any maps yet."
         : view === "recent"
           ? "Maps you open will show up here."
-          : `Nothing in ${VIEWS.find((v) => v.id === view)?.label.toLowerCase()}.`;
+          : view === "shared"
+            ? "Nothing has been shared with you yet. When someone shares a map with your email, it shows up here."
+            : `Nothing in ${VIEWS.find((v) => v.id === view)?.label.toLowerCase()}.`;
   const canCreate = (view === "active" || inFolder) && !searching;
   return (
     <div className="card flex flex-col items-center gap-4 px-6 py-16 text-center">

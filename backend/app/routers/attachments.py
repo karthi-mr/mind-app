@@ -11,8 +11,8 @@ from app.config import get_settings
 from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
 from app.models import Attachment, User
-from app.routers.sheets import owned_map
 from app.schemas.attachments import AttachmentOut
+from app.services.access import map_access
 from app.services.files import IMAGE_MIMES, check_upload, safe_filename
 from app.storage import StorageBackend, get_storage
 
@@ -37,10 +37,19 @@ async def _read_limited(file: UploadFile, limit: int) -> bytes:
     return b"".join(parts)
 
 
-async def _owned_attachment(session: DbSession, attachment_id: uuid.UUID, user: User) -> Attachment:
+async def _attachment(
+    session: DbSession, attachment_id: uuid.UUID, user: User, *, edit: bool = False
+) -> Attachment:
+    """An attachment of a map the user can open (or change, with `edit`)."""
     found = await session.get(Attachment, attachment_id)
-    if found is None or found.user_id != user.id:
+    if found is None:
         raise ApiError(404, "not_found", "Attachment not found")
+    try:
+        await map_access(session, found.map_id, user, edit=edit)
+    except ApiError as e:
+        if e.status == 404:
+            raise ApiError(404, "not_found", "Attachment not found") from e
+        raise
     return found
 
 
@@ -48,7 +57,8 @@ async def _owned_attachment(session: DbSession, attachment_id: uuid.UUID, user: 
 async def upload_attachment(
     map_id: uuid.UUID, file: UploadFile, user: CurrentUser, session: DbSession, storage: Storage
 ) -> Attachment:
-    await owned_map(session, map_id, user)
+    # Files belong to the map's owner, whoever uploads them, so they go with the map.
+    target, _ = await map_access(session, map_id, user, edit=True)
     data = await _read_limited(file, get_settings().max_upload_mb * 1024 * 1024)
     filename = safe_filename(file.filename or "file")
     checked = check_upload(filename, data)
@@ -56,11 +66,11 @@ async def upload_attachment(
         raise ApiError(415, "unsupported_file", checked.error or "File type not allowed")
 
     attachment_id = uuid.uuid4()
-    key = f"{user.id}/{map_id}/{attachment_id}"
+    key = f"{target.user_id}/{map_id}/{attachment_id}"
     await storage.save(key, data)
     row = Attachment(
         id=attachment_id,
-        user_id=user.id,
+        user_id=target.user_id,
         map_id=map_id,
         filename=filename,
         mime=checked.mime,
@@ -76,7 +86,7 @@ async def upload_attachment(
 async def list_attachments(
     map_id: uuid.UUID, user: CurrentUser, session: DbSession
 ) -> list[Attachment]:
-    await owned_map(session, map_id, user)
+    await map_access(session, map_id, user)
     stmt = select(Attachment).where(Attachment.map_id == map_id).order_by(Attachment.created_at)
     return list((await session.scalars(stmt)).all())
 
@@ -89,7 +99,7 @@ async def download_attachment(
     storage: Storage,
     download: bool = False,
 ) -> Response:
-    row = await _owned_attachment(session, attachment_id, user)
+    row = await _attachment(session, attachment_id, user)
     try:
         data = await storage.read(row.storage_key)
     except FileNotFoundError as exc:
@@ -112,7 +122,7 @@ async def download_attachment(
 async def delete_attachment(
     attachment_id: uuid.UUID, user: CurrentUser, session: DbSession, storage: Storage
 ) -> Response:
-    row = await _owned_attachment(session, attachment_id, user)
+    row = await _attachment(session, attachment_id, user, edit=True)
     await session.delete(row)
     await session.commit()
     await storage.delete(row.storage_key)

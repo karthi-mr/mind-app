@@ -7,12 +7,30 @@ import { thumbnailUrl } from "@/api/io";
 import { useMapAction } from "@/api/maps";
 import type { MapSummary } from "@/types/api";
 import { MapActionsMenu } from "./MapActionsMenu";
+import { SharedMapMenu } from "./SharedMapMenu";
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
+const isShared = (map: MapSummary) => !!map.role && map.role !== "owner";
+
 function when(map: MapSummary): string {
   if (map.deleted_at) return `Deleted ${timeFormat.format(new Date(map.deleted_at))}`;
+  if (isShared(map)) {
+    const access = map.role === "editor" ? "can edit" : "can view";
+    return `${map.owner_name ?? "Someone"}'s map · you ${access}`;
+  }
   return `Edited ${timeFormat.format(new Date(map.updated_at))}`;
+}
+
+/** Shared maps have one action: leave them. Starring and folders are the owner's. */
+function Actions({ map }: { map: MapSummary }) {
+  if (isShared(map)) return <SharedMapMenu map={map} />;
+  return (
+    <>
+      <StarButton map={map} />
+      <MapActionsMenu map={map} />
+    </>
+  );
 }
 
 function StarButton({ map }: { map: MapSummary }) {
@@ -88,8 +106,7 @@ export function MapCard({ map }: { map: MapSummary }) {
           <div className="truncate font-medium">{map.title}</div>
           <div className="text-xs text-slate-500">{when(map)}</div>
         </Opener>
-        <StarButton map={map} />
-        <MapActionsMenu map={map} />
+        <Actions map={map} />
       </div>
     </li>
   );
@@ -103,8 +120,7 @@ export function MapRow({ map }: { map: MapSummary }) {
         <span className="flex-1 truncate font-medium">{map.title}</span>
         <span className="hidden text-xs text-slate-500 sm:block">{when(map)}</span>
       </Opener>
-      <StarButton map={map} />
-      <MapActionsMenu map={map} />
+      <Actions map={map} />
     </li>
   );
 }

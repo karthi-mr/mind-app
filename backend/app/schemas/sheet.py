@@ -4,6 +4,7 @@ JSON keys are camelCase (via alias generator); Python attributes are snake_case.
 """
 
 import re
+import uuid
 from typing import Annotated, Any, Literal
 
 from pydantic import (
@@ -95,7 +96,7 @@ Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, ma
 IsoDate = Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}$")]
 
 # Images come from our own upload endpoint or an https URL; never data:, javascript: etc.
-_IMAGE_SRC = r"^(/api/attachments/[0-9a-f-]{36}|https://\S+)$"
+_IMAGE_SRC = r"^(/api/attachments/[0-9a-f-]{36}|/stickers/[a-z0-9-]{1,40}\.svg|https://\S+)$"
 # Web links: http(s) and mailto only, so a link can never run script when opened.
 _SAFE_URL = r"^(https?://\S+|mailto:\S+)$"
 
@@ -136,6 +137,10 @@ class Comment(CamelModel):
     id: str = Field(min_length=1, max_length=64)
     text: str = Field(min_length=1, max_length=5000)
     created_at: str = Field(max_length=40)
+    # Who wrote it (on shared maps) and who it @mentions.
+    author_id: uuid.UUID | None = None
+    author_name: str | None = Field(default=None, max_length=120)
+    mentions: list[uuid.UUID] = Field(default_factory=list, max_length=20)
 
 
 class Topic(CamelModel):

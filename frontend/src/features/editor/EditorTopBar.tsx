@@ -18,7 +18,9 @@ import { Link } from "react-router-dom";
 import { useRenameMap } from "@/api/maps";
 import { Logo } from "@/components/Logo";
 import { ThemeMenu } from "@/components/ThemeMenu";
+import { PeerAvatars } from "@/features/live/PeerAvatars";
 import { useDocStore } from "@/store/documentStore";
+import type { MapRole } from "@/types/api";
 import { useUiStore } from "@/store/uiStore";
 import {
   addBoundary,
@@ -34,6 +36,7 @@ import {
 import { AiMenu } from "@/features/ai/AiMenu";
 import { FilterMenu } from "@/features/views/FilterMenu";
 import { ViewSwitcher } from "@/features/views/ViewSwitcher";
+import { FocusMenu } from "@/features/views/FocusTimer";
 import { openFind, startPitch, toggleZen } from "@/features/views/viewCommands";
 import { useViewStore } from "@/features/views/viewStore";
 import { SaveIndicator } from "./SaveIndicator";
@@ -47,9 +50,19 @@ interface Props {
   error: string | null;
   /** The map menu (versions, templates), shown after the title. */
   fileMenu?: ReactNode;
+  /** Your role on the map: only its owner renames it; viewers can't change anything. */
+  role?: MapRole;
 }
 
-function MapTitle({ mapId, title }: { mapId: string; title: string }) {
+function MapTitle({
+  mapId,
+  title,
+  canRename,
+}: {
+  mapId: string;
+  title: string;
+  canRename: boolean;
+}) {
   const [value, setValue] = useState(title);
   const rename = useRenameMap(mapId);
   useEffect(() => setValue(title), [title]);
@@ -58,6 +71,13 @@ function MapTitle({ mapId, title }: { mapId: string; title: string }) {
     if (next && next !== title) rename.mutate(next);
     else setValue(title);
   };
+  if (!canRename) {
+    return (
+      <h1 className="min-w-0 max-w-xs truncate px-2 text-sm font-semibold" title={title}>
+        {title}
+      </h1>
+    );
+  }
   return (
     <input
       className="w-24 min-w-0 max-w-xs flex-shrink rounded-md sm:w-40 xl:w-auto bg-transparent px-2 py-1 text-sm font-semibold hover:bg-slate-100 focus:bg-white dark:hover:bg-slate-800 dark:focus:bg-slate-900"
@@ -76,7 +96,7 @@ function MapTitle({ mapId, title }: { mapId: string; title: string }) {
   );
 }
 
-export function EditorTopBar({ mapId, title, status, error, fileMenu }: Props) {
+export function EditorTopBar({ mapId, title, status, error, fileMenu, role = "owner" }: Props) {
   const canUndo = useDocStore((s) => s.past.length > 0);
   const canRedo = useDocStore((s) => s.future.length > 0);
   const { inspectorOpen, setInspectorOpen } = useUiStore();
@@ -91,10 +111,19 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu }: Props) {
         <ArrowLeft className={icon} />
       </Link>
       <Logo size={22} />
-      <MapTitle mapId={mapId} title={title} />
+      <MapTitle mapId={mapId} title={title} canRename={role === "owner"} />
       {fileMenu}
-      <div className="ml-1 hidden shrink-0 whitespace-nowrap md:block">
-        <SaveIndicator status={status} error={error} />
+      {role === "viewer" ? (
+        <span className="ml-1 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          View only
+        </span>
+      ) : (
+        <div className="ml-1 hidden shrink-0 whitespace-nowrap md:block">
+          <SaveIndicator status={status} error={error} />
+        </div>
+      )}
+      <div className="ml-2">
+        <PeerAvatars />
       </div>
       <div className="flex-1" />
       <ViewSwitcher />
@@ -192,6 +221,7 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu }: Props) {
         </button>
         <FilterMenu />
         <AiMenu iconClassName={icon} />
+        <FocusMenu iconClassName={icon} />
         <button
           className="btn-ghost px-2"
           onClick={toggleZen}

@@ -12,6 +12,7 @@ from httpx import AsyncClient
 
 from app.exporters.outline import to_json, to_markdown, to_opml, to_text
 from app.importers.common import UnreadableFileError
+from app.importers.freemind import parse_freemind
 from app.importers.markdown import parse_markdown
 from app.importers.native import parse_native
 from app.importers.opml import parse_opml
@@ -116,6 +117,46 @@ def test_opml_outline_notes_and_safe_links() -> None:
     assert content["topics"]["t_root"]["notes"]["text"] == "Books for this year"
     assert _by_title(content, "A novel")["hyperlink"]["target"] == "https://example.com/novel"
     assert _by_title(content, "Short stories")["hyperlink"] is None  # javascript: dropped
+
+
+def test_freemind_nodes_notes_icons_and_links() -> None:
+    result = parse_freemind(_sample("garden-plan.mm"), "garden-plan.mm")
+    content = result.sheets[0]["content"]
+    assert result.title == "Garden plan"
+    assert _titles(content) == (
+        "Garden plan",
+        [("Beds", ["Tomatoes", "Herbs & flowers"]), ("Watering", ["Hose"])],
+    )
+    root = content["topics"]["t_root"]
+    assert root["notes"]["text"] == "Spring 2027\nStart early"
+    beds = _by_title(content, "Beds")
+    assert beds["collapsed"] is True
+    assert beds["markers"] == ["priority-1", "symbol-check"]
+    assert beds["notes"]["text"] == "Size: 3 m"
+    assert _by_title(content, "Herbs & flowers")["notes"]["text"] == "Basil, mint"
+    assert _by_title(content, "Watering")["markers"] == ["progress-50"]
+    assert _by_title(content, "Tomatoes")["hyperlink"] == {
+        "kind": "url",
+        "target": "https://example.com/tomatoes",
+    }
+    tomatoes_id = _by_title(content, "Tomatoes")["id"]
+    assert _by_title(content, "Watering")["hyperlink"] == {"kind": "topic", "target": tomatoes_id}
+    assert _by_title(content, "Hose")["hyperlink"] is None
+    [rel] = content["relationships"]
+    assert (rel["from"], rel["to"], rel["label"]) == (
+        beds["id"],
+        _by_title(content, "Watering")["id"],
+        "needs",
+    )
+    assert any("1 icons with no matching marker (pencil)" in p for p in result.skipped)
+    assert any("links to files" in p for p in result.skipped)
+
+
+def test_freemind_rejects_other_xml() -> None:
+    with pytest.raises(UnreadableFileError):
+        parse_freemind(b"<map>", "x.mm")
+    with pytest.raises(UnreadableFileError):
+        parse_freemind(b"<opml><body/></opml>", "x.mm")
 
 
 def test_opml_rejects_bad_xml_and_entity_bombs() -> None:
@@ -326,11 +367,11 @@ async def test_import_creates_a_map_with_every_sheet(auth_client: AsyncClient) -
 
 
 async def test_import_each_text_format(auth_client: AsyncClient) -> None:
-    for name in ("trip.md", "reading.opml", "garden.txt"):
+    for name in ("trip.md", "reading.opml", "garden.txt", "garden-plan.mm"):
         res = await _upload(auth_client, name, _sample(name))
         assert res.status_code == 201, (name, res.text)
     titles = {m["title"] for m in (await auth_client.get("/api/maps")).json()}
-    assert {"Trip planning", "Reading list", "Garden"} <= titles
+    assert {"Trip planning", "Reading list", "Garden", "Garden plan"} <= titles
 
 
 async def test_import_into_a_folder_and_errors(auth_client: AsyncClient) -> None:

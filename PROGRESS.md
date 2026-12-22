@@ -311,3 +311,29 @@ Decisions (simplest option):
 - The picker's collection filters now list all eleven collections.
 - Tests: all 600 themes pass the readability and dark-mode checks. New: every Contrast theme has a pure white or black canvas, text at least 15:1 on it, AA text on every fill, and thick borders that stand out; each new collection has its own look; the new patterns draw on the canvas, are stored as overrides, and are accepted by the server.
 
+
+## After Phase 10: account, palette, links, FreeMind, live editing (2026-12-22)
+
+**Built**
+- **Account settings** (`/settings`): change name, email (asks for the current password) and password; sign out everywhere; download all maps as a zip of MindForge JSON; delete the account with everything in it (password plus a confirmation tick). Sessions carry a `token_version` (migration `0002`) that a password change or "sign out everywhere" bumps, so older tokens stop working. `make set-password EMAIL=…` resets a forgotten password from the terminal.
+- **Command palette** (Mod+P, any page): commands, views, maps and topics (topic search from 2 characters), theme switching, and "Capture …". **Quick capture** posts lines to `POST /api/capture`, which appends them under the root of an **Inbox** map (created when missing) or a chosen map, at most 50 a time.
+- **Links between maps**: `[[` autocomplete in the topic editor sets a map link; `GET /maps/{id}/backlinks` (shown as "Linked from" in the Structure tab, with topic/notes/task counts and progress); `GET /labels` and `GET /labels/topics` for labels across maps in the dashboard sidebar.
+- **FreeMind / Freeplane `.mm` import** (`backend/app/importers/freemind.py`): text and rich text, folding, notes and details, icons mapped to our markers, Freeplane tags as labels, links (web, mail, topic), and arrow links as relationships. Unknown icons and links are listed as skipped.
+- **Smaller additions**: focus sessions (zen mode with a 5–25 minute timer), presentation recording (screen capture plus optional microphone to `.webm`), 24 original stickers for topic images (the server accepts only `/stickers/<name>.svg`), and topic counts and progress in the Structure tab.
+- **Live editing** (migration `0003`, table `map_members`):
+  - Owners share a map with existing users as **editor** or **viewer** (`/api/maps/{id}/members`; members can leave). `GET /maps?view=shared` lists maps shared with you; `GET /maps/{id}` returns your `role` and the `owner_name`. Shared maps also show up in search and mentions.
+  - Members may read sheets, attachments, thumbnails and exports; editors may also save, add, rename, reorder, duplicate and delete sheets and upload files. Map-level changes (rename, star, folders, trash, versions, share links, templates) stay with the owner; members get 404 there, and viewers get 403 `read_only` on edits. Trashed maps stop being shared.
+  - WebSocket `/api/maps/{id}/live`: signs in from the session cookie (checking `token_version`), refuses other sites' pages (Origin check), drops floods and oversized messages, and relays presence (sheet, cursor, selection, the topic being edited) after cleaning it. Saves broadcast `saved` (to everyone but the saving tab, named by `X-Live-Client`), sheet changes broadcast `sheets`, and changing or removing someone's access closes their connection.
+  - The browser keeps the last copy it synced with the server and does a three-way merge (`frontend/src/features/live/merge.ts`) when someone else saves, and on a 409 before retrying the save. A repair pass then enforces the server's tree rules (one parent each, no cycles, nothing unreachable, extras pointing at real topics).
+  - Peers' initials in the top bar, and their cursors and selections drawn on the canvas. Viewers get a "View only" badge and a store that refuses every change.
+  - Comments record their author and @mentions (user ids); `GET /api/mentions` lists comments mentioning you, shown on the dashboard's **Mentions** page.
+
+**Decisions (simplest option)**
+- Live rooms live in the backend's memory. That's right for the single uvicorn worker this app runs; several workers would need a shared channel such as Postgres `LISTEN/NOTIFY`.
+- Merging is per topic and per field, not per character: two people typing in the same title at the same moment end with the last save's text. A deletion on either side wins, but new topics under a deleted branch move to the nearest surviving ancestor rather than being lost.
+- Merges happen only when this tab's revision matches its last synced copy. Edits restored from an older revision (offline) still open the "changed elsewhere" dialog instead of merging.
+- After someone else's changes are merged in, undo still works on your own steps; a step that no longer fits is repaired, and if it can't be applied at all, the undo history is cleared rather than corrupting the map.
+- Sharing is by the email of an existing account; there are no email invitations, because the app has no mail server.
+- Files an editor uploads belong to the map's owner (stored under the owner's folder), so they go with the map.
+
+**Tests**: 168 backend and 1,399 frontend tests pass in Docker, plus 6 browser tests, including a new one where two people in separate browsers share a map, see each other, add topics at the same moment, and both topics survive a reload. Lint and type checks are clean, and `make verify-clean` passes. The user's stack was backed up, then rebuilt with its data intact (2 accounts, 8 maps; migrations up to `0003`).

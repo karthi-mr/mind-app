@@ -2,7 +2,8 @@
  * Debounced autosave with optimistic locking. Framework-free so it can be unit tested.
  *
  * - Changes are saved AUTOSAVE_DELAY ms after the last edit; one request at a time.
- * - 409 → "conflict": stops saving until the user picks reload or keep-mine.
+ * - 409 → with `onConflict` (live editing), merge with the server's copy and try again;
+ *   otherwise, or if merging fails, "conflict": stops until the user picks reload or keep-mine.
  * - Network/5xx → "offline": retries with backoff (and immediately via retryNow()).
  * - Other 4xx (e.g. validation) → "error": stops; the edit stays local and unsaved.
  */
@@ -23,10 +24,15 @@ export interface Snapshot {
 export interface SaveDeps {
   snapshot: () => Snapshot | null;
   save: (content: SheetContent, revision: number) => Promise<{ revision: number }>;
-  onSaved: (revision: number) => void;
+  onSaved: (revision: number, content: SheetContent) => void;
   onStatus: (status: SaveStatus, error?: string) => void;
+  /** Bring in the server's newer copy (merging our edits); true to try saving again. */
+  onConflict?: () => Promise<boolean>;
   delay?: number;
 }
+
+/** Merge-and-retry rounds before giving up and asking the user. */
+const MAX_MERGES = 3;
 
 export class SaveController {
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -36,6 +42,7 @@ export class SaveController {
   private savedChangeId: number;
   private status: SaveStatus = "idle";
   private disposed = false;
+  private merges = 0;
 
   constructor(
     private readonly deps: SaveDeps,
@@ -92,6 +99,31 @@ export class SaveController {
   resolveConflictKeepMine(): Promise<void> {
     this.setStatus("pending");
     return this.flush();
+  }
+
+  /**
+   * Run `task` (e.g. merging someone else's save) with no save running at the same time.
+   * Saves asked for meanwhile run once it's done.
+   */
+  async exclusive<T>(task: () => Promise<T>): Promise<T> {
+    while (this.running) await this.running;
+    let result: T | undefined;
+    this.running = (async () => {
+      result = await task();
+    })().finally(() => {
+      this.running = null;
+      if (this.rerun && !this.disposed) {
+        this.rerun = false;
+        void this.run();
+      }
+    });
+    await this.running;
+    return result as T;
+  }
+
+  /** Use a different delay from now on (shorter while others have the map open). */
+  setDelay(ms: number): void {
+    this.deps.delay = ms;
   }
 
   dispose(): void {
@@ -151,10 +183,28 @@ export class SaveController {
       const { revision } = await this.deps.save(snap.content, snap.revision);
       this.savedChangeId = snap.changeId;
       this.failures = 0;
-      this.deps.onSaved(revision);
+      this.merges = 0;
+      this.deps.onSaved(revision, snap.content);
       this.setStatus(this.hasUnsavedChanges() ? "pending" : "saved");
       if (this.hasUnsavedChanges()) this.rerun = true;
     } catch (err) {
+      if (
+        err instanceof ApiError &&
+        err.status === 409 &&
+        this.deps.onConflict &&
+        this.merges < MAX_MERGES
+      ) {
+        this.merges += 1;
+        try {
+          if (await this.deps.onConflict()) {
+            this.setStatus("pending");
+            this.rerun = true;
+            return;
+          }
+        } catch {
+          // fall through to the usual conflict handling
+        }
+      }
       this.handleError(err);
     }
   }

@@ -1,11 +1,12 @@
 /** The map menu next to the title: share, export, version history and "save as template". */
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Download, History, LayoutTemplate, Link2 } from "lucide-react";
+import { ChevronDown, Download, History, LayoutTemplate, Link2, Users } from "lucide-react";
 import { useState } from "react";
 import { saveAsTemplate, templatesKey } from "@/api/library";
 import { PromptDialog } from "@/components/Dialogs";
 import { toast } from "@/components/toastStore";
+import type { MapRole } from "@/types/api";
 
 const item =
   "flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800";
@@ -17,6 +18,9 @@ interface Props {
   onOpenHistory: () => void;
   onOpenExport: () => void;
   onOpenShare: () => void;
+  onOpenMembers: () => void;
+  /** Your role: share links, versions and templates are the owner's. */
+  role: MapRole;
 }
 
 export function FileMenu({
@@ -26,7 +30,10 @@ export function FileMenu({
   onOpenHistory,
   onOpenExport,
   onOpenShare,
+  onOpenMembers,
+  role,
 }: Props) {
+  const isOwner = role === "owner";
   const qc = useQueryClient();
   const [templateOpen, setTemplateOpen] = useState(false);
   const [category, setCategory] = useState("My templates");
@@ -39,18 +46,27 @@ export function FileMenu({
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content align="start" sideOffset={6} className="card z-50 min-w-52 p-1 shadow-lg">
-            <Menu.Item className={item} onSelect={onOpenShare}>
-              <Link2 className="h-4 w-4" /> Share link…
+            <Menu.Item className={item} onSelect={onOpenMembers}>
+              <Users className="h-4 w-4" /> Share with people…
             </Menu.Item>
+            {isOwner && (
+              <Menu.Item className={item} onSelect={onOpenShare}>
+                <Link2 className="h-4 w-4" /> Share link…
+              </Menu.Item>
+            )}
             <Menu.Item className={item} onSelect={onOpenExport}>
               <Download className="h-4 w-4" /> Export…
             </Menu.Item>
-            <Menu.Item className={item} onSelect={onOpenHistory}>
-              <History className="h-4 w-4" /> Version history…
-            </Menu.Item>
-            <Menu.Item className={item} onSelect={() => setTemplateOpen(true)}>
-              <LayoutTemplate className="h-4 w-4" /> Save as template…
-            </Menu.Item>
+            {isOwner && (
+              <>
+                <Menu.Item className={item} onSelect={onOpenHistory}>
+                  <History className="h-4 w-4" /> Version history…
+                </Menu.Item>
+                <Menu.Item className={item} onSelect={() => setTemplateOpen(true)}>
+                  <LayoutTemplate className="h-4 w-4" /> Save as template…
+                </Menu.Item>
+              </>
+            )}
           </Menu.Content>
         </Menu.Portal>
       </Menu.Root>

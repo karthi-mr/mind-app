@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useMap } from "@/api/maps";
 import { getSheet } from "@/api/sheets";
@@ -11,6 +11,8 @@ import { EditorTopBar } from "@/features/editor/EditorTopBar";
 import { ExportDialog } from "@/features/editor/ExportDialog";
 import { FileMenu } from "@/features/editor/FileMenu";
 import { ShareDialog } from "@/features/share/ShareDialog";
+import { MembersDialog } from "@/features/share/MembersDialog";
+import { useLive } from "@/features/live/useLive";
 import { AiStatusPill } from "@/features/ai/AiMenu";
 import { useThumbnail } from "@/features/editor/useThumbnail";
 import { SheetTabs } from "@/features/editor/SheetTabs";
@@ -21,6 +23,7 @@ import { recordRecentMap } from "@/lib/recent";
 import { setUploadQueryClient } from "@/features/editor/uploads";
 import { restoreQueued } from "@/features/editor/offlineSync";
 import { useAutosave } from "@/features/editor/useAutosave";
+import { useEditorPaletteActions } from "@/features/palette/editorActions";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { toast } from "@/components/toastStore";
 import { Inspector } from "@/features/inspector/Inspector";
@@ -32,6 +35,7 @@ import { GanttView } from "@/features/views/GanttView";
 import { OutlineView } from "@/features/views/OutlineView";
 import { PitchMode } from "@/features/views/PitchMode";
 import { ZenExit } from "@/features/views/ZenExit";
+import { FocusTimer } from "@/features/views/FocusTimer";
 import {
   openFind,
   revealTopic,
@@ -51,6 +55,7 @@ export function EditorPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
   // Only trust the store once *this* page has loaded into it (it may hold a previous visit).
   const [loadedSheetId, setLoadedSheetId] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -101,9 +106,31 @@ export function EditorPage() {
     return () => setUploadQueryClient(null);
   }, [queryClient]);
 
+  const openHistory = useCallback(() => setHistoryOpen(true), []);
+  const openExport = useCallback(() => setExportOpen(true), []);
+  const openShare = useCallback(() => setShareOpen(true), []);
+  useEditorPaletteActions({ history: openHistory, exportMap: openExport, share: openShare });
+
   const autosave = useAutosave(loadedSheetId);
   const sheets = useSheets(mapId, autosave.saveNow);
   const wanted = sheets.currentId;
+  const role = map.data?.role ?? "owner";
+
+  // Viewers of a shared map can look around but not change anything.
+  useEffect(() => {
+    useDocStore.getState().setReadOnly(role === "viewer");
+    return () => useDocStore.getState().setReadOnly(false);
+  }, [role]);
+
+  // Live editing: others' saves of the open sheet are merged in; other sheets reload later.
+  const { syncRemote } = autosave;
+  const onRemoteSave = useCallback(
+    (savedSheetId: string, revision: number) => {
+      if (savedSheetId === useDocStore.getState().sheetId) void syncRemote(revision);
+    },
+    [syncRemote],
+  );
+  useLive(mapId, !!map.data, onRemoteSave);
 
   useEffect(() => {
     useSheetNav.setState({
@@ -209,9 +236,12 @@ export function EditorPage() {
           title={map.data.title}
           status={autosave.status}
           error={autosave.error}
+          role={role}
           fileMenu={
             <FileMenu
               mapId={mapId}
+              role={role}
+              onOpenMembers={() => setMembersOpen(true)}
               title={map.data.title}
               saveNow={autosave.saveNow}
               onOpenHistory={() => setHistoryOpen(true)}
@@ -237,6 +267,7 @@ export function EditorPage() {
             </ErrorBoundary>
             {(view === "map" || view === "outline") && <FindBar />}
             {zen && <ZenExit />}
+            <FocusTimer />
             <AiStatusPill />
             {switching && (
               <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/60 dark:bg-slate-950/60">
@@ -258,6 +289,7 @@ export function EditorPage() {
         </ErrorBoundary>
       )}
       <ShareDialog mapId={mapId} open={shareOpen} onOpenChange={setShareOpen} />
+      <MembersDialog mapId={mapId} role={role} open={membersOpen} onOpenChange={setMembersOpen} />
       <ExportDialog
         mapId={mapId}
         mapTitle={map.data.title}

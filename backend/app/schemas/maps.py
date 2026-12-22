@@ -34,10 +34,13 @@ class MapOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     revision: int
+    # The caller's role, and for maps shared with them, whose map it is.
+    role: Literal["owner", "editor", "viewer"] = "owner"
+    owner_name: str | None = None
 
 
 MapSort = Literal["updated_desc", "updated_asc", "title_asc", "title_desc", "created_desc"]
-MapView = Literal["active", "starred", "archived", "trash"]
+MapView = Literal["active", "starred", "archived", "trash", "shared"]
 
 
 class EmptyTrashOut(BaseModel):

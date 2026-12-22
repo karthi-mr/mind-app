@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { User } from "@/types/api";
-import { api, ApiError, json } from "./client";
+import { api, ApiError, json, refreshSession, toError } from "./client";
 
 export const meKey = ["auth", "me"] as const;
 
@@ -53,4 +53,61 @@ export function useLogout() {
       qc.setQueryData(meKey, null);
     },
   });
+}
+
+export interface ProfileInput {
+  display_name?: string;
+  email?: string;
+  current_password?: string;
+}
+
+export function useUpdateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ProfileInput) =>
+      api<User>("/auth/me", { method: "PATCH", body: json(input) }),
+    onSuccess: (user) => qc.setQueryData(meKey, user),
+  });
+}
+
+export function useChangePassword() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { current_password: string; new_password: string }) =>
+      api<User>("/auth/password", { method: "POST", body: json(input) }),
+    onSuccess: (user) => qc.setQueryData(meKey, user),
+  });
+}
+
+/** Ends every session, this one included. */
+export function useLogoutEverywhere() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>("/auth/logout-all", { method: "POST" }),
+    onSuccess: () => {
+      qc.clear();
+      qc.setQueryData(meKey, null);
+    },
+  });
+}
+
+export function useDeleteAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (password: string) =>
+      api<void>("/auth/delete", { method: "POST", body: json({ password }) }),
+    onSuccess: () => {
+      qc.clear();
+      qc.setQueryData(meKey, null);
+    },
+  });
+}
+
+/** Downloads every map and upload as one zip. */
+export async function downloadEverything(): Promise<Blob> {
+  const get = () => fetch("/api/auth/export", { credentials: "include" });
+  let res = await get();
+  if (res.status === 401 && (await refreshSession())) res = await get();
+  if (!res.ok) throw await toError(res);
+  return res.blob();
 }

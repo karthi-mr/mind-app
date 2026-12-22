@@ -170,12 +170,20 @@ export function setTask(s: SheetContent, id: string, patch: Partial<TaskInfo> | 
 
 // ---- comments -----------------------------------------------------------------------------
 
+export interface CommentMeta {
+  authorId: string;
+  authorName: string;
+  /** Ids of the people @mentioned. */
+  mentions: string[];
+}
+
 export function addComment(
   s: SheetContent,
   id: string,
   commentId: string,
   text: string,
   at: Date,
+  meta?: CommentMeta,
 ): void {
   const clean = text.trim();
   if (!clean) return;
@@ -183,7 +191,43 @@ export function addComment(
     id: commentId,
     text: clean.slice(0, 5000),
     createdAt: at.toISOString(),
+    ...(meta
+      ? {
+          authorId: meta.authorId,
+          authorName: meta.authorName.slice(0, 120),
+          mentions: [...new Set(meta.mentions)].slice(0, 20),
+        }
+      : {}),
   });
+}
+
+/** People named as `@Display Name` in a comment, longest names first so "@Ann Lee" wins. */
+export function mentionsIn(text: string, people: { id: string; name: string }[]): string[] {
+  const lower = text.toLowerCase();
+  const found: string[] = [];
+  const sorted = [...people].sort((a, b) => b.name.length - a.name.length);
+  let rest = lower;
+  for (const p of sorted) {
+    const tag = `@${p.name.toLowerCase()}`;
+    if (p.name && rest.includes(tag)) {
+      found.push(p.id);
+      rest = rest.split(tag).join(" ");
+    }
+  }
+  return found;
+}
+
+/** The `@query` being typed just before the caret, if any. */
+export function mentionQueryAt(
+  value: string,
+  caret: number,
+): { start: number; query: string } | null {
+  const before = value.slice(0, caret);
+  const at = before.lastIndexOf("@");
+  if (at < 0 || (at > 0 && !/\s/.test(before[at - 1] as string))) return null;
+  const query = before.slice(at + 1);
+  if (query.length > 40 || /[\n@]/.test(query)) return null;
+  return { start: at, query };
 }
 
 export function updateComment(s: SheetContent, id: string, commentId: string, text: string): void {

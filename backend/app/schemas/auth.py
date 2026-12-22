@@ -23,3 +23,19 @@ class UserOut(BaseModel):
     email: str
     display_name: str
     created_at: datetime
+
+
+class ProfileIn(BaseModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=120)
+    email: EmailStr | None = None
+    # Required to change the email address, so a left-open session can't take the account.
+    current_password: str | None = Field(default=None, max_length=200)
+
+
+class PasswordIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=8, max_length=200)
+
+
+class DeleteAccountIn(BaseModel):
+    password: str = Field(min_length=1, max_length=200)

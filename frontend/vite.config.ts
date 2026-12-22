@@ -13,7 +13,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    proxy: { "/api": { target: apiTarget, changeOrigin: true } },
+    proxy: { "/api": { target: apiTarget, changeOrigin: true, ws: true, xfwd: true } },
   },
   test: {
     globals: true,

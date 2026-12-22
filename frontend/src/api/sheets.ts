@@ -15,8 +15,14 @@ export function saveSheet(
   sheetId: string,
   content: SheetContent,
   revision: number,
+  /** This tab's live client id, so others are told about the save but not this tab. */
+  liveClient?: string | null,
 ): Promise<{ revision: number; updated_at: string }> {
-  return api(`/sheets/${sheetId}`, { method: "PUT", body: json({ content, revision }) });
+  return api(`/sheets/${sheetId}`, {
+    method: "PUT",
+    body: json({ content, revision }),
+    headers: liveClient ? { "X-Live-Client": liveClient } : undefined,
+  });
 }
 
 export function createSheet(mapId: string, title?: string): Promise<SheetSummary> {

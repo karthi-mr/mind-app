@@ -1,7 +1,8 @@
-import { ImagePlus, Trash2 } from "lucide-react";
+import { ImagePlus, Smile, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { IMAGE_TYPES } from "@/api/attachments";
 import { insertImage } from "@/features/editor/uploads";
+import { STICKERS, stickerSrc } from "@/features/stickers";
 import { resizeImage, setImage, setImagePlacement } from "@/store/contentOps";
 import type { Topic, TopicImage } from "@/types/sheet";
 import { edit, fieldClass, labelClass } from "../inspectorState";
@@ -9,9 +10,48 @@ import { NumberField, Section, SmallButton } from "../shared";
 
 const PLACEMENTS: TopicImage["placement"][] = ["top", "bottom", "left", "right"];
 
+const STICKER_SIZE = 64;
+
+function StickerPicker({ topic }: { topic: Topic }) {
+  return (
+    <div role="group" aria-label="Stickers" className="mt-2 grid grid-cols-6 gap-1">
+      {STICKERS.map((sticker) => {
+        const src = stickerSrc(sticker.id);
+        const current = topic.image?.src === src;
+        return (
+          <button
+            key={sticker.id}
+            type="button"
+            title={sticker.name}
+            aria-label={`Sticker: ${sticker.name}`}
+            aria-pressed={current}
+            onClick={() =>
+              edit("Add sticker", (d) =>
+                setImage(d, topic.id, {
+                  src,
+                  width: STICKER_SIZE,
+                  height: STICKER_SIZE,
+                  attachmentId: null,
+                  placement: topic.image?.placement ?? "left",
+                }),
+              )
+            }
+            className={`rounded-md p-0.5 hover:bg-slate-100 dark:hover:bg-slate-800 ${
+              current ? "bg-slate-100 ring-1 ring-slate-400 dark:bg-slate-800" : ""
+            }`}
+          >
+            <img src={src} alt="" className="h-8 w-8" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ImageSection({ topic }: { topic: Topic }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [stickers, setStickers] = useState(false);
   const img = topic.image;
 
   const pick = async (file: File | undefined) => {
@@ -97,9 +137,15 @@ export function ImageSection({ topic }: { topic: Topic }) {
               </select>
             </div>
           </div>
-          <SmallButton onClick={() => input.current?.click()} disabled={busy}>
-            <ImagePlus className="h-3.5 w-3.5" /> {busy ? "Uploading…" : "Replace image"}
-          </SmallButton>
+          <div className="flex gap-1.5">
+            <SmallButton onClick={() => input.current?.click()} disabled={busy}>
+              <ImagePlus className="h-3.5 w-3.5" /> {busy ? "Uploading…" : "Replace image"}
+            </SmallButton>
+            <SmallButton onClick={() => setStickers((o) => !o)} aria-expanded={stickers}>
+              <Smile className="h-3.5 w-3.5" /> Stickers
+            </SmallButton>
+          </div>
+          {stickers && <StickerPicker topic={topic} />}
         </div>
       ) : (
         <div>
@@ -112,8 +158,9 @@ export function ImageSection({ topic }: { topic: Topic }) {
             <ImagePlus className="h-4 w-4" /> {busy ? "Uploading…" : "Upload image"}
           </button>
           <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            Or paste an image, or drop one onto a topic.
+            Or paste an image, drop one onto a topic, or pick a sticker:
           </p>
+          <StickerPicker topic={topic} />
         </div>
       )}
     </Section>

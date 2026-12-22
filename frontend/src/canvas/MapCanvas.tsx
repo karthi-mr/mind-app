@@ -36,6 +36,8 @@ import { isFloatingTopic, setOffset } from "@/store/topicOps";
 import { useUiStore } from "@/store/uiStore";
 import { useDocStore } from "@/store/documentStore";
 import { subtreeIds, topLevelOnly } from "@/store/topicOps";
+import { reportPresence } from "@/features/live/connection";
+import { LiveCursors } from "@/features/live/LiveCursors";
 import { screenToWorld, useCanvasStore } from "./canvasStore";
 import { computeDrop, type DropTarget } from "./dnd";
 import { LinkPreview } from "./ExtrasLayer";
@@ -377,6 +379,7 @@ export function MapCanvas() {
   };
 
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    reportPresence({ cursor: toWorld(e) });
     const linking = useCanvasStore.getState().linking;
     if (linking) useCanvasStore.getState().setLinking({ ...linking, point: toWorld(e) });
     const g = gesture.current;
@@ -637,6 +640,7 @@ export function MapCanvas() {
         onDoubleClick={onDoubleClick}
         onPointerOver={onPointerOver}
         onPointerOut={onPointerOut}
+        onPointerLeave={() => reportPresence({ cursor: null })}
         role="tree"
         aria-multiselectable
         aria-label={sheet.topics[sheet.rootTopicId]?.title}
@@ -675,6 +679,7 @@ export function MapCanvas() {
               color={theme.selection}
             />
           )}
+          <LiveCursors boxes={result.boxes} k={viewport.k} />
           {marquee && (
             <rect
               {...marquee}

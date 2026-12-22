@@ -3,6 +3,7 @@ import { effectiveVariant, STRUCTURE_CATALOG, variantsFor } from "@/layout/catal
 import { setOffset } from "@/store/topicOps";
 import type { StructureType } from "@/types/sheet";
 import { edit, fieldClass, labelClass, useSelectionInfo } from "./inspectorState";
+import { BacklinksSection, OverviewSection } from "./MapOverview";
 import { Empty, Section, SmallButton } from "./shared";
 
 function StructurePicker({
@@ -168,6 +169,8 @@ export function StructureTab() {
           )}
         </Section>
       )}
+      <OverviewSection sheet={sheet} branchId={branch?.id ?? null} />
+      <BacklinksSection />
     </>
   );
 }

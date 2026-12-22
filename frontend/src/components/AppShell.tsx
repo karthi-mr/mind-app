@@ -1,7 +1,9 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { LogOut } from "lucide-react";
+import { Lightbulb, LogOut, Search, Settings } from "lucide-react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { useLogout, useMe } from "@/api/auth";
+import { usePaletteStore } from "@/features/palette/paletteStore";
+import { formatCombo } from "@/hooks/hotkeys";
 import { Logo } from "./Logo";
 import { ThemeMenu } from "./ThemeMenu";
 
@@ -24,6 +26,25 @@ export function AppShell() {
           <span>MindForge</span>
         </Link>
         <div className="flex-1" />
+        <button
+          type="button"
+          className="btn-ghost hidden gap-2 border border-slate-200 px-3 text-sm text-slate-500 sm:flex dark:border-slate-700 dark:text-slate-400"
+          onClick={() => usePaletteStore.getState().setOpen(true)}
+          aria-label="Command palette"
+          title={`Find commands, maps and topics (${formatCombo("Mod+P")})`}
+        >
+          <Search className="h-4 w-4" aria-hidden /> Search or run a command…
+          <kbd className="text-xs">{formatCombo("Mod+P")}</kbd>
+        </button>
+        <button
+          type="button"
+          className="btn-ghost px-2"
+          onClick={() => usePaletteStore.getState().openCapture()}
+          aria-label="Quick capture"
+          title="Quick capture: add ideas to a map without opening it"
+        >
+          <Lightbulb className="h-4 w-4" aria-hidden />
+        </button>
         <ThemeMenu />
         <Menu.Root>
           <Menu.Trigger
@@ -43,6 +64,12 @@ export function AppShell() {
                 <div className="text-xs text-slate-500">{user?.email}</div>
               </div>
               <Menu.Separator className="my-1 h-px bg-slate-200 dark:bg-slate-800" />
+              <Menu.Item
+                onSelect={() => navigate("/settings")}
+                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"
+              >
+                <Settings className="h-4 w-4" /> Settings
+              </Menu.Item>
               <Menu.Item
                 onSelect={onLogout}
                 className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"

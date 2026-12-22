@@ -18,10 +18,15 @@ export interface MapSummary {
   created_at: string;
   updated_at: string;
   revision: number;
+  /** Your role on the map; maps shared with you also name their owner. */
+  role?: MapRole;
+  owner_name?: string | null;
 }
 
+export type MapRole = "owner" | "editor" | "viewer";
+
 export type MapSort = "updated_desc" | "updated_asc" | "title_asc" | "title_desc" | "created_desc";
-export type MapView = "active" | "starred" | "archived" | "trash";
+export type MapView = "active" | "starred" | "archived" | "trash" | "shared";
 
 export interface PublicConfig {
   aiEnabled: boolean;

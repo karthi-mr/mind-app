@@ -7,7 +7,7 @@ export interface ImportResult {
   skipped: string[];
 }
 
-export const IMPORT_ACCEPT = ".xmind,.md,.markdown,.opml,.txt,.json";
+export const IMPORT_ACCEPT = ".xmind,.mm,.md,.markdown,.opml,.txt,.json";
 
 export function importMap(file: File, folderId: string | null): Promise<ImportResult> {
   const body = new FormData();

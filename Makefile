@@ -6,7 +6,7 @@ BACKUP_DIR   := backups
 VERIFY       := docker compose -p mindforge-verify
 VERIFY_PORT  ?= 8099
 
-.PHONY: help env up dev down logs migrate test test-backend test-frontend lint seed backup-db restore-db cleanup-uploads verify-clean verify-down e2e
+.PHONY: help env up dev down logs migrate test test-backend test-frontend lint seed backup-db restore-db cleanup-uploads set-password verify-clean verify-down e2e
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -59,6 +59,10 @@ restore-db: ## Replace the database with a backup: make restore-db FILE=backups/
 	$(COMPOSE) exec -T db sh -c 'pg_restore -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --clean --if-exists --no-owner' < $(FILE)
 	$(COMPOSE) start backend
 	@echo "Restored $(FILE)."
+
+set-password: ## Set a new password for an account: make set-password EMAIL=you@example.com (asks for it; signs it out everywhere)
+	@test -n "$(EMAIL)" || { echo "Usage: make set-password EMAIL=you@example.com"; exit 1; }
+	$(COMPOSE) exec backend python -m app.cli set-password --email "$(EMAIL)"
 
 cleanup-uploads: ## Delete uploads no map refers to any more (older than 7 days; also runs daily)
 	$(COMPOSE) exec backend python -m app.cli cleanup-uploads

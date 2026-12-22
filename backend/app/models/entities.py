@@ -35,6 +35,9 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     display_name: Mapped[str] = mapped_column(String(120), nullable=False)
     created_at: Mapped[datetime] = _created_at()
+    # Tokens carry this number; bumping it (password change, "sign out everywhere")
+    # makes every token issued before invalid.
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class Folder(Base):
@@ -106,6 +109,21 @@ class MapVersion(Base):
     label: Mapped[str | None] = mapped_column(String(200), nullable=True)
     snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     is_auto: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class MapMember(Base):
+    """Someone other than the owner who can open a map: an editor or a viewer."""
+
+    __tablename__ = "map_members"
+
+    map_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("maps.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    created_at: Mapped[datetime] = _created_at()
 
 
 class Attachment(Base):

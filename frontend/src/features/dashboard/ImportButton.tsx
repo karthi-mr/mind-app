@@ -1,4 +1,4 @@
-/** Import a .xmind, Markdown, OPML, text or MindForge JSON file as a new map. */
+/** Import a .xmind, FreeMind/Freeplane (.mm), Markdown, OPML, text or MindForge JSON file as a new map. */
 import { useQueryClient } from "@tanstack/react-query";
 import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
@@ -49,7 +49,7 @@ export function ImportButton({ folderId, className, compact = false }: Props) {
         disabled={busy}
         onClick={() => input.current?.click()}
         aria-label={compact ? "Import a file" : undefined}
-        title="Import .xmind, Markdown, OPML, text or JSON"
+        title="Import .xmind, FreeMind (.mm), Markdown, OPML, text or JSON"
       >
         <Upload className="h-4 w-4" /> {!compact && (busy ? "Importing…" : "Import")}
       </button>

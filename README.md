@@ -39,6 +39,7 @@ Want a demo account? Run `make seed`, then sign in as `demo@example.com` / `demo
 | `make seed` | Create the demo user and a sample map |
 | `make backup-db` | `pg_dump` (custom format) into `./backups/` |
 | `make restore-db FILE=backups/<name>.dump` | Replace the database with a backup. Asks you to type `restore` first, because it overwrites every account and map |
+| `make set-password EMAIL=you@example.com` | Set a new password for an account from the terminal (for a forgotten password; there's no email reset). It asks for the password twice and signs that account out everywhere |
 | `make cleanup-uploads` | Delete uploads no sheet or saved version refers to and that are older than 7 days (this also runs by itself once a day) |
 | `make e2e` | Browser tests (Playwright + axe accessibility checks) in the Playwright Docker image, against a separate empty copy of the app on `VERIFY_PORT`; your data is never touched. Reports go to `frontend/e2e/playwright-report/` |
 | `make verify-clean` | Build a separate, empty copy of the app (Docker project `mindforge-verify`, port `VERIFY_PORT`, default 8099), check it starts and answers, then delete it. Your own stack and its data are never touched. `KEEP=1` leaves it running to look at; `make verify-down` removes it |
@@ -103,6 +104,8 @@ _Placeholders: add your own captures to `docs/screenshots/`._
 
 Changes save 1.5 s after you stop typing; the status in the top bar says where things stand. If the server can't be reached the status reads **Offline – changes queued**: the latest state of the open sheet is kept in the browser (IndexedDB) and retried with backoff, and again as soon as the browser is back online. If the tab is closed first, the queued copy is restored the next time you open that sheet, as one undo step, with a note saying so. If someone else saved the sheet in the meantime, the usual "changed elsewhere" dialog lets you keep yours or reload theirs. Copies queued for other sheets are sent when you next sign in.
 
+While other people have the map open (see **Working together**), saves go out sooner (0.4 s) and their saves are merged into yours as they happen, so that dialog only appears when a merge isn't safe, such as offline edits restored from an older copy.
+
 ## When something goes wrong
 
 - A problem in one part of the editor (a view, the inspector, presentation mode) shows a small panel with **Try again** there; the rest of the editor keeps working and saving.
@@ -112,7 +115,7 @@ Changes save 1.5 s after you stop typing; the status in the top bar says where t
 ## Tests
 
 - `make test`: backend pytest and frontend Vitest (unit and component tests, including layout benchmarks on a 2,000-topic map for every structure).
-- `make e2e`: Playwright in Chromium, covering sign-up, building a map with the keyboard, reload, the outline view, offline edits, import, share links, and trash/restore/empty trash, with axe accessibility checks (WCAG 2 A/AA; serious and critical issues fail the run).
+- `make e2e`: Playwright in Chromium, covering sign-up, building a map with the keyboard, reload, the outline view, offline edits, import, share links, trash/restore/empty trash, and two people editing one map at the same time, with axe accessibility checks (WCAG 2 A/AA; serious and critical issues fail the run).
 
 ## Keyboard shortcuts
 
@@ -153,6 +156,9 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
 | `F5` or `Mod+Shift+P` | Present (←/→ or Space: slides, L: slide list, Esc: end) |
 | Space+drag, middle-drag, scroll | Pan |
 | Mod+scroll, pinch | Zoom (25%–400%) |
+| `Mod+P` | Command palette: run any command, open a map, jump to a topic, or capture an idea (works on every page) |
+| `[[` while editing a topic | Link the topic to another map (pick one from the list) |
+| `@` in a comment | Mention someone the map is shared with |
 | `Mod+I` | Show / hide the inspector panel |
 | `Mod+Alt+N` | Edit the topic's notes |
 | `Mod+K` | Add or edit the topic's link |
@@ -167,10 +173,14 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
 - **Sheets**: tabs at the bottom of the editor. Click to switch, double-click to rename, drag to reorder; the ⌃ menu on a tab duplicates, moves or deletes it.
 - **Version history** (menu next to the title): a snapshot is kept automatically every 10 minutes while you edit, and **Save version** keeps a named one. Preview any version and restore it; the state before a restore is kept as a version too.
 - Tick **Open my last map when MindForge starts** in the dashboard sidebar to go straight back to your last map.
+- **Quick capture** (lightbulb in the header, or "Capture …" in the command palette): jot down ideas, one per line, without opening a map. They land as topics in a map called **Inbox** (created the first time), or in a map you pick.
+- **Links between maps**: type `[[` while editing a topic and pick a map to link to it. A map's Structure tab lists the maps that link to it (**Linked from**), and counts its topics, notes, tasks and overall task progress, for the sheet or the selected branch.
+- **Labels across maps**: the dashboard sidebar lists your labels; click one to see every topic that has it, in every map.
+- **Settings** (account menu, top right): change your name, email and password, sign out on every device, download all your maps as a zip of MindForge JSON files, or delete your account and everything in it.
 
 ## Import and export
 
-- **Import** (dashboard sidebar): `.xmind`, Markdown (`.md`), OPML, indented text (`.txt`) or MindForge JSON become a new map in the open folder. Anything that couldn't be brought over (for example images or styles from `.xmind`) is listed before the map opens. Files up to `MAX_UPLOAD_MB`.
+- **Import** (dashboard sidebar): `.xmind`, FreeMind / Freeplane (`.mm`), Markdown (`.md`), OPML, indented text (`.txt`) or MindForge JSON become a new map in the open folder. Anything that couldn't be brought over (for example images or styles from `.xmind`) is listed before the map opens. Files up to `MAX_UPLOAD_MB`.
 - **Export** (menu next to the map title → Export…):
   - this sheet as PNG (scale and transparent background), SVG, PDF (one page or full size over several pages), CSV, or print;
   - the whole map as Markdown, OPML, plain text or MindForge JSON (re-importable, keeps everything).
@@ -179,6 +189,15 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
 ## Sharing
 
 Map menu (next to the title) → **Share link…** makes a read-only link to the whole map. You can give it an expiry and a password, and turn it off at any time. Anyone with the link can open `/s/<token>` without an account, pan, zoom and switch sheets, but not edit. Comments aren't shown to them. Behind a reverse proxy, serve the app over HTTPS and set `COOKIE_SECURE=true` so password unlocks use secure cookies.
+
+## Working together
+
+- **Share with people** (map menu next to the title): add someone by the email of their MindForge account, as **Can edit** or **Can view**. The map then appears in their dashboard under **Shared with me**. The owner can change someone's access or remove them; anyone can leave a map shared with them.
+- **Live editing**: everyone with the map open sees who else is there (coloured initials in the top bar), their cursors and the topics they have selected. Changes are merged as people save: different topics, and different properties of the same topic, combine; when two people change the same thing, each keeps their own until the next save brings them in line. A topic deleted by one person takes its subtopics with it, except ones someone else has just added, which move up to the nearest topic still there.
+- **View only**: viewers can look around, switch sheets, export and read comments, but not change anything.
+- **What stays with the owner**: renaming the map, moving it, starring, folders, trash, version history, share links and templates.
+- **Comments and mentions**: on a shared map, comments show who wrote them, and typing `@` suggests the people the map is shared with. **Mentions** in the dashboard sidebar lists every comment that mentions you.
+- The live connection is a WebSocket at `/api/maps/{id}/live` (proxied by nginx). Rooms live in the backend process's memory, which suits the single backend process this app runs.
 
 ## AI assist
 
@@ -202,12 +221,15 @@ Choose a structure in the inspector's **Structure** tab: mind map (balanced, clo
 - **Gantt**: topics with a task start or due date. Drag a bar to move it, drag its ends to change the dates (or use ←/→, Shift+←/→, Alt+←/→ on a focused bar). "Schedule a topic" gives any topic a 3-day task starting today.
 - **Brainstorm**: type ideas and press Enter, drag them into groups (or Alt+←/→ on a focused card), double-click a card to edit it, then add a group, or all groups, to the map as branches.
 - **Present**: slides are made from the map (overview, each main branch, then subtopics that have subtopics). The camera glides between them and dims the rest. Press L for the slide list to reorder, hide or reset slides; the list is saved with the map.
+- **Focus session** (timer icon in the toolbar, or the command palette): 5, 10, 15 or 25 minutes in zen mode with a countdown; add 5 minutes or stop at any time.
+- **Record a presentation**: in presentation mode, the record button captures the screen (the browser asks which tab or window), optionally with your microphone, and saves a `.webm` video when you stop.
 - **Zen mode** hides everything but the map (and goes full screen when the browser allows). **Minimap**: toggle it in the zoom bar; click or drag it to move around. **Filter** (funnel icon) dims topics without the chosen markers or labels. **Drill-down** shows one branch as if it were the whole map, with a breadcrumb back.
 
 ## Styling
 
 - **App colours**: the Theme menu (monitor/sun/moon icon, top right) offers **System** (the default, follows your operating system's light or dark setting as it changes), **Light** or **Dark**.
 - **Themes** (inspector → Theme): 300 original theme families, each with a light and a dark version, in eleven collections: **Classic** (100, such as Aurora, Tide, Blueprint and Sketch), **Pastel** (soft colours), **Bold** (main topics filled with solid colour), **Outline** (outlined central and main topics), **Minimal** (muted colours, thin lines, few frames), **Duotone** (one colour for the centre, another for main topics), **Nature** (earthy colours, organic shapes), **Retro** (vintage colours on cream paper with ruled lines and old type), **Vivid** (saturated colours, thick outlines, rainbow branches), **Contrast** (pure white or black canvas, deep colours and thick borders, for projectors, printing and low vision) and **Geometric** (diamond centre, square topics, straight lines on a grid). The list scrolls in its own box; filter it by collection or search it by name. The canvas follows the app's light/dark mode unless the map pins one. Per map you can also turn rainbow branches on or off, change the background colour and pattern (dots, grid, ruled lines, crosses, none), and set compact layout or the sibling/level gaps.
+- **Stickers** (inspector → Topic → Image): 24 original illustrations (rocket, idea, goal, trophy and more) to put on a topic instead of uploading an image.
 - **Topic style** (inspector → Style): shape (rectangle, rounded, capsule, ellipse, diamond, underline, none), fill/text/border colours, border width and dash, font, size, bold/italic, alignment, padding, wrap width, and the branch line to its subtopics (curved, straight, elbow, tapered; colour and width). The **format painter** copies one topic's style to the next topic you click (Shift-click to keep painting).
 - **Relationships, boundaries, summaries, callouts**: from the toolbar's Insert menu or the shortcuts above. Click a relationship or boundary to edit it in the inspector; drag a relationship's round handles to bend it.
 

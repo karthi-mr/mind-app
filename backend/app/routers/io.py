@@ -11,6 +11,7 @@ from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
 from app.exporters.outline import EXPORTERS
 from app.importers.common import ImportResult, UnreadableFileError
+from app.importers.freemind import parse_freemind
 from app.importers.markdown import parse_markdown
 from app.importers.native import parse_native
 from app.importers.opml import parse_opml
@@ -22,6 +23,7 @@ from app.routers.sheets import owned_map
 from app.schemas.io import ImportOut
 from app.schemas.maps import MapOut
 from app.services import map_ops
+from app.services.access import map_access
 from app.services.files import safe_filename
 from app.storage import StorageBackend, get_storage
 
@@ -29,7 +31,7 @@ router = APIRouter(tags=["import-export"])
 
 Storage = Annotated[StorageBackend, Depends(get_storage)]
 
-IMPORT_EXTENSIONS = ("xmind", "md", "markdown", "opml", "txt", "json")
+IMPORT_EXTENSIONS = ("xmind", "md", "markdown", "opml", "txt", "json", "mm")
 MAX_THUMBNAIL_BYTES = 1024 * 1024
 _PNG = b"\x89PNG\r\n\x1a\n"
 
@@ -45,12 +47,14 @@ def parse_file(filename: str, data: bytes) -> ImportResult:
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext not in IMPORT_EXTENSIONS:
         raise UnreadableFileError(
-            "Choose a .xmind, .md, .opml, .txt or .json file (this one isn't a supported type)"
+            "Choose a .xmind, .mm, .md, .opml, .txt or .json file (this one isn't a supported type)"
         )
     if ext == "xmind":
         return parse_xmind(data, filename)
     if ext == "opml":
         return parse_opml(data, filename)
+    if ext == "mm":
+        return parse_freemind(data, filename)
     if ext == "json":
         return parse_native(_text(data), filename)
     if ext in ("md", "markdown"):
@@ -92,7 +96,7 @@ async def export_map(
     session: DbSession,
     format: Annotated[ExportFormat, Query()],
 ) -> Response:
-    found = await owned_map(session, map_id, user)
+    found, _ = await map_access(session, map_id, user)
     sheets = [
         {"title": s.title, "content": s.content} for s in await map_ops.sheets_of(session, map_id)
     ]
@@ -134,7 +138,7 @@ async def put_thumbnail(
 async def get_thumbnail(
     map_id: uuid.UUID, user: CurrentUser, session: DbSession, storage: Storage
 ) -> Response:
-    found = await owned_map(session, map_id, user)
+    found, _ = await map_access(session, map_id, user)
     if not found.thumbnail_path:
         raise ApiError(404, "not_found", "This map has no thumbnail yet")
     try:

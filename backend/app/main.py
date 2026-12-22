@@ -14,10 +14,14 @@ from app.routers import (
     ai,
     attachments,
     auth,
+    capture,
     folders,
     health,
     io,
+    links,
+    live,
     maps,
+    members,
     search,
     share,
     sheets,
@@ -89,6 +93,10 @@ def create_app() -> FastAPI:
     api.include_router(io.router)
     api.include_router(share.router)
     api.include_router(ai.router)
+    api.include_router(capture.router)
+    api.include_router(links.router)
+    api.include_router(live.router)
+    api.include_router(members.router)
     app.include_router(api)
     return app
 

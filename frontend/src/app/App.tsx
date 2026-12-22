@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BrowserRouter } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Toaster } from "@/components/Toaster";
+import { CommandPalette } from "@/features/palette/CommandPalette";
 import { createQueryClient } from "./queryClient";
 import { routerFuture } from "./routerFuture";
 import { AppRoutes } from "./routes";
@@ -16,6 +17,7 @@ export function App() {
         <Tooltip.Provider delayDuration={300}>
           <BrowserRouter future={routerFuture}>
             <AppRoutes />
+            <CommandPalette />
             <Toaster />
           </BrowserRouter>
         </Tooltip.Provider>

@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_session
 from app.errors import ApiError
 from app.models import User
-from app.services.security import decode_token
+from app.services.security import token_claims
 
 ACCESS_COOKIE = "mf_access"
 REFRESH_COOKIE = "mf_refresh"
@@ -16,11 +16,12 @@ DbSession = Annotated[AsyncSession, Depends(get_session)]
 
 async def get_current_user(request: Request, session: DbSession) -> User:
     token = request.cookies.get(ACCESS_COOKIE)
-    user_id = decode_token(token, "access") if token else None
-    if user_id is None:
+    claims = token_claims(token, "access") if token else None
+    if claims is None:
         raise ApiError(401, "unauthorized", "Not signed in")
-    user = await session.get(User, user_id)
-    if user is None:
+    user = await session.get(User, claims[0])
+    # A token from before a password change or "sign out everywhere" no longer counts.
+    if user is None or claims[1] != user.token_version:
         raise ApiError(401, "unauthorized", "Not signed in")
     return user
 

@@ -1,10 +1,10 @@
 """Full-text search across all of the user's maps (topic titles, labels and notes)."""
 
 from fastapi import APIRouter, Query
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from app.deps import CurrentUser, DbSession
-from app.models import Map, Sheet, TopicSearch
+from app.models import Map, MapMember, Sheet, TopicSearch
 from app.schemas.library import SearchHit
 from app.services.search_index import prefix_tsquery
 
@@ -22,11 +22,15 @@ async def search(
     if tsq is None:
         return []
     query = func.to_tsquery("simple", tsq)
+    shared = select(MapMember.map_id).where(MapMember.user_id == user.id)
     stmt = (
         select(TopicSearch, Map.title, Sheet.title)
         .join(Map, Map.id == TopicSearch.map_id)
         .join(Sheet, Sheet.id == TopicSearch.sheet_id)
-        .where(Map.user_id == user.id, Map.deleted_at.is_(None))
+        .where(
+            or_(Map.user_id == user.id, Map.id.in_(shared)),
+            Map.deleted_at.is_(None),
+        )
         .where(TopicSearch.text.bool_op("@@")(query))
         .order_by(func.ts_rank(TopicSearch.text, query).desc(), Map.updated_at.desc())
         .limit(limit)

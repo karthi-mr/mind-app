@@ -30,6 +30,7 @@ import {
   slideTitle,
   stepSlide,
 } from "./pitch";
+import { RecordButton } from "./RecordButton";
 import { stopPitch } from "./viewCommands";
 
 const DURATION = 650;
@@ -50,6 +51,7 @@ const centreOf = (v: Viewport, w: number, h: number) => ({
 
 export function PitchMode() {
   const sheet = useDocStore((s) => s.sheet);
+  const mapTitle = sheet ? (sheet.topics[sheet.rootTopicId]?.title ?? "Map") : "Map";
   const colorMode = useUiStore((s) => s.colorMode);
   const stageRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -297,6 +299,7 @@ export function PitchMode() {
           >
             <ChevronRight className="h-5 w-5" />
           </button>
+          <RecordButton className={btn} title={mapTitle} />
           <button
             className={btn}
             onClick={stopPitch}

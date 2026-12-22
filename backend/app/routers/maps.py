@@ -8,10 +8,11 @@ from sqlalchemy import Select, func, or_, select
 
 from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
-from app.models import Folder, Map, TopicSearch, User
+from app.models import Folder, Map, MapMember, TopicSearch, User
 from app.routers.templates import template_sheets
 from app.schemas.maps import EmptyTrashOut, MapCreate, MapOut, MapSort, MapUpdate, MapView
 from app.services import map_ops
+from app.services.access import map_access
 from app.services.search_index import like_pattern, prefix_tsquery
 from app.services.sheet_defaults import blank_sheet_content
 from app.storage import StorageBackend, get_storage
@@ -68,6 +69,31 @@ async def _check_folder(session: DbSession, folder_id: uuid.UUID | None, user: U
         raise ApiError(404, "not_found", "Folder not found")
 
 
+async def _shared_with(
+    session: DbSession, user: User, q: str | None, sort: MapSort
+) -> list[MapOut]:
+    """Maps other people shared with this user; starring and folders stay the owner's."""
+    stmt = (
+        select(Map, MapMember.role, User.display_name)
+        .join(MapMember, MapMember.map_id == Map.id)
+        .join(User, User.id == Map.user_id)
+        .where(MapMember.user_id == user.id, Map.deleted_at.is_(None), Map.is_template.is_(False))
+    )
+    if q and q.strip():
+        stmt = stmt.where(Map.title.ilike(like_pattern(q)))
+    rows = (await session.execute(stmt.order_by(_SORTS[sort], Map.id))).all()
+    return [_as_member(found, role, owner) for found, role, owner in rows]
+
+
+def _as_member(found: Map, role: str, owner_name: str) -> MapOut:
+    out = MapOut.model_validate(found)
+    out.role = "editor" if role == "editor" else "viewer"
+    out.owner_name = owner_name
+    out.is_starred = False
+    out.folder_id = None
+    return out
+
+
 @router.get("", response_model=list[MapOut])
 async def list_maps(
     user: CurrentUser,
@@ -77,11 +103,13 @@ async def list_maps(
     q: str | None = None,
     folder_id: uuid.UUID | None = None,
     sort: MapSort = "updated_desc",
-) -> list[Map]:
+) -> list[Map] | list[MapOut]:
     if view == "trash":
         # Trash is emptied lazily: maps deleted more than 30 days ago go for good here.
         await map_ops.purge_expired_trash(session, storage, user.id)
         await session.commit()
+    if view == "shared":
+        return await _shared_with(session, user, q, sort)
     stmt = select(Map).where(Map.user_id == user.id, Map.is_template.is_(False))
     stmt = _apply_view(stmt, view)
     if folder_id is not None:
@@ -107,8 +135,12 @@ async def create_map(body: MapCreate, user: CurrentUser, session: DbSession) -> 
 
 
 @router.get("/{map_id}", response_model=MapOut)
-async def get_map(map_id: uuid.UUID, user: CurrentUser, session: DbSession) -> Map:
-    return await owned(session, map_id, user)
+async def get_map(map_id: uuid.UUID, user: CurrentUser, session: DbSession) -> Map | MapOut:
+    found, role = await map_access(session, map_id, user)
+    if role == "owner":
+        return found
+    owner = await session.get(User, found.user_id)
+    return _as_member(found, role, owner.display_name if owner else "")
 
 
 @router.patch("/{map_id}", response_model=MapOut)
