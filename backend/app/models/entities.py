@@ -43,6 +43,37 @@ class User(Base):
     preferences: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )
+    # The secret in this user's calendar subscription link; None when it's off.
+    calendar_token: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    # A disabled account can't sign in, and its sessions stop working.
+    disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Team(Base):
+    """A shared workspace: every member can open and edit the team's maps."""
+
+    __tablename__ = "teams"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = _created_at()
+
+
+class TeamMember(Base):
+    __tablename__ = "team_members"
+
+    team_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("teams.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    role: Mapped[str] = mapped_column(String(20), nullable=False)  # "owner" | "member"
+    created_at: Mapped[datetime] = _created_at()
 
 
 class Folder(Base):
@@ -56,6 +87,10 @@ class Folder(Base):
     parent_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("folders.id", ondelete="CASCADE"), nullable=True
     )
+    # A team folder belongs to the team; user_id is just who made it.
+    team_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("teams.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -68,6 +103,10 @@ class Map(Base):
     )
     folder_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("folders.id", ondelete="SET NULL"), nullable=True
+    )
+    # Set when the map lives in a team's space instead of its creator's own.
+    team_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("teams.id", ondelete="SET NULL"), nullable=True, index=True
     )
     title: Mapped[str] = mapped_column(String(300), nullable=False)
     thumbnail_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
@@ -212,3 +251,32 @@ class TopicSearch(Base):
     text: Mapped[str] = mapped_column(TSVECTOR, nullable=False)
 
     __table_args__ = (Index("ix_topic_search_text", "text", postgresql_using="gin"),)
+
+
+class MapChange(Base):
+    """Who changed what on a sheet: topic-level before/after, merged per person for 5 minutes."""
+
+    __tablename__ = "map_changes"
+    __table_args__ = (Index("ix_map_changes_map_created", "map_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    map_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("maps.id", ondelete="CASCADE"), nullable=False
+    )
+    sheet_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("sheets.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    user_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _created_at()
+    # {"topics": {id: {"before": topic | None, "after": topic | None}},
+    #  "fields": {key: {"before": value, "after": value}}}
+    diff: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    undo_of: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("map_changes.id", ondelete="SET NULL"), nullable=True
+    )
+    undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    undone_by: Mapped[str | None] = mapped_column(String(120), nullable=True)

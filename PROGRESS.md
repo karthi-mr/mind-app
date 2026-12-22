@@ -410,3 +410,26 @@ The user asked for more colours than orange, chosen by each user.
   - Lint is clean. 179 backend tests, 1,431 frontend tests and 8 browser tests pass, and `make verify-clean` passes.
   - New tests cover reminders (due/overdue, once per date, the off switch, trashed maps), preferences, sync, the board (logic and UI) and embeds.
   - Checked in the browser: the Board view on "Styling check", and the framing headers with curl.
+
+## 0.0.21: calendar, teams, change history, slides and administration (2026-12-22)
+
+Migration `0006` adds `teams`, `team_members`, `map_changes`, `maps.team_id`, `folders.team_id`, `users.calendar_token`, `users.is_admin` and `users.disabled_at`.
+
+- **Teams** (`routers/teams.py`, `services/access.py`):
+  - Access rules live in one place: `CAN_OPEN_SQL` / `CAN_EDIT_SQL` (owner, member, or team member) and `map_people()`. Search, My tasks, mentions, reminders, notifications and the calendar feed all use them.
+  - Decisions: team members are editors; only a map's creator moves it into or out of a team, or trashes it. Personal views leave team maps out; Trash shows all of your own maps. Deleting a team gives maps back to their creators (team folders are deleted, the maps land outside any folder).
+  - No notification when someone is added to a team, because notifications are tied to a map. Links and labels still cover only your own maps.
+- **Change history** (`services/changes.py`, `routers/changes.py`):
+  - Every save (editor, ticking a task, quick capture, calendar moves) stores the topics and sheet parts that changed, before and after. One person's saves to a sheet within five minutes merge into one change; edits that cancel out disappear. The latest 300 per map are kept.
+  - Undo works field by field and only where the current value is still what the change left. It then repairs the tree (parents and children agree, no loops, decorations only on existing topics) and validates like any save; if the result is still invalid it answers 409.
+  - Found by a test: the stored diff shared objects with the sheet, so later edits changed history. Diffs are deep copies now.
+- **Calendar**: `PATCH /api/tasks/{sheet}/{topic}` also takes `due`; a start date moves by the same number of days. The dashboard Calendar is a Monday-first month grid; dates are handled as UTC days so daylight saving can't shift them.
+- **Calendar subscription** (`routers/calendar.py`): a 32-byte random token per account, reset or removed from Settings. The feed is RFC 5545 (escaped text, lines folded at 75 octets without splitting characters), all-day events from start (or due) to due, `UID {sheet}-{topic}@mindforge`, and links built from `X-Forwarded-Host`/`Proto`. Disabled accounts' links stop working.
+- **Exports** (`exporters/slides.py`): PowerPoint via `python-pptx` (new dependency), 16:9; Mermaid `mindmap` blocks with `#` and `"` as Mermaid entity codes.
+- **Administration** (`routers/admin.py`, `pages/AdminPage.tsx`): the first account on a new server becomes administrator; `make admin EMAIL=…` (`python -m app.cli admin`) for others. Disabling sets `disabled_at` and bumps `token_version`; sign-in, refresh, the API, live connections and the calendar feed all refuse disabled accounts. A wrong password still answers "incorrect", so disabling doesn't reveal that an account exists. Administrators can't change their own account from the page. I made the existing owner account an administrator with `make admin`.
+- **Checks**:
+  - Lint is clean. 196 backend tests, 1,441 frontend tests and 8 browser tests pass, and `make verify-clean` passes.
+  - New tests cover teams, change history (merging, undo, undo of an undo, conflicts, repair), due-date moves, the calendar feed, the new exports, administration and the CLI.
+  - Checked in the browser on the demo account: moved "Design" a day in the Calendar, found the change in Change history, undid it, and confirmed the due date was back on the 25th.
+  - Backed up the database to `backups/mindforge-20261222-145019.dump` before the rebuild; 2 accounts and 8 maps before and after.
+

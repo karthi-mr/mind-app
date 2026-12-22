@@ -11,10 +11,14 @@ import { SharedMapMenu } from "./SharedMapMenu";
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-const isShared = (map: MapSummary) => !!map.role && map.role !== "owner";
+/** Shared with the user directly (not through a team they're in). */
+const isShared = (map: MapSummary) => !!map.role && map.role !== "owner" && !map.team_id;
 
 function when(map: MapSummary): string {
   if (map.deleted_at) return `Deleted ${timeFormat.format(new Date(map.deleted_at))}`;
+  if (map.team_id && map.owner_name) {
+    return `Edited ${timeFormat.format(new Date(map.updated_at))} · ${map.owner_name}'s`;
+  }
   if (isShared(map)) {
     const access = map.role === "editor" ? "can edit" : "can view";
     return `${map.owner_name ?? "Someone"}'s map · you ${access}`;

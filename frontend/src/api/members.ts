@@ -9,6 +9,8 @@ export interface Member {
   display_name: string;
   email: string;
   role: MapRole;
+  /** Can open the map because it's in their team. */
+  via_team?: boolean;
 }
 
 export interface Mention {

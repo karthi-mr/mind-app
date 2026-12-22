@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field
 class FolderCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     parent_id: uuid.UUID | None = None
+    # A folder in a team's space (the user must be in the team).
+    team_id: uuid.UUID | None = None
 
 
 class FolderUpdate(BaseModel):
@@ -22,4 +24,5 @@ class FolderOut(BaseModel):
     id: uuid.UUID
     name: str
     parent_id: uuid.UUID | None
+    team_id: uuid.UUID | None = None
     created_at: datetime

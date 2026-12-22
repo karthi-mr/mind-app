@@ -11,11 +11,12 @@ import { toast } from "@/components/toastStore";
 
 interface Props {
   folderId: string | null;
+  teamId?: string | null;
   className?: string;
   compact?: boolean;
 }
 
-export function ImportButton({ folderId, className, compact = false }: Props) {
+export function ImportButton({ folderId, teamId = null, className, compact = false }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -26,7 +27,7 @@ export function ImportButton({ folderId, className, compact = false }: Props) {
     if (!file) return;
     setBusy(true);
     try {
-      const imported = await importMap(file, folderId);
+      const imported = await importMap(file, folderId, teamId);
       await qc.invalidateQueries({ queryKey: mapsKey });
       if (imported.skipped.length) setResult(imported);
       else {

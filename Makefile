@@ -6,7 +6,7 @@ BACKUP_DIR   := backups
 VERIFY       := docker compose -p mindforge-verify
 VERIFY_PORT  ?= 8099
 
-.PHONY: help env up dev down logs migrate test test-backend test-frontend lint version-check seed backup-db restore-db cleanup-uploads set-password verify-clean verify-down e2e
+.PHONY: help env up dev down logs migrate test test-backend test-frontend lint version-check seed backup-db restore-db cleanup-uploads set-password admin verify-clean verify-down e2e
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -65,6 +65,10 @@ restore-db: ## Replace the database with a backup: make restore-db FILE=backups/
 	$(COMPOSE) exec -T db sh -c 'pg_restore -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --clean --if-exists --no-owner' < $(FILE)
 	$(COMPOSE) start backend
 	@echo "Restored $(FILE)."
+
+admin: ## Make an account an administrator: make admin EMAIL=you@example.com (REVOKE=1 to undo)
+	@test -n "$(EMAIL)" || { echo "Usage: make admin EMAIL=you@example.com [REVOKE=1]"; exit 1; }
+	$(COMPOSE) exec backend python -m app.cli admin --email "$(EMAIL)" $(if $(REVOKE),--revoke,)
 
 set-password: ## Set a new password for an account: make set-password EMAIL=you@example.com (asks for it; signs it out everywhere)
 	@test -n "$(EMAIL)" || { echo "Usage: make set-password EMAIL=you@example.com"; exit 1; }

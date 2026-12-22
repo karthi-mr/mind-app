@@ -1,4 +1,5 @@
-/** The folder tree in the dashboard sidebar, with new / rename / delete. */
+/** The folder tree in the dashboard sidebar, with new / rename / delete: the user's own
+folders, or a team's. */
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import clsx from "clsx";
 import { Folder as FolderIcon, FolderPlus, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
@@ -13,6 +14,9 @@ import { menuContent, menuItem } from "./MapActionsMenu";
 interface Props {
   selected: string | null;
   onSelect: (id: string | null) => void;
+  /** Show this team's folders instead of the user's own. */
+  teamId?: string | null;
+  title?: string;
 }
 
 type Dialog =
@@ -21,8 +25,8 @@ type Dialog =
   | { kind: "delete"; folder: Folder }
   | null;
 
-export function FolderList({ selected, onSelect }: Props) {
-  const folders = useFolders();
+export function FolderList({ selected, onSelect, teamId = null, title = "Folders" }: Props) {
+  const folders = useFolders(teamId);
   const action = useFolderAction();
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = (open: boolean) => !open && setDialog(null);
@@ -39,7 +43,9 @@ export function FolderList({ selected, onSelect }: Props) {
   return (
     <div className="mt-6">
       <div className="mb-1 flex items-center justify-between px-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Folders</h2>
+        <h2 className="truncate text-xs font-semibold uppercase tracking-wide text-slate-500">
+          {title}
+        </h2>
         <button
           className="btn-ghost px-1.5 py-1"
           aria-label="New folder"
@@ -115,7 +121,12 @@ export function FolderList({ selected, onSelect }: Props) {
         confirmLabel="Create"
         onSubmit={async (name) => {
           const parent = dialog?.kind === "create" ? dialog.parent : null;
-          const created = await run({ kind: "create", name, parent_id: parent?.id ?? null });
+          const created = await run({
+            kind: "create",
+            name,
+            parent_id: parent?.id ?? null,
+            team_id: teamId,
+          });
           if (created) onSelect(created.id);
         }}
       />

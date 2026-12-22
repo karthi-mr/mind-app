@@ -41,6 +41,7 @@ Want a demo account? Run `make seed`, then sign in as `demo@example.com` / `demo
 | `make backup-db` | `pg_dump` (custom format) into `./backups/` |
 | `make restore-db FILE=backups/<name>.dump` | Replace the database with a backup. Asks you to type `restore` first, because it overwrites every account and map |
 | `make set-password EMAIL=you@example.com` | Set a new password for an account from the terminal (for a forgotten password; there's no email reset). It asks for the password twice and signs that account out everywhere |
+| `make admin EMAIL=you@example.com` | Make an account an administrator (`REVOKE=1` takes it away). The first account on a new server is one already |
 | `make cleanup-uploads` | Delete uploads no sheet or saved version refers to and that are older than 7 days (this also runs by itself once a day) |
 | `make e2e` | Browser tests (Playwright + axe accessibility checks) in the Playwright Docker image, against a separate empty copy of the app on `VERIFY_PORT`; your data is never touched. Reports go to `frontend/e2e/playwright-report/` |
 | `make verify-clean` | Build a separate, empty copy of the app (Docker project `mindforge-verify`, port `VERIFY_PORT`, default 8099), check it starts and answers, then delete it. Your own stack and its data are never touched. `KEEP=1` leaves it running to look at; `make verify-down` removes it |
@@ -192,6 +193,8 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
 - **Search** matches map titles and the text of every topic, and lists matching topics; click one to open it.
 - **New map**: blank, from a **skeleton** (an empty shape of any structure) or from one of 14 **templates**. In a map, the menu next to the title has **Save as template**.
 - **Sheets**: tabs at the bottom of the editor. Click to switch, double-click to rename, drag to reorder; the ⌃ menu on a tab duplicates, moves or deletes it.
+- **Teams** (dashboard sidebar → Teams → +): a shared space with its own maps and folders. Everyone in a team can open and edit its maps; its owners add people by the email of their MindForge account, change roles, rename or delete the team. Move one of your maps into a team (or back to My maps) from its ⋯ menu; only the person who made a map moves or trashes it. Deleting a team gives each map back to whoever made it.
+- **Change history** (menu next to the title → Change history…): who changed what and when. One person's saves to a sheet within five minutes show as one change. **Undo** on a change puts back what it did wherever nobody has changed the same thing since: topics it added are removed (anything added under them later moves up a level), topics it removed come back, and edited fields return to their old value. The undo itself is listed, so it can be undone too. Kept: the latest 300 changes per map.
 - **Version history** (menu next to the title): a snapshot is kept automatically every 10 minutes while you edit, and **Save version** keeps a named one. Preview any version and restore it; the state before a restore is kept as a version too.
 - Tick **Open my last map when MindForge starts** in the dashboard sidebar to go straight back to your last map.
 - **Quick capture** (lightbulb in the header, or "Capture …" in the command palette): jot down ideas, one per line, without opening a map. They land as topics in a map called **Inbox** (created the first time), or in a map you pick.
@@ -204,7 +207,7 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
 - **Import** (dashboard sidebar): `.xmind`, FreeMind / Freeplane (`.mm`), Markdown (`.md`), OPML, indented text (`.txt`) or MindForge JSON become a new map in the open folder. Anything that couldn't be brought over (for example images or styles from `.xmind`) is listed before the map opens. Files up to `MAX_UPLOAD_MB`.
 - **Export** (menu next to the map title → Export…):
   - this sheet as PNG (scale and transparent background), SVG, PDF (one page or full size over several pages), CSV, or print;
-  - the whole map as Markdown, OPML, plain text or MindForge JSON (re-importable, keeps everything).
+  - the whole map as Markdown, OPML, plain text, MindForge JSON (re-importable, keeps everything), **PowerPoint** (a title slide, then one 16:9 slide per main branch with its subtopics as bullets and its note as speaker notes; long branches continue on "(cont.)" slides) or **Mermaid** (a `.mermaid.md` file with one `mindmap` diagram per sheet, which GitHub, GitLab, Obsidian and Notion draw).
 - Dashboard cards show a thumbnail of each map's first sheet once the map has been opened.
 
 ## Sharing
@@ -221,9 +224,19 @@ Map menu (next to the title) → **Share link…** makes a read-only link to the
 - **Comments and threads**: reply to a comment to start a thread; **Resolve** folds a settled thread away (**Show resolved** brings it back, **Reopen** reopens it). The count on a topic counts only open comments. Deleting a thread's first comment deletes its replies.
 - **Notifications**: the bell in the header lists comments that @mention you and maps newly shared with you, newest first, with an unread count; opening one takes you to the map (and the topic, for a mention). People are only notified about maps they can open, and never about their own comments. **Task reminders** also land here: once per task and due date, everyone who can open a map hears when one of its tasks is due today or overdue (tasks due in the last 7 days; done or 100% tasks are skipped). The server checks every hour, by UTC date. Turn reminders off under Settings → Notifications.
 - **My tasks** (dashboard sidebar, or ⌘P → My tasks): every topic with task details across your maps and maps shared with you, grouped into Overdue, Today, Next 7 days, Later and No due date. Ticking one saves it to its map at once, and anyone with that map open sees it. Tasks on maps you can only view can't be ticked.
+- **Calendar** (dashboard sidebar): a month of every task with a due date across the maps you can open. Drag a task to another day to move its due date (a start date keeps its distance), or focus it and press Alt with an arrow key (Alt+↑/↓ moves a week). Click a task to open it on its map.
+- **Calendar subscription** (Settings → Calendar subscription): a private `.ics` link (`/api/calendar/<secret>.ics`) with every task that has a due date, as all-day events that link back to the topic. Add it to any calendar app; it refreshes about hourly. Anyone with the link can read your task titles, so **Make a new link** retires the old one and **Turn off** removes it. A calendar service on the internet (Google Calendar, Outlook.com) can only fetch it if this server is reachable from the internet.
 - **What stays with the owner**: renaming the map, moving it, starring, folders, trash, version history, share links and templates.
 - **Comments and mentions**: on a shared map, comments show who wrote them, and typing `@` suggests the people the map is shared with. **Mentions** in the dashboard sidebar lists every comment that mentions you.
 - The live connection is a WebSocket at `/api/maps/{id}/live` (proxied by nginx). Rooms live in the backend process's memory, which suits the single backend process this app runs.
+
+## Administration
+
+The account menu shows **Administration** to administrators: totals for the server (accounts, maps, maps in trash, teams, storage used by images and attachments) and every account with its map count, storage and last edit. Administrators see totals, never anyone's maps.
+
+- **Disable** an account: it's signed out everywhere at once and can't sign in (it's told the account is disabled, but only after the right password). **Enable** lets it back in. Its maps stay as they are.
+- **Make admin** / **Remove admin**. You can't change your own account there; ask another administrator, or use `make admin`.
+- The first account created on a new server is its administrator. On a server that existed before 0.0.21, run `make admin EMAIL=you@example.com`.
 
 ## AI assist
 

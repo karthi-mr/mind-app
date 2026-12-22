@@ -1,18 +1,19 @@
-"""Tasks across every map the user can open (their own and shared with them)."""
+"""Tasks across every map the user can open (their own, shared with them, and their teams')."""
 
 import uuid
-from typing import Annotated
+from datetime import date
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Header
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 from sqlalchemy import select, text
 
 from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
 from app.models import Map
 from app.schemas.sheet import dump_content
-from app.services import map_ops
-from app.services.access import sheet_access
+from app.services import changes, map_ops
+from app.services.access import CAN_EDIT_SQL, CAN_OPEN_SQL, sheet_access
 from app.services.live import rooms
 from app.services.sheet_migrations import migrate_content
 
@@ -36,8 +37,17 @@ class TaskOut(BaseModel):
     can_edit: bool
 
 
-class TaskDone(BaseModel):
-    done: bool
+class TaskPatch(BaseModel):
+    """Tick a task done (or not), and/or move its due date (a start date moves with it)."""
+
+    done: bool | None = None
+    due: date | None = None
+
+    @model_validator(mode="after")
+    def _something(self) -> "TaskPatch":
+        if self.done is None and self.due is None:
+            raise ValueError("send done or due")
+        return self
 
 
 class TaskSaved(BaseModel):
@@ -58,13 +68,16 @@ async def list_tasks(
                t.topic -> 'task' ->> 'assignee' as assignee,
                (t.topic -> 'task' ->> 'progress')::int as progress,
                coalesce((t.topic -> 'task' ->> 'done')::boolean, false) as done,
-               (m.user_id = :user_id or mm.role = 'editor') as can_edit
+               """
+        + CAN_EDIT_SQL
+        + """ as can_edit
         from sheets s
         join maps m on m.id = s.map_id
-        left join map_members mm on mm.map_id = m.id and mm.user_id = :user_id
         cross join lateral jsonb_each(s.content -> 'topics') as t(topic_id, topic)
         where m.deleted_at is null and m.is_template = false
-          and (m.user_id = :user_id or mm.user_id is not null)
+          and """
+        + CAN_OPEN_SQL
+        + """
           and jsonb_typeof(t.topic -> 'task') = 'object'
           and (:include_done or not coalesce((t.topic -> 'task' ->> 'done')::boolean, false))
         order by (t.topic -> 'task' ->> 'due') is null,
@@ -94,16 +107,35 @@ async def list_tasks(
     ]
 
 
+def _move_due(task: dict[str, Any], due: date) -> dict[str, Any]:
+    """The task due on `due`; a start date keeps its distance from the due date."""
+    old = _day(task.get("due"))
+    start = _day(task.get("start"))
+    task = {**task, "due": due.isoformat()}
+    if start is not None:
+        shifted = start + (due - old) if old is not None else start
+        task["start"] = min(shifted, due).isoformat()
+    return task
+
+
+def _day(value: Any) -> date | None:
+    try:
+        return date.fromisoformat(str(value)[:10]) if value else None
+    except ValueError:
+        return None
+
+
 @router.patch("/tasks/{sheet_id}/{topic_id}", response_model=TaskSaved)
 async def set_task_done(
     sheet_id: uuid.UUID,
     topic_id: str,
-    body: TaskDone,
+    body: TaskPatch,
     user: CurrentUser,
     session: DbSession,
     live_client: Annotated[str | None, Header(alias="X-Live-Client", max_length=64)] = None,
 ) -> TaskSaved:
-    """Tick a task done (or not) without opening its map; open editors merge it in."""
+    """Tick a task done (or not), or move it to another day, without opening its map; open
+    editors merge it in."""
     sheet, _, _ = await sheet_access(session, sheet_id, user, edit=True)
     locked = await session.scalar(
         select(Map)
@@ -117,12 +149,19 @@ async def set_task_done(
     topic = content.get("topics", {}).get(topic_id)
     if not isinstance(topic, dict) or not isinstance(topic.get("task"), dict):
         raise ApiError(404, "not_found", "Task not found")
-    topic["task"] = {**topic["task"], "done": body.done}
-    if body.done:
-        topic["task"]["progress"] = 100
+    task = {**topic["task"]}
+    if body.done is not None:
+        task["done"] = body.done
+        if body.done:
+            task["progress"] = 100
+    if body.due is not None:
+        task = _move_due(task, body.due)
+    topic["task"] = task
     checked = map_ops.validated(content)
+    before = sheet.content
     sheet.content = dump_content(checked)
     now = map_ops.now()
+    await changes.record(session, locked, sheet.id, user, before, sheet.content, now)
     sheet.updated_at = now
     locked.revision += 1
     locked.updated_at = now

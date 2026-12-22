@@ -192,6 +192,29 @@ describe("export dialog", () => {
     expect(asked).toEqual(["/api/maps/m1/export?format=markdown"]);
   });
 
+  it("exports PowerPoint and Mermaid from the server", async () => {
+    const asked: string[] = [];
+    await openEditor(undefined, (url) => {
+      if (url.includes("/export?")) {
+        asked.push(url);
+        return { status: 200, body: "x" };
+      }
+      return null;
+    });
+    let dialog = await openExport();
+    await userEvent.click(within(dialog).getByLabelText(/^powerpoint/i));
+    await userEvent.click(within(dialog).getByRole("button", { name: /^export$/i }));
+    await waitFor(() => expect(downloads.map((d) => d.name)).toEqual(["Trip.pptx"]));
+    dialog = await openExport();
+    await userEvent.click(within(dialog).getByLabelText(/^mermaid/i));
+    await userEvent.click(within(dialog).getByRole("button", { name: /^export$/i }));
+    await waitFor(() => expect(downloads.at(-1)?.name).toBe("Trip.mermaid.md"));
+    expect(asked).toEqual([
+      "/api/maps/m1/export?format=pptx",
+      "/api/maps/m1/export?format=mermaid",
+    ]);
+  });
+
   it("exports the open sheet as CSV in the browser", async () => {
     await openEditor();
     const dialog = await openExport();

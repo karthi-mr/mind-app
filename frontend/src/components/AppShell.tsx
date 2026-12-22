@@ -1,5 +1,13 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Lightbulb, LogOut, MonitorDown, Search, Settings, Sparkles } from "lucide-react";
+import {
+  Lightbulb,
+  LogOut,
+  MonitorDown,
+  Search,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { useLogout, useMe } from "@/api/auth";
@@ -93,6 +101,11 @@ export function AppShell() {
               <Menu.Item onSelect={() => navigate("/settings")} className="menu-item">
                 <Settings className="h-4 w-4" /> Settings
               </Menu.Item>
+              {user?.is_admin && (
+                <Menu.Item onSelect={() => navigate("/admin")} className="menu-item">
+                  <ShieldCheck className="h-4 w-4" /> Administration
+                </Menu.Item>
+              )}
               <Menu.Item onSelect={() => navigate("/whats-new")} className="menu-item">
                 <Sparkles className="h-4 w-4" /> What's new
                 <span className="ml-auto pl-3 text-xs text-slate-500">

@@ -69,7 +69,7 @@ async def _user_for(ws: WebSocket) -> User | None:
         return None
     async with SessionLocal() as session:
         user = await session.get(User, claims[0])
-        if user is None or user.token_version != claims[1]:
+        if user is None or user.token_version != claims[1] or user.disabled_at is not None:
             return None
         return user
 

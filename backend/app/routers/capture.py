@@ -12,7 +12,7 @@ from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
 from app.models import Map
 from app.schemas.sheet import dump_content
-from app.services import map_ops
+from app.services import changes, map_ops
 from app.services.live import rooms
 from app.services.search_index import reindex_sheet
 from app.services.sheet_defaults import blank_sheet_content
@@ -93,8 +93,10 @@ async def capture(body: CaptureIn, user: CurrentUser, session: DbSession) -> Cap
     topics[root_id] = root
     content["topics"] = topics
     checked = map_ops.validated(content)
+    before = sheet.content
     sheet.content = dump_content(checked)
     now = map_ops.now()
+    await changes.record(session, locked, sheet.id, user, before, sheet.content, now)
     sheet.updated_at = now
     locked.revision += 1
     locked.updated_at = now

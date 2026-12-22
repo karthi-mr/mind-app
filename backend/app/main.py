@@ -13,10 +13,13 @@ from app.db import SessionLocal
 from app.errors import install_error_handlers
 from app.logging_config import configure_logging, log_requests
 from app.routers import (
+    admin,
     ai,
     attachments,
     auth,
+    calendar,
     capture,
+    changes,
     folders,
     health,
     io,
@@ -29,6 +32,7 @@ from app.routers import (
     share,
     sheets,
     tasks,
+    teams,
     templates,
     versions,
 )
@@ -122,6 +126,10 @@ def create_app() -> FastAPI:
     api.include_router(members.router)
     api.include_router(tasks.router)
     api.include_router(notifications.router)
+    api.include_router(teams.router)
+    api.include_router(changes.router)
+    api.include_router(calendar.router)
+    api.include_router(admin.router)
     app.include_router(api)
     return app
 

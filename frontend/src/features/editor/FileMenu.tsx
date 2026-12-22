@@ -1,7 +1,15 @@
 /** The map menu next to the title: share, export, version history and "save as template". */
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Download, History, LayoutTemplate, Link2, Users } from "lucide-react";
+import {
+  ChevronDown,
+  Download,
+  History,
+  LayoutTemplate,
+  Link2,
+  ScrollText,
+  Users,
+} from "lucide-react";
 import { useState } from "react";
 import { saveAsTemplate, templatesKey } from "@/api/library";
 import { PromptDialog } from "@/components/Dialogs";
@@ -16,6 +24,7 @@ interface Props {
   title: string;
   saveNow: () => Promise<boolean>;
   onOpenHistory: () => void;
+  onOpenChanges: () => void;
   onOpenExport: () => void;
   onOpenShare: () => void;
   onOpenMembers: () => void;
@@ -28,6 +37,7 @@ export function FileMenu({
   title,
   saveNow,
   onOpenHistory,
+  onOpenChanges,
   onOpenExport,
   onOpenShare,
   onOpenMembers,
@@ -56,6 +66,9 @@ export function FileMenu({
             )}
             <Menu.Item className={item} onSelect={onOpenExport}>
               <Download className="h-4 w-4" /> Export…
+            </Menu.Item>
+            <Menu.Item className={item} onSelect={onOpenChanges}>
+              <ScrollText className="h-4 w-4" /> Change history…
             </Menu.Item>
             {isOwner && (
               <>

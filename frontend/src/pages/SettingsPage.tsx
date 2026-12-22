@@ -1,5 +1,5 @@
 /** Account settings: profile, password, sessions, a full download, and deleting the account. */
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   downloadEverything,
@@ -11,6 +11,7 @@ import {
   useUpdateProfile,
 } from "@/api/auth";
 import { AccentPicker } from "@/components/AccentPicker";
+import { CalendarFeed } from "@/components/CalendarFeed";
 import { toast } from "@/components/toastStore";
 import type { User } from "@/types/api";
 import { saveBlob } from "@/io/download";
@@ -260,6 +261,7 @@ export function SettingsPage() {
   };
   return (
     <div className="mx-auto max-w-2xl space-y-5 px-4 py-8">
+      <ScrollToHash />
       <h1 className="text-2xl font-semibold">Settings</h1>
       <Section
         title="Appearance"
@@ -272,6 +274,12 @@ export function SettingsPage() {
         description="Reminders appear in the bell at the top of the page."
       >
         {user ? <ReminderToggle user={user} /> : null}
+      </Section>
+      <Section
+        title="Calendar subscription"
+        description="A private link that shows every task with a due date in Apple Calendar, Outlook, Google Calendar or any calendar app. It updates by itself."
+      >
+        <CalendarFeed />
       </Section>
       <Section
         title="Profile"
@@ -319,4 +327,13 @@ export function SettingsPage() {
       </Section>
     </div>
   );
+}
+
+/** /settings#settings-… opens with that section in view. */
+function ScrollToHash() {
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.closest("section")?.scrollIntoView({ block: "start" });
+  }, []);
+  return null;
 }

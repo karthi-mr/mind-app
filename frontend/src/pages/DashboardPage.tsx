@@ -6,6 +6,7 @@ import {
   Folder,
   LayoutGrid,
   List,
+  CalendarDays,
   ListChecks,
   type LucideIcon,
   Network,
@@ -14,19 +15,24 @@ import {
   Star,
   Trash2,
   Users,
+  UsersRound,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useFolders, useMaps, useTopicSearch } from "@/api/maps";
+import { useTeams } from "@/api/teams";
 import { EmptyTrashButton } from "@/features/dashboard/EmptyTrashButton";
 import { FolderList } from "@/features/dashboard/FolderList";
 import { LabelList, LabelResults } from "@/features/dashboard/Labels";
 import { MentionResults } from "@/features/dashboard/Mentions";
 import { MyTasks } from "@/features/dashboard/MyTasks";
+import { TaskCalendar } from "@/features/dashboard/TaskCalendar";
 import { folderPath } from "@/features/dashboard/folders";
 import { MapCard, MapRow } from "@/features/dashboard/MapItems";
 import { ImportButton } from "@/features/dashboard/ImportButton";
 import { NewMapDialog } from "@/features/dashboard/NewMapDialog";
+import { TeamDialog } from "@/features/dashboard/TeamDialog";
+import { TeamList } from "@/features/dashboard/TeamList";
 import { useDebounced } from "@/hooks/useDebounced";
 import { openLastOnStartup, recentMapIds, setOpenLastOnStartup, startupMapId } from "@/lib/recent";
 import { useUiStore } from "@/store/uiStore";
@@ -73,6 +79,10 @@ const NAV_LOOK: Record<string, { icon: LucideIcon; chip: string }> = {
   tasks: {
     icon: ListChecks,
     chip: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+  },
+  calendar: {
+    icon: CalendarDays,
+    chip: "bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300",
   },
   mentions: {
     icon: AtSign,
@@ -123,25 +133,35 @@ function isView(v: string | null): v is DashView {
 export function DashboardPage() {
   const [params, setParams] = useSearchParams();
   const folderId = params.get("folder");
+  const teamId = params.get("team");
   const label = params.get("label");
   const mentions = params.get("mentions") === "1";
   const myTasks = params.get("tasks") === "1";
+  const calendar = params.get("calendar") === "1";
   const rawView = params.get("view");
   const view: DashView =
-    folderId || label || mentions || myTasks ? "active" : isView(rawView) ? rawView : "active";
+    folderId || teamId || label || mentions || myTasks || calendar
+      ? "active"
+      : isView(rawView)
+        ? rawView
+        : "active";
   const [sort, setSort] = useState<MapSort>("updated_desc");
   const [query, setQuery] = useState("");
   const [newOpen, setNewOpen] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
   const [openLast, setOpenLast] = useState(openLastOnStartup);
   const q = useDebounced(query, 250);
   const { dashboardLayout, setDashboardLayout } = useUiStore();
   const navigate = useNavigate();
-  const folders = useFolders();
+  const folders = useFolders(teamId);
+  const teams = useTeams();
+  const team = teamId ? teams.data?.find((t) => t.id === teamId) : undefined;
   const maps = useMaps({
     view: view === "recent" ? "active" : view,
     sort,
     q,
     folderId,
+    teamId,
   });
   const searching = q.trim().length > 0;
   const hits = useTopicSearch(view === "trash" ? "" : q);
@@ -158,16 +178,18 @@ export function DashboardPage() {
     return recentMapIds().flatMap((id) => byId.get(id) ?? []);
   }, [maps.data, view]);
 
-  const select = (next: { view?: DashView; folder?: string | null }) => {
+  const select = (next: { view?: DashView; folder?: string | null; team?: string | null }) => {
     const p = new URLSearchParams();
+    if (next.team) p.set("team", next.team);
     if (next.folder) p.set("folder", next.folder);
     else if (next.view && next.view !== "active") p.set("view", next.view);
     setParams(p);
   };
 
-  const heading = folderId
-    ? folderPath(folders.data ?? [], folderId) || "Folder"
-    : VIEWS.find((v) => v.id === view)?.label;
+  const folderName = folderId ? folderPath(folders.data ?? [], folderId) || "Folder" : null;
+  const heading = teamId
+    ? [team?.name ?? "Team", folderName].filter(Boolean).join(" / ")
+    : (folderName ?? VIEWS.find((v) => v.id === view)?.label);
 
   return (
     <div className="mx-auto flex max-w-7xl gap-10 px-4 py-10 sm:px-6">
@@ -175,10 +197,15 @@ export function DashboardPage() {
         <button className="btn-primary mb-2 w-full py-3 text-base" onClick={() => setNewOpen(true)}>
           <Plus className="h-5 w-5" /> New map
         </button>
-        <ImportButton folderId={folderId} className="btn-ghost mb-5 w-full justify-center" />
+        <ImportButton
+          folderId={folderId}
+          teamId={teamId}
+          className="btn-ghost mb-5 w-full justify-center"
+        />
         <ul className="space-y-1">
           {VIEWS.map((v) => {
-            const active = !folderId && !label && !mentions && !myTasks && view === v.id;
+            const active =
+              !folderId && !teamId && !label && !mentions && !myTasks && !calendar && view === v.id;
             return (
               <li key={v.id}>
                 <NavButton
@@ -200,6 +227,14 @@ export function DashboardPage() {
           </li>
           <li>
             <NavButton
+              look="calendar"
+              label="Calendar"
+              active={calendar}
+              onClick={() => setParams({ calendar: "1" })}
+            />
+          </li>
+          <li>
+            <NavButton
               look="mentions"
               label="Mentions"
               active={mentions}
@@ -207,10 +242,21 @@ export function DashboardPage() {
             />
           </li>
         </ul>
-        <FolderList
-          selected={folderId}
-          onSelect={(id) => select(id ? { folder: id } : { view: "active" })}
-        />
+        {teamId ? (
+          <FolderList
+            key={teamId}
+            teamId={teamId}
+            title={`${team?.name ?? "Team"} folders`}
+            selected={folderId}
+            onSelect={(id) => select({ team: teamId, folder: id })}
+          />
+        ) : (
+          <FolderList
+            selected={folderId}
+            onSelect={(id) => select(id ? { folder: id } : { view: "active" })}
+          />
+        )}
+        <TeamList selected={teamId} onSelect={(id) => select({ team: id })} />
         <LabelList selected={label} onSelect={(l) => setParams({ label: l })} />
         <label className="mt-8 flex items-start gap-2 px-3 text-xs text-slate-500">
           <input
@@ -228,6 +274,8 @@ export function DashboardPage() {
 
       {myTasks ? (
         <MyTasks />
+      ) : calendar ? (
+        <TaskCalendar />
       ) : mentions ? (
         <MentionResults />
       ) : label ? (
@@ -237,15 +285,26 @@ export function DashboardPage() {
           <div className="mb-8 flex flex-wrap items-end gap-3">
             <div className="mr-auto min-w-0">
               <h1 className="flex min-w-0 items-center gap-3 text-4xl font-extrabold tracking-tight">
-                {folderId && <Folder className="h-8 w-8 shrink-0 text-brand-500" aria-hidden />}
+                {teamId ? (
+                  <UsersRound className="h-8 w-8 shrink-0 text-brand-500" aria-hidden />
+                ) : (
+                  folderId && <Folder className="h-8 w-8 shrink-0 text-brand-500" aria-hidden />
+                )}
                 <span className="text-brand-gradient truncate pb-1">{heading}</span>
               </h1>
               {shown && (
                 <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
                   {shown.length} {shown.length === 1 ? "map" : "maps"}
+                  {team &&
+                    ` · ${team.member_count} ${team.member_count === 1 ? "member" : "members"}`}
                 </p>
               )}
             </div>
+            {team && (
+              <button className="btn-ghost" onClick={() => setTeamOpen(true)}>
+                <Users className="h-4 w-4" /> Manage team
+              </button>
+            )}
             <div className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
               <input
@@ -299,7 +358,12 @@ export function DashboardPage() {
                 <List className="h-4 w-4" />
               </button>
             </div>
-            <ImportButton folderId={folderId} className="btn-ghost md:hidden" compact />
+            <ImportButton
+              folderId={folderId}
+              teamId={teamId}
+              className="btn-ghost md:hidden"
+              compact
+            />
             <button
               className="btn-primary md:hidden"
               onClick={() => setNewOpen(true)}
@@ -329,6 +393,7 @@ export function DashboardPage() {
           {shown && shown.length === 0 && (
             <EmptyState
               view={view}
+              inTeam={teamId !== null}
               inFolder={folderId !== null}
               searching={searching}
               onCreate={() => setNewOpen(true)}
@@ -376,18 +441,28 @@ export function DashboardPage() {
           )}
         </section>
       )}
-      <NewMapDialog open={newOpen} onOpenChange={setNewOpen} folderId={folderId} />
+      <NewMapDialog open={newOpen} onOpenChange={setNewOpen} folderId={folderId} teamId={teamId} />
+      {team && (
+        <TeamDialog
+          team={team}
+          open={teamOpen}
+          onOpenChange={setTeamOpen}
+          onGone={() => select({ view: "active" })}
+        />
+      )}
     </div>
   );
 }
 
 function EmptyState({
   view,
+  inTeam,
   inFolder,
   searching,
   onCreate,
 }: {
   view: DashView;
+  inTeam: boolean;
   inFolder: boolean;
   searching: boolean;
   onCreate: () => void;
@@ -396,13 +471,15 @@ function EmptyState({
     ? "No maps match your search."
     : inFolder
       ? "This folder is empty."
-      : view === "active"
-        ? "You don't have any maps yet."
-        : view === "recent"
-          ? "Maps you open will show up here."
-          : view === "shared"
-            ? "Nothing has been shared with you yet. When someone shares a map with your email, it shows up here."
-            : `Nothing in ${VIEWS.find((v) => v.id === view)?.label.toLowerCase()}.`;
+      : inTeam
+        ? "No maps in this team yet. Make one here, or move one in from its ⋯ menu."
+        : view === "active"
+          ? "You don't have any maps yet."
+          : view === "recent"
+            ? "Maps you open will show up here."
+            : view === "shared"
+              ? "Nothing has been shared with you yet. When someone shares a map with your email, it shows up here."
+              : `Nothing in ${VIEWS.find((v) => v.id === view)?.label.toLowerCase()}.`;
   const canCreate = (view === "active" || inFolder) && !searching;
   return (
     <div className="card flex flex-col items-center gap-4 rounded-3xl px-6 py-16 text-center">
@@ -412,7 +489,8 @@ function EmptyState({
       <p className="max-w-md font-medium text-slate-600 dark:text-slate-300">{message}</p>
       {canCreate && (
         <button className="btn-primary" onClick={onCreate}>
-          <Plus className="h-4 w-4" /> {inFolder ? "New map here" : "Create your first map"}
+          <Plus className="h-4 w-4" />{" "}
+          {inFolder || inTeam ? "New map here" : "Create your first map"}
         </button>
       )}
     </div>

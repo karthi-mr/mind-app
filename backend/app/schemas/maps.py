@@ -10,6 +10,8 @@ class MapCreate(BaseModel):
     folder_id: uuid.UUID | None = None
     # A built-in template or skeleton, or one of the user's own templates.
     template_id: uuid.UUID | None = None
+    # Create it in a team's space (the user must be in the team).
+    team_id: uuid.UUID | None = None
 
 
 class MapUpdate(BaseModel):
@@ -19,6 +21,8 @@ class MapUpdate(BaseModel):
     is_starred: bool | None = None
     folder_id: uuid.UUID | None = None
     archived: bool | None = None
+    # Move into a team's space, or `null` back to the creator's own (creator only).
+    team_id: uuid.UUID | None = None
 
 
 class MapOut(BaseModel):
@@ -27,6 +31,7 @@ class MapOut(BaseModel):
     id: uuid.UUID
     title: str
     folder_id: uuid.UUID | None
+    team_id: uuid.UUID | None = None
     thumbnail_path: str | None
     is_starred: bool
     archived_at: datetime | None

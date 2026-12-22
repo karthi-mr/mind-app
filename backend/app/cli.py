@@ -2,6 +2,7 @@
 
 python -m app.cli cleanup-uploads [--grace-days N]
 python -m app.cli set-password --email you@example.com   (asks for the new password)
+python -m app.cli admin --email you@example.com [--revoke]
 """
 
 import argparse
@@ -10,7 +11,10 @@ import getpass
 import sys
 from datetime import timedelta
 
+from sqlalchemy import func, select
+
 from app.db import SessionLocal
+from app.models import User
 from app.services.account import set_password
 from app.services.upload_cleanup import UNUSED_UPLOAD_GRACE, delete_unused_uploads
 from app.storage import get_storage
@@ -24,6 +28,16 @@ async def _cleanup(grace_days: int) -> int:
 async def _set_password(email: str, password: str) -> bool:
     async with SessionLocal() as session:
         return await set_password(session, email, password)
+
+
+async def _set_admin(email: str, admin: bool) -> bool:
+    async with SessionLocal() as session:
+        user = await session.scalar(select(User).where(func.lower(User.email) == email.lower()))
+        if user is None:
+            return False
+        user.is_admin = admin
+        await session.commit()
+        return True
 
 
 def _read_new_password() -> str:
@@ -47,7 +61,15 @@ def main(argv: list[str] | None = None) -> None:
     )
     reset = sub.add_parser("set-password", help="Set a new password for an account")
     reset.add_argument("--email", required=True)
+    admin = sub.add_parser("admin", help="Make an account an administrator (or not)")
+    admin.add_argument("--email", required=True)
+    admin.add_argument("--revoke", action="store_true", help="Take administration away")
     args = parser.parse_args(argv)
+    if args.command == "admin":
+        if not asyncio.run(_set_admin(args.email, not args.revoke)):
+            raise SystemExit(f"No account with the email {args.email}.")
+        print(f"{args.email} is {'no longer' if args.revoke else 'now'} an administrator.")
+        return
     if args.command == "set-password":
         password = _read_new_password()
         if len(password) < 8:

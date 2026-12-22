@@ -53,10 +53,13 @@ async def register(body: RegisterIn, response: Response, session: DbSession) -> 
     existing = await session.scalar(select(User).where(func.lower(User.email) == email))
     if existing is not None:
         raise ApiError(409, "email_taken", "An account with this email already exists")
+    # The very first account on a new server runs it.
+    first = await session.scalar(select(func.count()).select_from(User)) == 0
     user = User(
         email=email,
         password_hash=hash_password(body.password),
         display_name=body.display_name.strip(),
+        is_admin=first,
     )
     session.add(user)
     await session.commit()
@@ -70,6 +73,8 @@ async def login(body: LoginIn, response: Response, session: DbSession) -> User:
     user = await session.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
     if user is None or not verify_password(user.password_hash, body.password):
         raise ApiError(401, "invalid_credentials", "Incorrect email or password")
+    if user.disabled_at is not None:
+        raise ApiError(403, "account_disabled", "This account is disabled. Ask the administrator.")
     _set_auth_cookies(response, user)
     return user
 
@@ -79,7 +84,12 @@ async def refresh(request: Request, response: Response, session: DbSession) -> U
     token = request.cookies.get(REFRESH_COOKIE)
     claims = token_claims(token, "refresh") if token else None
     user = await session.get(User, claims[0]) if claims else None
-    if user is None or claims is None or claims[1] != user.token_version:
+    if (
+        user is None
+        or claims is None
+        or claims[1] != user.token_version
+        or user.disabled_at is not None
+    ):
         raise ApiError(401, "unauthorized", "Session expired")
     _set_auth_cookies(response, user)
     return user

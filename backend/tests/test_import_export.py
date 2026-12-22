@@ -477,3 +477,42 @@ async def test_thumbnail_and_export_are_owner_only(client: AsyncClient) -> None:
     assert export.status_code == 404
     put = await client.put(f"/api/maps/{map_id}/thumbnail", files={"file": ("t.png", PNG)})
     assert put.status_code == 404
+
+
+async def test_export_slides_and_mermaid(auth_client: AsyncClient) -> None:
+    import io
+
+    from pptx import Presentation
+
+    res = await _upload(auth_client, "launch.xmind", _sample("launch.xmind"))
+    map_id = res.json()["map"]["id"]
+    out = await auth_client.get(f"/api/maps/{map_id}/export", params={"format": "pptx"})
+    assert out.status_code == 200
+    assert out.headers["content-type"].startswith("application/vnd.openxmlformats")
+    assert "Product%20launch.pptx" in out.headers["content-disposition"]
+    deck = Presentation(io.BytesIO(out.content))
+    titles = [s.shapes.title.text for s in deck.slides if s.shapes.title is not None]
+    assert titles[0] == "Product launch"
+    assert len(titles) > 2  # a title slide, then a slide per main branch
+
+    out = await auth_client.get(f"/api/maps/{map_id}/export", params={"format": "mermaid"})
+    assert out.status_code == 200
+    assert "Product%20launch.mermaid.md" in out.headers["content-disposition"]
+    body = out.text
+    assert body.count("```mermaid\nmindmap\n") == 2  # one diagram per sheet
+    assert '\n  root(("Product launch"))\n    n1["' in body and "## Risks" in body
+
+
+def test_mermaid_escapes_labels() -> None:
+    from app.exporters.slides import to_mermaid
+
+    content = {
+        "rootTopicId": "r",
+        "topics": {
+            "r": {"id": "r", "title": 'Say "hi" #1', "children": ["a"]},
+            "a": {"id": "a", "title": "Line\nbreak", "children": []},
+        },
+    }
+    body = to_mermaid("T", [{"title": "S", "content": content}])
+    assert 'root(("Say #quot;hi#quot; #35;1"))' in body
+    assert '    n1["Line break"]' in body

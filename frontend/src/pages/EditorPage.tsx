@@ -19,6 +19,7 @@ import { SheetTabs } from "@/features/editor/SheetTabs";
 import { useSheetNav } from "@/features/editor/sheetNav";
 import { sheetsKey, useSheets } from "@/features/editor/useSheets";
 import { VersionHistory } from "@/features/editor/VersionHistory";
+import { ChangeHistory } from "@/features/editor/ChangeHistory";
 import { recordRecentMap } from "@/lib/recent";
 import { setUploadQueryClient } from "@/features/editor/uploads";
 import { restoreQueued } from "@/features/editor/offlineSync";
@@ -54,6 +55,7 @@ export function EditorPage() {
   const [params, setParams] = useSearchParams();
   const map = useMap(mapId);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [changesOpen, setChangesOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
@@ -247,6 +249,7 @@ export function EditorPage() {
               title={map.data.title}
               saveNow={autosave.saveNow}
               onOpenHistory={() => setHistoryOpen(true)}
+              onOpenChanges={() => setChangesOpen(true)}
               onOpenExport={() => setExportOpen(true)}
               onOpenShare={() => setShareOpen(true)}
             />
@@ -312,6 +315,13 @@ export function EditorPage() {
         onOpenChange={setHistoryOpen}
         saveNow={autosave.saveNow}
         onRestored={() => void onRestored()}
+      />
+      <ChangeHistory
+        mapId={mapId}
+        open={changesOpen}
+        onOpenChange={setChangesOpen}
+        saveNow={autosave.saveNow}
+        onUndone={onRemoteSave}
       />
       <ConflictDialog
         open={autosave.status === "conflict"}

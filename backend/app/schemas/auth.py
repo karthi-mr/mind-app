@@ -42,6 +42,7 @@ class UserOut(BaseModel):
     email: str
     display_name: str
     created_at: datetime
+    is_admin: bool = False
     preferences: Preferences = Field(default_factory=Preferences)
 
     @field_validator("preferences", mode="before")

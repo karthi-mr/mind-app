@@ -17,6 +17,19 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.0.21",
+    date: "2026-12-22",
+    title: "Calendar, teams, change history, slides and administration",
+    items: [
+      "Calendar (dashboard sidebar): a month of every task with a due date across your maps. Drag a task to another day to move it (its start date moves with it), or focus it and press Alt with an arrow key.",
+      "Calendar subscription: Settings → Calendar subscription gives you a private link that shows your tasks in Apple Calendar, Outlook, Google Calendar or any calendar app. Make a new link or turn it off at any time.",
+      "Teams: create a team, add people by email, and give it its own maps and folders. Everyone in the team can open and edit them, without sharing each map. Move one of your maps into a team from its ⋯ menu.",
+      "Change history (map menu → Change history): who changed what and when, one entry per person per few minutes of editing. Undo one person's change without touching anyone else's later work.",
+      "Export a map as PowerPoint slides (one slide per main branch, subtopics as bullets, notes as speaker notes) or as Mermaid mind map diagrams for GitHub, GitLab, Obsidian and Notion.",
+      "Administration (account menu, for whoever runs the server): totals, every account with its maps and storage, and a way to disable an account or make someone an administrator.",
+    ],
+  },
+  {
     version: "0.0.20",
     date: "2026-12-22",
     title: "Task board, reminders and embeds",

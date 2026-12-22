@@ -10,9 +10,9 @@ from sqlalchemy import func, select, text
 
 from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
-from app.models import Map, MapMember, User
+from app.models import Map, MapMember, TeamMember, User
 from app.services import notify
-from app.services.access import map_access
+from app.services.access import CAN_OPEN_SQL, map_access
 from app.services.live import rooms
 
 router = APIRouter(tags=["members"])
@@ -25,6 +25,8 @@ class MemberOut(BaseModel):
     display_name: str
     email: str
     role: Literal["owner", "editor", "viewer"]
+    # Can open the map because it's in a team they belong to (not removable here).
+    via_team: bool = False
 
 
 class MemberIn(BaseModel):
@@ -75,6 +77,27 @@ async def _members(session: DbSession, map_id: uuid.UUID, owner_id: uuid.UUID) -
                 role="editor" if role == "editor" else "viewer",
             )
         )
+    target = await session.get(Map, map_id)
+    if target is not None and target.team_id is not None:
+        listed = {m.user_id for m in out}
+        team = await session.execute(
+            select(User)
+            .join(TeamMember, TeamMember.user_id == User.id)
+            .where(TeamMember.team_id == target.team_id)
+            .order_by(TeamMember.created_at)
+        )
+        for person in team.scalars().all():
+            if person.id in listed:
+                continue
+            out.append(
+                MemberOut(
+                    user_id=person.id,
+                    display_name=person.display_name,
+                    email=person.email,
+                    role="editor",
+                    via_team=True,
+                )
+            )
     return out
 
 
@@ -167,8 +190,9 @@ async def mentions(user: CurrentUser, session: DbSession) -> list[MentionOut]:
                  then t.topic -> 'comments' else '[]'::jsonb end
         ) as c(comment)
         where m.deleted_at is null
-          and (m.user_id = :user_id
-               or m.id in (select map_id from map_members where user_id = :user_id))
+          and """
+        + CAN_OPEN_SQL
+        + """
           and c.comment -> 'mentions' ? :uid
         order by created_at desc
         limit 100

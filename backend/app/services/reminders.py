@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Notification
+from app.services.access import MAP_PEOPLE_SQL
 
 LOOKBACK_DAYS = 7
 
@@ -30,11 +31,9 @@ _DUE_TASKS = text(
           and (t.topic -> 'task' ->> 'due') ~ '^\\d{4}-\\d{2}-\\d{2}$'
           and (t.topic -> 'task' ->> 'due') between :earliest and :today
     ),
-    people as (
-        select id as map_id, user_id from maps
-        union
-        select map_id, user_id from map_members
-    )
+    people as ("""
+    + MAP_PEOPLE_SQL
+    + """)
     select tasks.*, people.user_id
     from tasks
     join people on people.map_id = tasks.map_id

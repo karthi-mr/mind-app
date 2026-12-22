@@ -15,6 +15,8 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   folderId: string | null;
+  /** Create the map in this team's space. */
+  teamId?: string | null;
 }
 
 type Tab = "blank" | "skeletons" | "templates";
@@ -30,7 +32,7 @@ const tabClass = (active: boolean) =>
     ? "rounded-md bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-900 dark:bg-slate-800 dark:text-white"
     : "rounded-md px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/60";
 
-export function NewMapDialog({ open, onOpenChange, folderId }: Props) {
+export function NewMapDialog({ open, onOpenChange, folderId, teamId = null }: Props) {
   const [tab, setTab] = useState<Tab>("templates");
   const templates = useTemplates(open);
   const createMap = useCreateMap();
@@ -54,7 +56,12 @@ export function NewMapDialog({ open, onOpenChange, folderId }: Props) {
   const create = (template?: TemplateSummary) => {
     const title = template && !template.is_skeleton ? template.name : "Untitled map";
     createMap.mutate(
-      { title, folder_id: folderId, ...(template ? { template_id: template.id } : {}) },
+      {
+        title,
+        folder_id: folderId,
+        ...(teamId ? { team_id: teamId } : {}),
+        ...(template ? { template_id: template.id } : {}),
+      },
       {
         onSuccess: (m) => {
           onOpenChange(false);

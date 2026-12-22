@@ -30,6 +30,8 @@ const TEXT_EXT: Record<TextFormat, string> = {
   opml: "opml",
   text: "txt",
   json: "json",
+  pptx: "pptx",
+  mermaid: "mermaid.md",
 };
 
 function fileTitle(req: ExportRequest): string {

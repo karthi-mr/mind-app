@@ -12,10 +12,13 @@ import {
   RotateCcw,
   Star,
   Trash2,
+  UserRound,
+  UsersRound,
 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { type MapAction, useFolders, useMapAction } from "@/api/maps";
+import { useTeams } from "@/api/teams";
 import { ConfirmDialog, PromptDialog } from "@/components/Dialogs";
 import { toast } from "@/components/toastStore";
 import { forgetRecentMap } from "@/lib/recent";
@@ -29,10 +32,15 @@ export const menuContent = "card z-50 min-w-52 p-1 shadow-lg";
 export function MapActionsMenu({ map }: { map: MapSummary }) {
   const navigate = useNavigate();
   const action = useMapAction();
-  const folders = useFolders();
+  // Folders of the map's own space: the user's, or its team's.
+  const folders = useFolders(map.team_id ?? null);
+  const teams = useTeams();
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const inTrash = map.deleted_at !== null;
+  // Team members may file, star and archive a team map; only its maker moves or trashes it.
+  const isOwner = !map.role || map.role === "owner";
+  const teamName = (id: string) => teams.data?.find((t) => t.id === id)?.name ?? "the team";
 
   const run = async (act: MapAction, message?: string) => {
     try {
@@ -132,6 +140,48 @@ export function MapActionsMenu({ map }: { map: MapSummary }) {
                     </Menu.SubContent>
                   </Menu.Portal>
                 </Menu.Sub>
+                {isOwner && (map.team_id || (teams.data?.length ?? 0) > 0) && (
+                  <Menu.Sub>
+                    <Menu.SubTrigger className={menuItem}>
+                      <UsersRound className="h-4 w-4" /> Move to team
+                    </Menu.SubTrigger>
+                    <Menu.Portal>
+                      <Menu.SubContent className={`${menuContent} max-h-80 overflow-y-auto`}>
+                        <Menu.Item
+                          className={menuItem}
+                          onSelect={() =>
+                            void run(
+                              { kind: "update", body: { team_id: null } },
+                              "Moved to your own maps",
+                            )
+                          }
+                        >
+                          <span className="w-4">
+                            {!map.team_id && <Check className="h-4 w-4" />}
+                          </span>
+                          <UserRound className="h-4 w-4" /> My maps
+                        </Menu.Item>
+                        {teams.data?.map((team) => (
+                          <Menu.Item
+                            key={team.id}
+                            className={menuItem}
+                            onSelect={() =>
+                              void run(
+                                { kind: "update", body: { team_id: team.id } },
+                                `Moved to “${teamName(team.id)}”`,
+                              )
+                            }
+                          >
+                            <span className="w-4">
+                              {map.team_id === team.id && <Check className="h-4 w-4" />}
+                            </span>
+                            <UsersRound className="h-4 w-4" /> {team.name}
+                          </Menu.Item>
+                        ))}
+                      </Menu.SubContent>
+                    </Menu.Portal>
+                  </Menu.Sub>
+                )}
                 <Menu.Item
                   className={menuItem}
                   onSelect={() =>
@@ -151,13 +201,17 @@ export function MapActionsMenu({ map }: { map: MapSummary }) {
                     </>
                   )}
                 </Menu.Item>
-                <Menu.Separator className="my-1 h-px bg-slate-200 dark:bg-slate-700" />
-                <Menu.Item
-                  className={`${menuItem} text-red-600`}
-                  onSelect={() => void run({ kind: "trash" }, "Moved to the trash")}
-                >
-                  <Trash2 className="h-4 w-4" /> Move to trash
-                </Menu.Item>
+                {isOwner && (
+                  <>
+                    <Menu.Separator className="my-1 h-px bg-slate-200 dark:bg-slate-700" />
+                    <Menu.Item
+                      className={`${menuItem} text-red-600`}
+                      onSelect={() => void run({ kind: "trash" }, "Moved to the trash")}
+                    >
+                      <Trash2 className="h-4 w-4" /> Move to trash
+                    </Menu.Item>
+                  </>
+                )}
               </>
             )}
           </Menu.Content>

@@ -138,7 +138,7 @@ describe("dashboard file actions", () => {
     expect(calls).toContainEqual({
       url: "/api/folders",
       method: "POST",
-      body: { name: "Work", parent_id: null },
+      body: { name: "Work", parent_id: null, team_id: null },
     });
   });
 

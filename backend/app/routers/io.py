@@ -10,6 +10,7 @@ from app.config import get_settings
 from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
 from app.exporters.outline import EXPORTERS
+from app.exporters.slides import to_mermaid, to_pptx
 from app.importers.common import ImportResult, UnreadableFileError
 from app.importers.freemind import parse_freemind
 from app.importers.markdown import parse_markdown
@@ -23,7 +24,7 @@ from app.routers.sheets import owned_map
 from app.schemas.io import ImportOut
 from app.schemas.maps import MapOut
 from app.services import map_ops
-from app.services.access import map_access
+from app.services.access import map_access, team_role
 from app.services.files import safe_filename
 from app.storage import StorageBackend, get_storage
 
@@ -68,10 +69,17 @@ async def import_map(
     user: CurrentUser,
     session: DbSession,
     folder_id: Annotated[uuid.UUID | None, Form()] = None,
+    team_id: Annotated[uuid.UUID | None, Form()] = None,
 ) -> ImportOut:
+    if team_id is not None and await team_role(session, team_id, user.id) is None:
+        raise ApiError(404, "not_found", "Team not found")
     if folder_id is not None:
         folder = await session.get(Folder, folder_id)
-        if folder is None or folder.user_id != user.id:
+        if (
+            folder is None
+            or folder.team_id != team_id
+            or (team_id is None and folder.user_id != user.id)
+        ):
             raise ApiError(404, "not_found", "Folder not found")
     data = await _read_limited(file, get_settings().max_upload_mb * 1024 * 1024)
     filename = safe_filename(file.filename or "map")
@@ -81,12 +89,15 @@ async def import_map(
         raise ApiError(422, "import_failed", str(e)) from e
     title = result.title.strip()[:200] or "Imported map"
     created = await map_ops.new_map(session, user.id, title, folder_id, result.sheets)
+    created.team_id = team_id
     await session.commit()
     await session.refresh(created)
     return ImportOut(map=MapOut.model_validate(created), skipped=result.skipped)
 
 
-ExportFormat = Literal["markdown", "opml", "text", "json"]
+ExportFormat = Literal["markdown", "opml", "text", "json", "pptx", "mermaid"]
+
+PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 
 
 @router.get("/maps/{map_id}/export")
@@ -100,12 +111,19 @@ async def export_map(
     sheets = [
         {"title": s.title, "content": s.content} for s in await map_ops.sheets_of(session, map_id)
     ]
-    render, ext, mime = EXPORTERS[format]
-    body = render(found.title, sheets)
-    filename = f"{safe_filename(found.title or 'map')}.{ext}"
+    base = safe_filename(found.title or "map")
+    if format == "pptx":
+        data, filename, media = to_pptx(found.title, sheets), f"{base}.pptx", PPTX_MIME
+    elif format == "mermaid":
+        data = to_mermaid(found.title, sheets).encode("utf-8")
+        filename, media = f"{base}.mermaid.md", "text/markdown; charset=utf-8"
+    else:
+        render, ext, mime = EXPORTERS[format]
+        data = render(found.title, sheets).encode("utf-8")
+        filename, media = f"{base}.{ext}", f"{mime}; charset=utf-8"
     return Response(
-        body.encode("utf-8"),
-        media_type=f"{mime}; charset=utf-8",
+        data,
+        media_type=media,
         headers={
             "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
             "Cache-Control": "no-store",

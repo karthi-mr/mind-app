@@ -7,6 +7,8 @@ export interface MapListParams {
   sort: MapSort;
   q: string;
   folderId?: string | null;
+  /** List a team's maps instead of the user's own. */
+  teamId?: string | null;
 }
 
 export const mapsKey = ["maps"] as const;
@@ -16,6 +18,7 @@ export function useMaps(params: MapListParams) {
   const search = new URLSearchParams({ view: params.view, sort: params.sort });
   if (params.q.trim()) search.set("q", params.q.trim());
   if (params.folderId) search.set("folder_id", params.folderId);
+  if (params.teamId) search.set("team_id", params.teamId);
   return useQuery({
     queryKey: [...mapsKey, params],
     queryFn: () => api<MapSummary[]>(`/maps?${search.toString()}`),
@@ -33,6 +36,7 @@ export interface NewMap {
   title: string;
   folder_id?: string | null;
   template_id?: string;
+  team_id?: string | null;
 }
 
 export function useCreateMap() {
@@ -62,7 +66,13 @@ export function useRenameMap(id: string) {
 export type MapAction =
   | {
       kind: "update";
-      body: { title?: string; is_starred?: boolean; folder_id?: string | null; archived?: boolean };
+      body: {
+        title?: string;
+        is_starred?: boolean;
+        folder_id?: string | null;
+        archived?: boolean;
+        team_id?: string | null;
+      };
     }
   | { kind: "duplicate" | "trash" | "restore" | "delete" };
 
@@ -96,12 +106,16 @@ export function useEmptyTrash() {
   });
 }
 
-export function useFolders() {
-  return useQuery({ queryKey: foldersKey, queryFn: () => api<Folder[]>("/folders") });
+/** The user's own folders, or a team's. */
+export function useFolders(teamId?: string | null) {
+  return useQuery({
+    queryKey: [...foldersKey, teamId ?? "mine"],
+    queryFn: () => api<Folder[]>(teamId ? `/folders?team_id=${teamId}` : "/folders"),
+  });
 }
 
 export type FolderAction =
-  | { kind: "create"; name: string; parent_id: string | null }
+  | { kind: "create"; name: string; parent_id: string | null; team_id?: string | null }
   | { kind: "rename"; id: string; name: string }
   | { kind: "delete"; id: string };
 
@@ -112,7 +126,11 @@ export function useFolderAction() {
       if (action.kind === "create")
         return api<Folder>("/folders", {
           method: "POST",
-          body: json({ name: action.name, parent_id: action.parent_id }),
+          body: json({
+            name: action.name,
+            parent_id: action.parent_id,
+            team_id: action.team_id ?? null,
+          }),
         });
       if (action.kind === "rename")
         return api<Folder>(`/folders/${action.id}`, {

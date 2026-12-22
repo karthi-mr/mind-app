@@ -52,6 +52,30 @@ export function useSetTaskDone() {
   });
 }
 
+/** Move a task to another day (its start date keeps its distance from the due date). */
+export function useMoveTask() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (t: { sheet_id: string; topic_id: string; due: string }) =>
+      api<{ revision: number }>(`/tasks/${t.sheet_id}/${encodeURIComponent(t.topic_id)}`, {
+        method: "PATCH",
+        body: json({ due: t.due }),
+      }),
+    onMutate: async (t) => {
+      await qc.cancelQueries({ queryKey: ["tasks"] });
+      const before = qc.getQueriesData<TaskItem[]>({ queryKey: ["tasks"] });
+      qc.setQueriesData<TaskItem[]>({ queryKey: ["tasks"] }, (list) =>
+        list?.map((x) =>
+          x.sheet_id === t.sheet_id && x.topic_id === t.topic_id ? { ...x, due: t.due } : x,
+        ),
+      );
+      return { before };
+    },
+    onError: (_e, _t, ctx) => ctx?.before.forEach(([key, data]) => qc.setQueryData(key, data)),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+  });
+}
+
 export type TaskGroup = "overdue" | "today" | "week" | "later" | "undated" | "done";
 
 const DAY = 24 * 60 * 60 * 1000;

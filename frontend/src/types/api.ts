@@ -12,6 +12,8 @@ export interface User {
   email: string;
   display_name: string;
   created_at: string;
+  /** Runs this server: sees the Administration page. Missing from older servers. */
+  is_admin?: boolean;
   /** Missing from older servers. */
   preferences?: Preferences;
 }
@@ -20,6 +22,8 @@ export interface MapSummary {
   id: string;
   title: string;
   folder_id: string | null;
+  /** Set when the map is in a team's space. */
+  team_id?: string | null;
   thumbnail_path: string | null;
   is_starred: boolean;
   archived_at: string | null;
@@ -47,7 +51,25 @@ export interface Folder {
   id: string;
   name: string;
   parent_id: string | null;
+  team_id?: string | null;
   created_at: string;
+}
+
+export type TeamRole = "owner" | "member";
+
+export interface Team {
+  id: string;
+  name: string;
+  role: TeamRole;
+  member_count: number;
+  created_at: string;
+}
+
+export interface TeamMember {
+  user_id: string;
+  display_name: string;
+  email: string;
+  role: TeamRole;
 }
 
 export interface VersionSummary {

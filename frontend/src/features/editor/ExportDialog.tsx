@@ -1,4 +1,5 @@
-/** Export the open sheet as a picture, PDF, CSV or print, or the whole map as text or JSON. */
+/** Export the open sheet as a picture, PDF, CSV or print, or the whole map as text, slides,
+Mermaid or JSON. */
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState } from "react";
 import { toast } from "@/components/toastStore";
@@ -25,6 +26,8 @@ const MAP_FORMATS: FormatDef[] = [
   { id: "markdown", label: "Markdown", hint: "Headings and nested lists, with notes" },
   { id: "opml", label: "OPML", hint: "An outline other apps can open" },
   { id: "text", label: "Plain text", hint: "An indented outline" },
+  { id: "pptx", label: "PowerPoint", hint: "A slide per main branch, subtopics as bullets" },
+  { id: "mermaid", label: "Mermaid", hint: "Mind map diagrams for docs, GitHub and Notion" },
   { id: "json", label: "MindForge JSON", hint: "Everything, to import back later" },
 ];
 

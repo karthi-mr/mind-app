@@ -3,11 +3,11 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Map, MapMember, Notification, User
+from app.models import Map, Notification, User
 from app.schemas.sheet import SheetContent
+from app.services.access import map_people
 
 
 def shared(target: Map, invitee_id: uuid.UUID, owner: User, role: str) -> Notification:
@@ -54,8 +54,7 @@ async def new_mentions(
     if not fresh:
         return
     # Only people who can open the map hear about it.
-    members = await session.scalars(select(MapMember.user_id).where(MapMember.map_id == target.id))
-    allowed = {str(target.user_id), *(str(m) for m in members.all())}
+    allowed = {str(p) for p in await map_people(session, target)}
     for topic_id, mentioned, c in fresh:
         if mentioned not in allowed:
             continue
