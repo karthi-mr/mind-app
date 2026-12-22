@@ -90,7 +90,14 @@ function HeroMap() {
         </g>
       ))}
       <rect x={175} y={124} width={150} height={52} rx={26} fill="#fff" />
-      <text x={250} y={156} textAnchor="middle" fontSize="18" fontWeight="800" fill="#be123c">
+      <text
+        x={250}
+        y={156}
+        textAnchor="middle"
+        fontSize="18"
+        fontWeight="800"
+        style={{ fill: "var(--accent-2)" }}
+      >
         Big idea
       </text>
     </svg>

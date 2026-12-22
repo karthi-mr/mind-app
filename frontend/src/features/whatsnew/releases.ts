@@ -17,6 +17,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.0.19",
+    date: "2026-12-22",
+    title: "Pick your accent colour",
+    items: [
+      "Choose the app's main colour from eight accents: Ember (the original orange), Amber, Ruby, Berry, Violet, Ocean, Forest and Graphite.",
+      "Pick one in the Theme menu (the sun/moon button in the header) or under Settings → Appearance. The header, buttons, highlights, logo and page background all follow it, in light and dark mode.",
+      "Your choice is saved in this browser and applied before the page appears, so there's no flash of the old colour. Map themes are unchanged.",
+    ],
+  },
+  {
     version: "0.0.18",
     date: "2026-12-22",
     title: "A bolder, more colourful look",

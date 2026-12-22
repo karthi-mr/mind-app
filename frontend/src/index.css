@@ -1,3 +1,4 @@
+@import "./styles/accents.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -6,12 +7,12 @@
   :root {
     --mf-editor-bg: #ffffff;
     --mf-editor-fg: #0f172a;
-    --mf-editor-ring: #fb5a11;
+    --mf-editor-ring: rgb(var(--brand-500));
   }
   .dark {
     --mf-editor-bg: #0f172a;
     --mf-editor-fg: #f1f5f9;
-    --mf-editor-ring: #ff7a37;
+    --mf-editor-ring: rgb(var(--brand-400));
   }
   /* Focus rings only while navigating with the Tab key (see focusModality.ts), never after a click. */
   :focus-visible {
@@ -53,16 +54,18 @@
   /* The colourful wash behind app pages (not the map canvas). */
   .mf-page-bg {
     background:
-      radial-gradient(60rem 30rem at -10% -10%, rgb(251 90 17 / 0.13), transparent 60%),
-      radial-gradient(50rem 28rem at 110% 0%, rgb(225 29 72 / 0.11), transparent 60%),
-      radial-gradient(60rem 30rem at 50% 120%, rgb(139 92 246 / 0.09), transparent 60%), #fffaf7;
+      radial-gradient(60rem 30rem at -10% -10%, rgb(var(--accent-wash-1) / 0.13), transparent 60%),
+      radial-gradient(50rem 28rem at 110% 0%, rgb(var(--accent-wash-2) / 0.11), transparent 60%),
+      radial-gradient(60rem 30rem at 50% 120%, rgb(var(--accent-glow) / 0.08), transparent 60%),
+      color-mix(in srgb, rgb(var(--brand-50)) 35%, #ffffff);
     background-attachment: fixed;
   }
   .dark .mf-page-bg {
     background:
-      radial-gradient(60rem 30rem at -10% -10%, rgb(251 90 17 / 0.16), transparent 60%),
-      radial-gradient(50rem 28rem at 110% 0%, rgb(225 29 72 / 0.14), transparent 60%),
-      radial-gradient(60rem 30rem at 50% 120%, rgb(139 92 246 / 0.14), transparent 60%), #0b1020;
+      radial-gradient(60rem 30rem at -10% -10%, rgb(var(--accent-wash-1) / 0.16), transparent 60%),
+      radial-gradient(50rem 28rem at 110% 0%, rgb(var(--accent-wash-2) / 0.14), transparent 60%),
+      radial-gradient(60rem 30rem at 50% 120%, rgb(var(--accent-glow) / 0.12), transparent 60%),
+      #0b1020;
     background-attachment: fixed;
   }
 }

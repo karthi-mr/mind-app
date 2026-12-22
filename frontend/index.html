@@ -14,9 +14,11 @@
         // "light" or "dark" is a fixed choice; "system" (or nothing saved) follows the OS.
         const t = localStorage.getItem("mf-theme");
         const dark =
-          t === "dark" ||
-          (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+          t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
         if (dark) document.documentElement.classList.add("dark");
+        // The accent colour picked in the Theme menu (src/lib/accents.ts).
+        const a = localStorage.getItem("mf-accent");
+        if (a && /^[a-z]+$/.test(a)) document.documentElement.dataset.accent = a;
       } catch {}
     </script>
   </head>

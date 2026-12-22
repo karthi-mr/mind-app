@@ -9,6 +9,7 @@ import {
   useMe,
   useUpdateProfile,
 } from "@/api/auth";
+import { AccentPicker } from "@/components/AccentPicker";
 import { toast } from "@/components/toastStore";
 import type { User } from "@/types/api";
 import { saveBlob } from "@/io/download";
@@ -231,6 +232,12 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-5 px-4 py-8">
       <h1 className="text-2xl font-semibold">Settings</h1>
+      <Section
+        title="Appearance"
+        description="The app's main colour: buttons, highlights and the header. Saved in this browser; map themes don't change."
+      >
+        <AccentPicker />
+      </Section>
       <Section
         title="Profile"
         description="Your name is shown on comments and to people you share maps with."

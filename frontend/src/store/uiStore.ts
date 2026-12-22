@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { type AccentId, DEFAULT_ACCENT, isAccent } from "@/lib/accents";
 import type { TopicStyle } from "@/types/sheet";
 
 export type ColorMode = "light" | "dark";
@@ -22,6 +23,9 @@ interface UiState {
   themePreference: ThemePreference;
   dashboardLayout: DashboardLayout;
   setThemePreference: (preference: ThemePreference) => void;
+  /** The app's accent colour (see src/lib/accents.ts), saved in this browser. */
+  accent: AccentId;
+  setAccent: (accent: AccentId) => void;
   /** Choose light or dark explicitly. */
   setColorMode: (mode: ColorMode) => void;
   setDashboardLayout: (layout: DashboardLayout) => void;
@@ -102,6 +106,20 @@ function initialLayout(): DashboardLayout {
 
 const startPreference = initialPreference();
 
+function initialAccent(): AccentId {
+  try {
+    const saved = localStorage.getItem("mf-accent");
+    return isAccent(saved) ? saved : DEFAULT_ACCENT;
+  } catch {
+    return DEFAULT_ACCENT;
+  }
+}
+
+function applyAccent(accent: AccentId): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.dataset.accent = accent;
+}
+
 export const useUiStore = create<UiState>()((set, get) => ({
   colorMode: resolveMode(startPreference),
   themePreference: startPreference,
@@ -113,6 +131,17 @@ export const useUiStore = create<UiState>()((set, get) => ({
     set({ themePreference: preference, colorMode: mode });
   },
   setColorMode: (mode) => get().setThemePreference(mode),
+  accent: initialAccent(),
+  setAccent: (accent) => {
+    if (!isAccent(accent)) return;
+    try {
+      localStorage.setItem("mf-accent", accent);
+    } catch {
+      /* storage unavailable (private mode) */
+    }
+    applyAccent(accent);
+    set({ accent });
+  },
   setDashboardLayout: (layout) => {
     try {
       localStorage.setItem("mf-dashboard-layout", layout);
@@ -146,6 +175,7 @@ export const useUiStore = create<UiState>()((set, get) => ({
 // Follow the operating system's light/dark setting live while the preference is "system".
 if (typeof window !== "undefined" && window.matchMedia) {
   applyMode(useUiStore.getState().colorMode);
+  applyAccent(useUiStore.getState().accent);
   const query = window.matchMedia(DARK_QUERY);
   const onChange = () => {
     const { themePreference } = useUiStore.getState();

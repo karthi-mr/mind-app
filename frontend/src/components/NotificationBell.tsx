@@ -32,7 +32,7 @@ export function NotificationBell({
         {unread > 0 && (
           <span
             className={`absolute right-0.5 top-0.5 min-w-4 rounded-full px-1 text-center text-[10px] font-bold leading-4 ${
-              onBrand ? "bg-white text-rose-700 shadow" : "bg-rose-600 text-white"
+              onBrand ? "bg-white text-brand-700 shadow" : "bg-brand-600 text-white"
             }`}
             aria-hidden
           >

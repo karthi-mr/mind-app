@@ -28,7 +28,7 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 flex h-16 items-center gap-2 bg-brand-gradient px-4 text-white shadow-lg shadow-rose-900/10 sm:px-6 dark:bg-brand-gradient-dark">
+      <header className="sticky top-0 z-40 flex h-16 items-center gap-2 bg-brand-gradient px-4 text-white shadow-lg shadow-slate-900/10 sm:px-6 dark:bg-brand-gradient-dark">
         <Link
           to="/maps"
           className="mr-2 flex items-center gap-2.5 rounded-xl text-lg font-extrabold tracking-tight"
@@ -68,7 +68,7 @@ export function AppShell() {
         <ThemeMenu className="btn-on-brand" iconClassName="h-[18px] w-[18px]" />
         <Menu.Root>
           <Menu.Trigger
-            className="relative ml-1 flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-bold text-rose-700 shadow-md ring-2 ring-white/40 transition hover:scale-105"
+            className="relative ml-1 flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-bold text-brand-700 shadow-md ring-2 ring-white/40 transition hover:scale-105"
             aria-label={unseen ? "Account menu (what's new)" : "Account menu"}
           >
             {user?.display_name.slice(0, 1).toUpperCase() ?? "?"}

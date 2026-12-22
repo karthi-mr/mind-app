@@ -237,7 +237,7 @@ export function DashboardPage() {
           <div className="mb-8 flex flex-wrap items-end gap-3">
             <div className="mr-auto min-w-0">
               <h1 className="flex min-w-0 items-center gap-3 text-4xl font-extrabold tracking-tight">
-                {folderId && <Folder className="h-8 w-8 shrink-0 text-rose-500" aria-hidden />}
+                {folderId && <Folder className="h-8 w-8 shrink-0 text-brand-500" aria-hidden />}
                 <span className="text-brand-gradient truncate pb-1">{heading}</span>
               </h1>
               {shown && (

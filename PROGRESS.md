@@ -371,3 +371,16 @@ The user asked for a more attractive, modern UI and chose "Bold & colourful", ke
   - Field focus stays grey, and keyboard focus rings stay keyboard-only, so clicking still draws no coloured border.
   - The `Logo` component takes `inverse` for use on the gradient, and each logo gets its own gradient id so several on one page don't clash.
 - **Checks**: lint clean; 1,412 frontend tests and all 8 browser tests pass; `make verify-clean` passes. Checked in the browser at 1440×900 in light and dark mode: dashboard, editor and sign-up.
+
+## 0.0.19: pick your accent colour (2026-12-22)
+
+The user asked for more colours than orange, chosen by each user.
+
+- Eight accents in `frontend/src/lib/accents.ts`: Ember (the original orange, still the default), Amber, Ruby, Berry, Violet, Ocean, Forest and Graphite.
+  - Each accent has a 50–900 scale (Ember's own, the others from Tailwind's colour families) and a three-stop gradient for light and dark mode.
+- Tailwind's `brand-*` colours, the brand gradients, the glow shadow, the page background washes, the editor's text-field ring and the logo now read CSS variables. Switching accent changes `data-accent` on `<html>` and nothing else.
+- The variables are in `frontend/src/styles/accents.css`, generated from `accents.ts` by `tests/accents.test.ts`. That test fails if the file is out of date; `npx vitest run tests/accents.test.ts -u` rewrites it. The same test checks that white text stays at 4.5:1 or better on every gradient stop, and on `brand-600`/`brand-700` used as text. Where a family's 600 is too light (Ember, Amber, Berry, Forest), the next darker step takes its place.
+- **Where to pick:** the Theme menu in the header, below Light/Dark/System, or Settings → Appearance.
+- **Saving (simplest choice):** the pick is saved in this browser (`mf-accent` in localStorage), like the light/dark choice, and the pre-paint script in `index.html` applies it before the first paint. It isn't stored on the account, so another browser starts on Ember.
+- Map thumbnails without a picture keep their own per-map colours, and map themes are unchanged.
+- **Checks:** lint clean; 1,419 frontend tests (new: accent contrast, the generated stylesheet, the store, the Settings picker) and 8 browser tests pass; `make verify-clean` passes. In the browser I tried Ocean (light) and Forest (dark, after a reload) on the dashboard and in the editor.

@@ -103,7 +103,7 @@ _Placeholders: add your own captures to `docs/screenshots/`._
 
 ## Versions
 
-The app uses the Plus Jakarta Sans typeface, bundled with the frontend so it needs no outside requests, and follows your system's light or dark mode unless you pick one in the Theme menu.
+The app uses the Plus Jakarta Sans typeface, bundled with the frontend so it needs no outside requests, and follows your system's light or dark mode unless you pick one in the Theme menu. The same menu (or Settings → Appearance) sets the accent colour, from eight: Ember (the default orange), Amber, Ruby, Berry, Violet, Ocean, Forest and Graphite. Both choices are saved in your browser.
 
 Every change gets a new version number: `0.0.1` to `0.0.6` were build phases 1–6, and each change since has its own (the current version is the first entry in `frontend/src/features/whatsnew/releases.ts`). In the app, account menu → **What's new** lists every version and what it brought, and a dot on the account menu marks a version you haven't looked at yet. `GET /api/health` and `/api/config` report the server's version.
 

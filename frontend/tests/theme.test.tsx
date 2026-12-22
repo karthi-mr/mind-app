@@ -95,3 +95,38 @@ describe("theme preference", () => {
     expect(screen.getByRole("button", { name: "Theme: Dark" })).toBeInTheDocument();
   });
 });
+
+describe("accent colour", () => {
+  it("defaults to Ember, saves a pick and puts it on the page", async () => {
+    fakeSystem(false);
+    const store = await loadStore();
+    expect(store.getState().accent).toBe("ember");
+    store.getState().setAccent("ocean");
+    expect(store.getState().accent).toBe("ocean");
+    expect(localStorage.getItem("mf-accent")).toBe("ocean");
+    expect(document.documentElement.dataset.accent).toBe("ocean");
+  });
+
+  it("restores the saved accent and ignores unknown ones", async () => {
+    fakeSystem(false);
+    localStorage.setItem("mf-accent", "forest");
+    let store = await loadStore();
+    expect(store.getState().accent).toBe("forest");
+    store.getState().setAccent("not-a-colour");
+    expect(store.getState().accent).toBe("forest");
+    localStorage.setItem("mf-accent", "plaid");
+    store = await loadStore();
+    expect(store.getState().accent).toBe("ember");
+  });
+
+  it("can be picked from the Settings swatches", async () => {
+    fakeSystem(false);
+    await loadStore();
+    const { AccentPicker } = await import("@/components/AccentPicker");
+    const { render } = await import("@testing-library/react");
+    render(<AccentPicker />);
+    await userEvent.click(screen.getByRole("radio", { name: "Violet" }));
+    expect(screen.getByRole("radio", { name: "Violet" })).toHaveAttribute("aria-checked", "true");
+    expect(document.documentElement.dataset.accent).toBe("violet");
+  });
+});
