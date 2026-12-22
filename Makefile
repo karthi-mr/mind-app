@@ -3,15 +3,16 @@ COMPOSE_DEV  := docker compose -f docker-compose.yml -f docker-compose.dev.yml
 BACKUP_DIR   := backups
 # A throwaway copy of the production stack with its own containers and volumes, so checking a
 # clean build never touches the data in the main "mindforge" stack.
-VERIFY       := docker compose -p mindforge-verify
+VERIFY       := BACKUP_LOCATION=throwaway-backups docker compose -p mindforge-verify
 VERIFY_PORT  ?= 8099
 
-.PHONY: help env up dev down logs migrate test test-backend test-frontend lint version-check seed backup-db restore-db cleanup-uploads set-password admin verify-clean verify-down e2e
+.PHONY: help env up dev down logs migrate test test-backend test-frontend lint version-check seed backup-db restore-db backup-now restore-uploads cleanup-uploads set-password reset-two-step admin verify-clean verify-down e2e
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
 
 env: ## Create .env from .env.example with a random JWT secret (if .env is missing)
+	@mkdir -p $(BACKUP_DIR)
 	@test -f .env || (sed "s/^JWT_SECRET=.*/JWT_SECRET=$$(openssl rand -hex 32)/" .env.example > .env && echo "created .env")
 
 up: env ## Build and start the production stack (http://localhost:$$APP_PORT)
@@ -65,6 +66,19 @@ restore-db: ## Replace the database with a backup: make restore-db FILE=backups/
 	$(COMPOSE) exec -T db sh -c 'pg_restore -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --clean --if-exists --no-owner' < $(FILE)
 	$(COMPOSE) start backend
 	@echo "Restored $(FILE)."
+
+backup-now: ## Back up the database and uploads to ./backups/auto now (also happens by itself every day)
+	$(COMPOSE) exec -T backup sh /backup.sh once
+
+restore-uploads: ## Put uploaded files back from a backup: make restore-uploads FILE=backups/auto/uploads-<time>.tar.gz
+	@test -n "$(FILE)" || { echo "Usage: make restore-uploads FILE=backups/auto/uploads-<time>.tar.gz"; exit 1; }
+	@test -f "$(FILE)" || { echo "No such file: $(FILE)"; exit 1; }
+	$(COMPOSE) exec -T backend tar -xzf - -C /data/uploads --no-overwrite-dir < $(FILE)
+	@echo "Restored the files in $(FILE); files added since then were left alone."
+
+reset-two-step: ## Turn two-step sign-in off for someone who lost their phone and recovery codes: make reset-two-step EMAIL=you@example.com
+	@test -n "$(EMAIL)" || { echo "Usage: make reset-two-step EMAIL=you@example.com"; exit 1; }
+	$(COMPOSE) exec backend python -m app.cli reset-two-step --email "$(EMAIL)"
 
 admin: ## Make an account an administrator: make admin EMAIL=you@example.com (REVOKE=1 to undo)
 	@test -n "$(EMAIL)" || { echo "Usage: make admin EMAIL=you@example.com [REVOKE=1]"; exit 1; }

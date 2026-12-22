@@ -34,6 +34,7 @@ from app.routers import (
     tasks,
     teams,
     templates,
+    two_step,
     versions,
 )
 from app.services.reminders import send_due_reminders
@@ -110,6 +111,7 @@ def create_app() -> FastAPI:
     api = APIRouter(prefix="/api")
     api.include_router(health.router)
     api.include_router(auth.router)
+    api.include_router(two_step.router)
     api.include_router(maps.router)
     api.include_router(sheets.router)
     api.include_router(attachments.router)

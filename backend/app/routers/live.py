@@ -12,12 +12,11 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.config import get_settings
 from app.db import SessionLocal
-from app.deps import ACCESS_COOKIE
 from app.errors import ApiError
 from app.models import User
 from app.services.access import map_access
 from app.services.live import Peer, color_for, rooms
-from app.services.security import token_claims
+from app.services.security import ACCESS_COOKIE, token_claims
 
 router = APIRouter(tags=["live"])
 

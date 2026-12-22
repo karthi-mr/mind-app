@@ -6,10 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_session
 from app.errors import ApiError
 from app.models import User
-from app.services.security import token_claims
-
-ACCESS_COOKIE = "mf_access"
-REFRESH_COOKIE = "mf_refresh"
+from app.services.security import ACCESS_COOKIE, token_claims
 
 DbSession = Annotated[AsyncSession, Depends(get_session)]
 

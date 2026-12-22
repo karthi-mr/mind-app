@@ -59,7 +59,7 @@ export function ZoomControls() {
         <Crosshair className="h-4 w-4" />
       </button>
       <button
-        className={`${btn} ${minimap ? "bg-brand-gradient text-white hover:text-white" : ""}`}
+        className={`${btn} max-md:hidden ${minimap ? "bg-brand-gradient text-white hover:text-white" : ""}`}
         onClick={() => setMinimap(!minimap)}
         aria-label={minimap ? "Hide minimap" : "Show minimap"}
         aria-pressed={minimap}

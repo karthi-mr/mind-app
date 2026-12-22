@@ -14,14 +14,18 @@ class SlidingWindowLimiter:
         self.window = window_seconds
         self._hits: dict[str, deque[float]] = defaultdict(deque)
 
-    def hit(self, key: str, limit: int) -> bool:
+    def full(self, key: str, limit: int) -> bool:
+        """Whether `key` has used up its limit; doesn't count as a hit."""
         now = time.monotonic()
         hits = self._hits[key]
         while hits and now - hits[0] > self.window:
             hits.popleft()
-        if len(hits) >= limit:
+        return len(hits) >= limit
+
+    def hit(self, key: str, limit: int) -> bool:
+        if self.full(key, limit):
             return False
-        hits.append(now)
+        self._hits[key].append(time.monotonic())
         return True
 
     def reset(self) -> None:

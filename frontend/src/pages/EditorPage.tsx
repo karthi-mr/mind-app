@@ -15,6 +15,7 @@ import { MembersDialog } from "@/features/share/MembersDialog";
 import { useLive } from "@/features/live/useLive";
 import { AiStatusPill } from "@/features/ai/AiMenu";
 import { useThumbnail } from "@/features/editor/useThumbnail";
+import { TouchBar } from "@/features/editor/TouchBar";
 import { SheetTabs } from "@/features/editor/SheetTabs";
 import { useSheetNav } from "@/features/editor/sheetNav";
 import { sheetsKey, useSheets } from "@/features/editor/useSheets";
@@ -237,7 +238,7 @@ export function EditorPage() {
   const switching = wanted !== loadedSheetId;
 
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-dvh flex-col">
       {!zen && (
         <EditorTopBar
           mapId={mapId}
@@ -286,6 +287,7 @@ export function EditorPage() {
               </div>
             )}
           </main>
+          {view === "map" && <TouchBar />}
           {!zen && <SheetTabs actions={sheets} />}
         </div>
         {!zen && (

@@ -5,6 +5,7 @@ import { Navigate } from "react-router-dom";
 import {
   type AdminUser,
   formatBytes,
+  useAdminBackups,
   useAdminStats,
   useAdminUsers,
   useUpdateAdminUser,
@@ -26,6 +27,69 @@ function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: s
         <div className="text-xs text-slate-500">{label}</div>
       </div>
     </div>
+  );
+}
+
+const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+function Backups() {
+  const { data, isError } = useAdminBackups();
+  const latest = data?.items[0];
+  const every =
+    data?.every_hours === 24
+      ? "every day"
+      : `every ${data?.every_hours} hour${data?.every_hours === 1 ? "" : "s"}`;
+  return (
+    <section aria-labelledby="admin-backups" className="card p-4">
+      <h2 id="admin-backups" className="text-base font-semibold">
+        Backups
+      </h2>
+      {isError && <p className="mt-1 text-sm text-red-600">Couldn&apos;t check the backups.</p>}
+      {data && !data.enabled && (
+        <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
+          Automatic backups are off. Set BACKUP_EVERY_HOURS in .env to turn them on.
+        </p>
+      )}
+      {data?.enabled && (
+        <p className="mt-1 text-sm text-slate-500">
+          The database and every uploaded file are saved {every} to the backups/auto folder on the
+          server; the latest {data.keep} are kept. The README explains how to restore one.
+        </p>
+      )}
+      {data?.enabled && (data.overdue || data.last_error) && (
+        <p
+          role="alert"
+          className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
+        >
+          {data.last_error
+            ? `The last backup failed: ${data.last_error}.`
+            : latest
+              ? "No backup has been made for a while."
+              : "No backup has been made yet."}{" "}
+          If this doesn&apos;t clear up by itself, look at the backup service&apos;s logs.
+        </p>
+      )}
+      {latest && (
+        <p className="mt-3 text-sm">
+          <span className="font-semibold">Latest:</span>{" "}
+          {timeFormat.format(new Date(latest.created_at))} · {formatBytes(latest.size)}
+        </p>
+      )}
+      {data && data.items.length > 1 && (
+        <details className="mt-2 text-sm">
+          <summary className="cursor-pointer font-medium">All {data.items.length} backups</summary>
+          <ul className="mt-2 space-y-1">
+            {data.items.map((b) => (
+              <li key={b.name} className="flex flex-wrap gap-x-3">
+                <span>{timeFormat.format(new Date(b.created_at))}</span>
+                <span className="tabular-nums text-slate-500">{formatBytes(b.size)}</span>
+                <span className="break-all font-mono text-xs text-slate-500">{b.name}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
   );
 }
 
@@ -110,6 +174,8 @@ export function AdminPage() {
           value={s ? formatBytes(s.storage_bytes) : "…"}
         />
       </section>
+
+      <Backups />
 
       <section aria-labelledby="admin-accounts" className="card overflow-hidden">
         <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-4 dark:border-slate-800">

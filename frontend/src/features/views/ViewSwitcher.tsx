@@ -15,7 +15,7 @@ export function ViewSwitcher() {
   const setView = useViewStore((s) => s.setView);
   return (
     <div
-      className="flex items-center gap-0.5 rounded-full bg-slate-100/90 p-1 dark:bg-white/[0.06]"
+      className="flex shrink-0 items-center gap-0.5 rounded-full bg-slate-100/90 p-1 dark:bg-white/[0.06]"
       role="tablist"
       aria-label="View"
     >

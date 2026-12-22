@@ -21,9 +21,11 @@ export function useMe() {
 export interface LoginInput {
   email: string;
   password: string;
+  /** From the authenticator app, or a recovery code, when two-step sign-in is on. */
+  code?: string;
 }
 
-export interface RegisterInput extends LoginInput {
+export interface RegisterInput extends Omit<LoginInput, "code"> {
   display_name: string;
 }
 
@@ -94,6 +96,54 @@ export function useChangePassword() {
       api<User>("/auth/password", { method: "POST", body: json(input) }),
     onSuccess: (user) => qc.setQueryData(meKey, user),
   });
+}
+
+export interface TwoStepStatus {
+  enabled_at: string | null;
+  recovery_codes_left: number;
+}
+
+const twoStepKey = ["auth", "two-step"] as const;
+
+export function useTwoStep() {
+  return useQuery({
+    queryKey: twoStepKey,
+    queryFn: () => api<TwoStepStatus>("/auth/two-step"),
+  });
+}
+
+/** Starting setup, turning it on or off, and new recovery codes. */
+export function useTwoStepActions() {
+  const qc = useQueryClient();
+  const changed = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: twoStepKey }),
+      qc.invalidateQueries({ queryKey: meKey }),
+    ]);
+  const post = <T>(path: string, input: { password?: string; code?: string }) =>
+    api<T>(`/auth/two-step/${path}`, { method: "POST", body: json(input) });
+  return {
+    // The answers hold secrets: gcTime 0 drops them as soon as the page lets go.
+    setup: useMutation({
+      gcTime: 0,
+      mutationFn: (password: string) => post<{ secret: string; qr: string }>("setup", { password }),
+    }),
+    enable: useMutation({
+      gcTime: 0,
+      mutationFn: (code: string) => post<{ recovery_codes: string[] }>("enable", { code }),
+      onSuccess: changed,
+    }),
+    newCodes: useMutation({
+      gcTime: 0,
+      mutationFn: (input: { password: string; code: string }) =>
+        post<{ recovery_codes: string[] }>("recovery-codes", input),
+      onSuccess: changed,
+    }),
+    disable: useMutation({
+      mutationFn: (input: { password: string; code: string }) => post<void>("disable", input),
+      onSuccess: changed,
+    }),
+  };
 }
 
 /** Ends every session, this one included. */

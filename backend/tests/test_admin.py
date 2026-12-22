@@ -1,11 +1,14 @@
 """Administration: the first account is the administrator; accounts can be disabled."""
 
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from httpx import ASGITransport, AsyncClient
 
 from app.cli import main as cli
+from app.config import get_settings
 from app.main import app
 from tests.conftest import register
 from tests.test_sheets import _new_map
@@ -84,3 +87,33 @@ async def test_cli_makes_and_unmakes_administrators(
     assert not await _set_admin("nobody@example.com", True)
     with pytest.raises(SystemExit):
         cli(["admin"])  # --email is required
+
+
+async def test_backup_status(
+    auth_client: AsyncClient,
+    other: AsyncClient,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(get_settings(), "backup_dir", str(tmp_path))
+    assert (await other.get("/api/admin/backups")).status_code == 403
+    out = (await auth_client.get("/api/admin/backups")).json()
+    assert out["enabled"] and out["overdue"] and out["items"] == []
+
+    auto = tmp_path / "auto"
+    auto.mkdir()
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    (auto / f"mindforge-{stamp}.dump").write_bytes(b"x" * 100)
+    (auto / f"uploads-{stamp}.tar.gz").write_bytes(b"x" * 50)
+    (auto / "mindforge-20200101-000000.dump").write_bytes(b"x")
+    (auto / "mindforge-20200102-000000.dump.partial").write_bytes(b"x")
+    (auto / "last-error").write_text("disk full\n")
+    out = (await auth_client.get("/api/admin/backups")).json()
+    assert not out["overdue"] and out["last_error"] == "disk full"
+    assert [(b["name"][:14], b["size"]) for b in out["items"]] == [
+        (f"mindforge-{stamp[:4]}", 150),
+        ("mindforge-2020", 1),
+    ]
+    monkeypatch.setattr(get_settings(), "backup_every_hours", 0)
+    out = (await auth_client.get("/api/admin/backups")).json()
+    assert not out["enabled"] and not out["overdue"]

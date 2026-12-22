@@ -30,6 +30,8 @@ services:
       AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-10}
     volumes:
       - uploads:/data/uploads
+      # Only to show the latest backups on the Administration page.
+      - ${BACKUP_LOCATION:-./backups}:/backups:ro
     depends_on:
       db:
         condition: service_healthy
@@ -39,6 +41,27 @@ services:
       timeout: 5s
       retries: 6
       start_period: 15s
+
+  # Automatic backups of the database and uploads (see ops/backup.sh). The same Postgres
+  # version as `db`, so its dumps always restore there.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    init: true
+    entrypoint: ["sh", "/backup.sh"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./ops/backup.sh:/backup.sh:ro
+      - uploads:/data/uploads:ro
+      - ${BACKUP_LOCATION:-./backups}:/backups
+    depends_on:
+      db:
+        condition: service_healthy
 
   frontend:
     build:
@@ -54,3 +77,5 @@ services:
 volumes:
   db-data:
   uploads:
+  # Used only by the throwaway copy (`make verify-clean`), via BACKUP_LOCATION.
+  throwaway-backups:

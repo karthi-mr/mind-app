@@ -451,3 +451,20 @@ Migration `0007` adds `templates.team_id` (cascades when the team is deleted).
   - New tests cover rolling dates (month ends, missed intervals, start dates), the RRULE, team templates (listing, using, permissions, deleting), activity (visibility, others only, paging), topic links and the highlight, and statistics.
   - Checked in the browser on the demo account: the Activity page, opening a link to "Design" (selected and glowing), and Statistics on "Styling check" (20 topics, word cloud).
   - Backed up the database to `backups/mindforge-20261222-150900.dump` before the rebuild; 2 accounts and 9 maps before and after (the ninth, "Meeting notes", was created from the owner's account earlier today).
+
+## 0.0.23: automatic backups, two-step sign-in and editing by touch (2026-12-22)
+
+Migration `0008` adds `users.totp_secret`, `totp_enabled_at`, `totp_last_step` and `recovery_codes`.
+
+- **Automatic backups** (`ops/backup.sh`, the `backup` service):
+  - It runs in its own container with the same Postgres image as the database, because `pg_dump` in the backend image would be another version and its dumps might not restore.
+  - Backups go to `./backups/auto` on the host, so they survive `docker compose down -v`. The interval counts from the newest backup and is checked every 10 minutes, rather than running at a fixed hour, because a laptop may be asleep then.
+  - Files are readable only by their owner (mode 0600): dumps hold password hashes and two-step secrets.
+  - The backend mounts the folder read-only and reports names, sizes and the last error to administrators (`GET /api/admin/backups`).
+  - The `mindforge-verify` copy writes to a volume of its own, never to `./backups`.
+- **Two-step sign-in** (`services/two_step.py`, `routers/two_step.py`): TOTP with a one-step tolerance; a code can't be used twice. Ten recovery codes, stored as SHA-256. Five wrong codes in five minutes lock that account's codes for a while. Turning it on signs other sessions out.
+  - The secret is stored unencrypted in the database. There's no setting to require two-step sign-in for everyone. `make set-password` leaves it on; `make reset-two-step` turns it off.
+- **Touch** (`canvas/MapCanvas.tsx`, `features/editor/TouchBar.tsx`): one finger always pans unless it starts on a topic that's already selected, so moving around never rearranges the map. Two fingers pinch. Box selection stays mouse-only. On small screens the inspector starts closed, and opening it isn't remembered; the minimap is hidden. Below 1280px the editor's top bar has two rows; before, its buttons squeezed the map's title to nothing at 1024px.
+- **Checks**:
+  - Lint is clean. 208 backend tests, 1,457 frontend tests and 11 browser tests pass, and the clean-build check passes. The new browser tests build a map by touch at a phone's size and go through two-step sign-in, including a recovery code.
+  - On the throwaway copy: made real backups, checked that the oldest beyond 14 are removed and unrelated files are kept, restored a dump into a new database with identical content, restored the uploads archive, and confirmed a failed backup is reported and leaves the older ones alone.

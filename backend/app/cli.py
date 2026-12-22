@@ -3,6 +3,7 @@
 python -m app.cli cleanup-uploads [--grace-days N]
 python -m app.cli set-password --email you@example.com   (asks for the new password)
 python -m app.cli admin --email you@example.com [--revoke]
+python -m app.cli reset-two-step --email you@example.com
 """
 
 import argparse
@@ -16,6 +17,7 @@ from sqlalchemy import func, select
 from app.db import SessionLocal
 from app.models import User
 from app.services.account import set_password
+from app.services.two_step import turn_off
 from app.services.upload_cleanup import UNUSED_UPLOAD_GRACE, delete_unused_uploads
 from app.storage import get_storage
 
@@ -36,6 +38,16 @@ async def _set_admin(email: str, admin: bool) -> bool:
         if user is None:
             return False
         user.is_admin = admin
+        await session.commit()
+        return True
+
+
+async def _reset_two_step(email: str) -> bool:
+    async with SessionLocal() as session:
+        user = await session.scalar(select(User).where(func.lower(User.email) == email.lower()))
+        if user is None:
+            return False
+        turn_off(user)
         await session.commit()
         return True
 
@@ -64,7 +76,14 @@ def main(argv: list[str] | None = None) -> None:
     admin = sub.add_parser("admin", help="Make an account an administrator (or not)")
     admin.add_argument("--email", required=True)
     admin.add_argument("--revoke", action="store_true", help="Take administration away")
+    two_step = sub.add_parser("reset-two-step", help="Turn two-step sign-in off for an account")
+    two_step.add_argument("--email", required=True)
     args = parser.parse_args(argv)
+    if args.command == "reset-two-step":
+        if not asyncio.run(_reset_two_step(args.email)):
+            raise SystemExit(f"No account with the email {args.email}.")
+        print(f"Two-step sign-in is off for {args.email}; the password alone signs in.")
+        return
     if args.command == "admin":
         if not asyncio.run(_set_admin(args.email, not args.revoke)):
             raise SystemExit(f"No account with the email {args.email}.")

@@ -21,6 +21,7 @@ from app import models  # noqa: E402, F401
 from app.db import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.services.rate_limit import auth_limiter  # noqa: E402
+from app.services.two_step import wrong_codes  # noqa: E402
 
 
 async def _ensure_test_database() -> None:
@@ -55,6 +56,7 @@ async def _clean_db() -> AsyncIterator[None]:
         names = ", ".join(t.name for t in reversed(Base.metadata.sorted_tables))
         await conn.execute(text(f"TRUNCATE {names} CASCADE"))
     auth_limiter.reset()
+    wrong_codes.reset()
 
 
 @pytest.fixture

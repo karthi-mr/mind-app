@@ -28,6 +28,22 @@ export function useAdminStats() {
   return useQuery({ queryKey: ["admin", "stats"], queryFn: () => api<AdminStats>("/admin/stats") });
 }
 
+export interface AdminBackups {
+  enabled: boolean;
+  every_hours: number;
+  keep: number;
+  overdue: boolean;
+  last_error: string | null;
+  items: { name: string; created_at: string; size: number }[];
+}
+
+export function useAdminBackups() {
+  return useQuery({
+    queryKey: ["admin", "backups"],
+    queryFn: () => api<AdminBackups>("/admin/backups"),
+  });
+}
+
 export function useAdminUsers(q: string) {
   return useQuery({
     queryKey: ["admin", "users", q],

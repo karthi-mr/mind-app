@@ -42,7 +42,8 @@ export function Minimap({ background, topicColor }: { background: string; topicC
 
   return (
     <div
-      className="card absolute bottom-4 left-4 overflow-hidden rounded-2xl p-0 shadow-lift"
+      // No room for it on a phone, where it would sit under the zoom bar.
+      className="card absolute bottom-4 left-4 overflow-hidden rounded-2xl p-0 shadow-lift max-md:hidden"
       style={{ background }}
     >
       <svg

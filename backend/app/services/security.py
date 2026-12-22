@@ -5,11 +5,16 @@ from typing import Literal
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
+from fastapi import Response
 
 from app.config import get_settings
+from app.models import User
 
 # "share": unlocks one password-protected share link (the subject is the link id).
 TokenType = Literal["access", "refresh", "share"]
+
+ACCESS_COOKIE = "mf_access"
+REFRESH_COOKIE = "mf_refresh"
 
 SHARE_UNLOCK_LIFETIME = timedelta(hours=12)
 
@@ -68,3 +73,22 @@ def decode_token(token: str, expected_type: TokenType) -> uuid.UUID | None:
     """Return the subject id if the token is valid and of the expected type, else None."""
     claims = token_claims(token, expected_type)
     return claims[0] if claims else None
+
+
+def set_auth_cookies(response: Response, user: User) -> None:
+    settings = get_settings()
+    common = {"httponly": True, "secure": settings.cookie_secure, "samesite": "lax"}
+    response.set_cookie(
+        ACCESS_COOKIE,
+        create_token(user.id, "access", user.token_version),
+        max_age=settings.access_token_minutes * 60,
+        path="/api",
+        **common,  # type: ignore[arg-type]
+    )
+    response.set_cookie(
+        REFRESH_COOKIE,
+        create_token(user.id, "refresh", user.token_version),
+        max_age=settings.refresh_token_days * 86400,
+        path="/api/auth",
+        **common,  # type: ignore[arg-type]
+    )

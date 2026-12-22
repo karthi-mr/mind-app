@@ -15,6 +15,8 @@ class LoginIn(BaseModel):
     # Deliberately not EmailStr: a login only needs to match a stored address.
     email: str = Field(min_length=1, max_length=320)
     password: str = Field(min_length=1, max_length=200)
+    # From the authenticator app, or a recovery code; needed when two-step sign-in is on.
+    code: str | None = Field(default=None, max_length=20)
 
 
 class Preferences(BaseModel):
@@ -43,6 +45,7 @@ class UserOut(BaseModel):
     display_name: str
     created_at: datetime
     is_admin: bool = False
+    two_step: bool = False
     preferences: Preferences = Field(default_factory=Preferences)
 
     @field_validator("preferences", mode="before")

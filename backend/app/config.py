@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     upload_dir: str = "/data/uploads"
     max_upload_mb: int = 20
 
+    # Written by the "backup" service (ops/backup.sh); the backend only reads names and sizes.
+    backup_dir: str = "/backups"
+    backup_every_hours: int = 24
+    backup_keep: int = 14
+
     auth_rate_limit_per_minute: int = 10
 
     # AI assist is off unless AI_API_KEY is set (an Anthropic API key).

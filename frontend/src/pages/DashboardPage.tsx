@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   List,
   Activity,
+  Menu as MenuIcon,
   CalendarDays,
   ListChecks,
   type LucideIcon,
@@ -155,6 +156,15 @@ export function DashboardPage() {
   const [sort, setSort] = useState<MapSort>("updated_desc");
   const [query, setQuery] = useState("");
   const [newOpen, setNewOpen] = useState(false);
+  // On a phone the sidebar is a drawer: choosing something in it, or Escape, closes it.
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => setNavOpen(false), [params]);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setNavOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
   const [teamOpen, setTeamOpen] = useState(false);
   const [openLast, setOpenLast] = useState(openLastOnStartup);
   const q = useDebounced(query, 250);
@@ -199,8 +209,37 @@ export function DashboardPage() {
     : (folderName ?? VIEWS.find((v) => v.id === view)?.label);
 
   return (
-    <div className="mx-auto flex max-w-7xl gap-10 px-4 py-10 sm:px-6">
-      <nav aria-label="Map views" className="hidden w-60 shrink-0 md:block">
+    <div className="mx-auto flex max-w-7xl gap-10 px-4 py-10 max-md:flex-col max-md:gap-5 max-md:py-5 sm:px-6">
+      <div className="flex gap-2 md:hidden">
+        <button
+          className="btn-ghost border border-slate-300 dark:border-slate-700"
+          aria-expanded={navOpen}
+          aria-controls="mf-dashboard-nav"
+          onClick={() => setNavOpen(true)}
+        >
+          <MenuIcon className="h-4 w-4" /> Menu
+        </button>
+        <button className="btn-primary flex-1" onClick={() => setNewOpen(true)}>
+          <Plus className="h-4 w-4" /> New map
+        </button>
+      </div>
+      {navOpen && (
+        <button
+          className="fixed inset-0 z-40 bg-slate-950/40 md:hidden"
+          aria-label="Close menu"
+          onClick={() => setNavOpen(false)}
+        />
+      )}
+      <nav
+        id="mf-dashboard-nav"
+        aria-label="Map views"
+        className={clsx(
+          "w-60 shrink-0 md:block",
+          navOpen
+            ? "max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:w-72 max-md:overflow-y-auto max-md:bg-slate-50 max-md:p-4 max-md:shadow-lift max-md:dark:bg-slate-900"
+            : "max-md:hidden",
+        )}
+      >
         <button className="btn-primary mb-2 w-full py-3 text-base" onClick={() => setNewOpen(true)}>
           <Plus className="h-5 w-5" /> New map
         </button>
@@ -388,13 +427,6 @@ export function DashboardPage() {
               className="btn-ghost md:hidden"
               compact
             />
-            <button
-              className="btn-primary md:hidden"
-              onClick={() => setNewOpen(true)}
-              aria-label="New map"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
           </div>
 
           {view === "trash" && (

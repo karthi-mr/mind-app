@@ -35,6 +35,7 @@ describe("administration", () => {
     mockFetch((url, init) => {
       if (url.endsWith("/auth/me")) return { status: 200, body: { ...sampleUser, is_admin: true } };
       if (url.endsWith("/admin/stats")) return { status: 200, body: stats };
+      if (url.endsWith("/admin/backups")) return { status: 404 };
       if (url.includes("/admin/users/u2") && init?.method === "PATCH") {
         patches.push(JSON.parse(String(init.body)));
         disabled = "2026-12-22T00:00:00Z";
@@ -67,6 +68,31 @@ describe("administration", () => {
     // There's nothing to change on your own row.
     const mine = screen.getByText("(you)").closest("tr") as HTMLElement;
     expect(within(mine).queryByRole("button")).toBeNull();
+  });
+
+  it("shows the latest backup, and warns when one failed", async () => {
+    const backups = {
+      enabled: true,
+      every_hours: 24,
+      keep: 14,
+      overdue: false,
+      last_error: null as string | null,
+      items: [{ name: "mindforge-1.dump", created_at: "2026-12-22T00:00:00Z", size: 2048 }],
+    };
+    mockFetch((url) => {
+      if (url.endsWith("/auth/me")) return { status: 200, body: { ...sampleUser, is_admin: true } };
+      if (url.endsWith("/admin/stats")) return { status: 200, body: stats };
+      if (url.endsWith("/admin/backups")) return { status: 200, body: backups };
+      return { status: 200, body: [] };
+    });
+    const { unmount } = renderWithProviders(<AppRoutes />, "/admin");
+    expect(await screen.findByText(/2\.0 KB/)).toBeInTheDocument();
+    expect(screen.getByText(/saved every day/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    unmount();
+    backups.last_error = "the database couldn't be read";
+    renderWithProviders(<AppRoutes />, "/admin");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/The last backup failed: the data/);
   });
 
   it("sends everyone else back to the dashboard", async () => {

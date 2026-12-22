@@ -4,18 +4,20 @@ The first account on a new server is its administrator; `make admin EMAIL=…` m
 REVOKE=1 unmakes) others. Administrators see each account's totals, never its maps.
 """
 
+import asyncio
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 
+from app.config import get_settings
 from app.deps import AdminUser, DbSession
 from app.errors import ApiError
 from app.models import Attachment, Map, Team, User
-from app.services import map_ops
+from app.services import backups, map_ops
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -66,6 +68,40 @@ async def stats(_: AdminUser, session: DbSession) -> StatsOut:
         ),
         teams=await count(select(func.count()).select_from(Team)),
         storage_bytes=await count(select(func.coalesce(func.sum(Attachment.size), 0))),
+    )
+
+
+class BackupOut(BaseModel):
+    name: str
+    created_at: datetime
+    # The database dump and the uploaded files together.
+    size: int
+
+
+class BackupsOut(BaseModel):
+    enabled: bool
+    every_hours: int
+    keep: int
+    # No good backup for two whole intervals (or never): something needs a look.
+    overdue: bool
+    last_error: str | None
+    items: list[BackupOut]
+
+
+@router.get("/backups", response_model=BackupsOut)
+async def list_backups(_: AdminUser) -> BackupsOut:
+    settings = get_settings()
+    state = await asyncio.to_thread(backups.read, settings.backup_dir)
+    enabled = settings.backup_every_hours > 0
+    newest = state.items[0].created_at if state.items else None
+    limit = timedelta(hours=2 * settings.backup_every_hours)
+    return BackupsOut(
+        enabled=enabled,
+        every_hours=settings.backup_every_hours,
+        keep=settings.backup_keep,
+        overdue=enabled and (newest is None or map_ops.now() - newest > limit),
+        last_error=state.last_error,
+        items=[BackupOut(name=b.name, created_at=b.created_at, size=b.size) for b in state.items],
     )
 
 

@@ -12,6 +12,7 @@ import {
 } from "@/api/auth";
 import { AccentPicker } from "@/components/AccentPicker";
 import { CalendarFeed } from "@/components/CalendarFeed";
+import { TwoStepSettings } from "@/components/TwoStepSettings";
 import { toast } from "@/components/toastStore";
 import type { User } from "@/types/api";
 import { saveBlob } from "@/io/download";
@@ -293,6 +294,12 @@ export function SettingsPage() {
       </Section>
       <Section title="Password" description="Changing it signs you out on every other device.">
         <PasswordForm />
+      </Section>
+      <Section
+        title="Two-step sign-in"
+        description="Ask for a code from an app on your phone as well as your password, so a stolen password isn't enough."
+      >
+        <TwoStepSettings />
       </Section>
       <Section
         title="Sessions"

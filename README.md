@@ -40,7 +40,10 @@ Want a demo account? Run `make seed`, then sign in as `demo@example.com` / `demo
 | `make seed` | Create the demo user and a sample map |
 | `make backup-db` | `pg_dump` (custom format) into `./backups/` |
 | `make restore-db FILE=backups/<name>.dump` | Replace the database with a backup. Asks you to type `restore` first, because it overwrites every account and map |
+| `make backup-now` | Make an automatic-style backup (database and uploads) in `./backups/auto` right now |
+| `make restore-uploads FILE=backups/auto/uploads-<time>.tar.gz` | Put uploaded files back from a backup; files added since then are left alone |
 | `make set-password EMAIL=you@example.com` | Set a new password for an account from the terminal (for a forgotten password; there's no email reset). It asks for the password twice and signs that account out everywhere |
+| `make reset-two-step EMAIL=you@example.com` | Turn two-step sign-in off for someone who lost both their phone and their recovery codes |
 | `make admin EMAIL=you@example.com` | Make an account an administrator (`REVOKE=1` takes it away). The first account on a new server is one already |
 | `make cleanup-uploads` | Delete uploads no sheet or saved version refers to and that are older than 7 days (this also runs by itself once a day) |
 | `make e2e` | Browser tests (Playwright + axe accessibility checks) in the Playwright Docker image, against a separate empty copy of the app on `VERIFY_PORT`; your data is never touched. Reports go to `frontend/e2e/playwright-report/` |
@@ -48,7 +51,15 @@ Want a demo account? Run `make seed`, then sign in as `demo@example.com` / `demo
 
 > `docker compose down -v` deletes the database and uploads volumes, which means every account and map. Use `make down` to stop the app, and `make verify-clean` to test a fresh install.
 
-Restore a backup with `make restore-db FILE=backups/<file>.dump` (it stops the backend, restores, and starts it again).
+## Backups
+
+The `backup` service ([ops/backup.sh](ops/backup.sh)) saves the database and every uploaded file to `./backups/auto` once a day, and shortly after the app first starts. A computer that was off or asleep catches up when it's back. Each backup is a pair with the same UTC time: `mindforge-<time>.dump` and `uploads-<time>.tar.gz`. A dump has to pass a check before it counts, and the oldest ones beyond 14 are deleted only after a new one succeeds. Change how often and how many with `BACKUP_EVERY_HOURS` (0 turns it off) and `BACKUP_KEEP`.
+
+Administrators see the latest backup, and any problem, on the Administration page. `docker compose logs backup` has the details.
+
+The folder is on your disk, not in a Docker volume, so it survives even `docker compose down -v`. It doesn't survive losing the disk: copy `backups/` somewhere else now and then, and keep the copy private, because it holds everyone's maps, password hashes and two-step secrets.
+
+To restore: `make restore-db FILE=backups/auto/mindforge-<time>.dump` (it asks first, stops the backend, restores, and starts it again), then `make restore-uploads FILE=backups/auto/uploads-<time>.tar.gz` for the files. Dumps made by hand with `make backup-db` go to `./backups` and are never deleted automatically.
 
 ## Architecture
 
@@ -57,11 +68,12 @@ browser ──► frontend (nginx :80, host APP_PORT)
               ├── /        → built React SPA
               └── /api/*   → backend (uvicorn :8000) ──► db (postgres:16, volume db-data)
                                    └── uploads volume at /data/uploads
+backup (daily pg_dump + uploads archive) ──► ./backups/auto on the host
 ```
 
 - API docs (OpenAPI): http://localhost:8080/api/docs
 - Health: `GET /api/health` (liveness + db check)
-- Auth: email + password (argon2), with JWT access and refresh tokens in httpOnly cookies (`mf_access` on `/api`, `mf_refresh` on `/api/auth`). The frontend refreshes silently on a 401.
+- Auth: email + password (argon2), with JWT access and refresh tokens in httpOnly cookies (`mf_access` on `/api`, `mf_refresh` on `/api/auth`). The frontend refreshes silently on a 401. Optional two-step sign-in adds a TOTP code (RFC 6238) or a recovery code.
 - Errors always look like `{"error": {"code", "message", "details"}}`.
 - Logs are structured JSON on stdout.
 
@@ -70,6 +82,7 @@ browser ──► frontend (nginx :80, host APP_PORT)
 ```
 backend/    FastAPI app (app/), Alembic migrations, pytest suite
 frontend/   Vite + React app (src/), Vitest suite (tests/), nginx.conf
+ops/        backup script
 docker-compose.yml       production stack
 docker-compose.dev.yml   development override
 ```
@@ -86,6 +99,7 @@ Every setting is in [.env.example](.env.example). The important ones:
 | `COOKIE_SECURE` | Set to `true` when serving over HTTPS |
 | `CORS_ORIGINS` | Comma-separated allowed origins |
 | `MAX_UPLOAD_MB` | Upload size limit (used from Phase 3) |
+| `BACKUP_EVERY_HOURS` / `BACKUP_KEEP` | How often to back up (default 24; 0 is off) and how many to keep (default 14) |
 | `AI_API_KEY` | Optional Anthropic API key. AI assist stays hidden while it is empty |
 | `AI_MODEL` | Claude model for AI assist (default `claude-opus-5-5`) |
 | `AI_EFFORT` | How much the model thinks: `low` (default, quickest), `medium`, `high`, `xhigh` or `max` |
@@ -137,7 +151,15 @@ Browsers only allow this over **https** or on **localhost**: `http://localhost:8
 ## Tests
 
 - `make test`: backend pytest and frontend Vitest (unit and component tests, including layout benchmarks on a 2,000-topic map for every structure).
-- `make e2e`: Playwright in Chromium, covering sign-up, building a map with the keyboard, reload, the outline view, offline edits, opening a map offline through the service worker, My tasks, import, share links, trash/restore/empty trash, and two people editing one map at the same time (with the share notification), with axe accessibility checks (WCAG 2 A/AA; serious and critical issues fail the run).
+- `make e2e`: Playwright in Chromium, covering sign-up, building a map with the keyboard, reload, the outline view, offline edits, opening a map offline through the service worker, My tasks, import, share links, trash/restore/empty trash, and two people editing one map at the same time (with the share notification), editing by touch on a phone-sized screen, and two-step sign-in, with axe accessibility checks (WCAG 2 A/AA; serious and critical issues fail the run).
+
+
+## Phones and tablets
+
+- One finger moves around the map, wherever it starts; two fingers zoom. Tap a topic to select it, tap it twice to edit it, and drag a topic that's **already selected** to move it.
+- The bar along the bottom (on small screens, or when the main pointer is a finger) adds a subtopic or topic, edits, folds, deletes, undoes, redoes and opens the topic's details.
+- On a phone the inspector slides up from the bottom and starts closed, the editor's buttons are in a second row that scrolls sideways (windows up to 1280 pixels wide get the second row too), and the dashboard's sidebar is behind **Menu**. The minimap is hidden there.
+- To open the app from your phone, set `APP_BIND=0.0.0.0` and use your computer's address on the same network. For anything beyond a network you trust, put it behind https with `COOKIE_SECURE=true`.
 
 ## Keyboard shortcuts
 
@@ -204,6 +226,7 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
 - **Quick capture** (lightbulb in the header, or "Capture …" in the command palette): jot down ideas, one per line, without opening a map. They land as topics in a map called **Inbox** (created the first time), or in a map you pick.
 - **Links between maps**: type `[[` while editing a topic and pick a map to link to it. A map's Structure tab lists the maps that link to it (**Linked from**), and counts its topics, notes, tasks and overall task progress, for the sheet or the selected branch.
 - **Labels across maps**: the dashboard sidebar lists your labels; click one to see every topic that has it, in every map.
+- **Two-step sign-in** (Settings → Two-step sign-in): scan a QR code with an authenticator app, and signing in then needs its 6-digit code as well as the password. You get ten recovery codes, each usable once; make new ones or turn it off there with your password and a code. Turning it on signs you out on your other devices. After five wrong codes, that account's codes are refused for five minutes. Codes depend on the time, so the server's clock has to be right.
 - **Settings** (account menu, top right): change your name, email and password, sign out on every device, download all your maps as a zip of MindForge JSON files, or delete your account and everything in it.
 
 ## Import and export

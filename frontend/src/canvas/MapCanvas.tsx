@@ -63,12 +63,19 @@ const CULL_MARGIN = 200;
 
 type Gesture =
   | { kind: "pan"; sx: number; sy: number; vx: number; vy: number }
+  // One finger down: a tap runs `onTap`; moving further than a tap pans.
+  | { kind: "touch"; sx: number; sy: number; onTap: () => void }
+  | { kind: "pinch"; distance: number; x: number; y: number }
   | { kind: "press"; id: string; sx: number; sy: number; deferSelect: boolean; nudge: boolean }
   | { kind: "drag"; ids: string[]; origin: { x: number; y: number } }
   | { kind: "nudge"; id: string; sx: number; sy: number; start: { x: number; y: number } }
   | { kind: "marquee"; start: { x: number; y: number }; base: string[] }
   | { kind: "resize"; id: string; sx: number; width: number }
   | { kind: "relHandle"; id: string; index: 0 | 1 };
+
+/** A finger wobbles more than a mouse before it means to move. */
+const TOUCH_THRESHOLD = 10;
+const DOUBLE_TAP_MS = 350;
 
 interface DragView {
   ids: string[];
@@ -115,6 +122,8 @@ export function MapCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const gesture = useRef<Gesture | null>(null);
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const lastTap = useRef({ id: "", at: 0 });
   const space = useRef({ down: false, panned: false });
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [drag, setDrag] = useState<DragView | null>(null);
@@ -271,8 +280,44 @@ export function MapCanvas() {
     return screenToWorld(viewport, e.clientX - (rect?.left ?? 0), e.clientY - (rect?.top ?? 0));
   };
 
+  /** Where two fingers are: their distance apart and the point between them. */
+  const pinchOf = () => {
+    const [a, b] = [...touches.current.values()];
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!a || !b) return null;
+    return {
+      distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      x: (a.x + b.x) / 2 - (rect?.left ?? 0),
+      y: (a.y + b.y) / 2 - (rect?.top ?? 0),
+    };
+  };
+
+  /** A finger tapped a topic: select it; twice in a row edits it. */
+  const tapTopic = (id: string) => {
+    const doc = useDocStore.getState();
+    const now = Date.now();
+    const twice = lastTap.current.id === id && now - lastTap.current.at < DOUBLE_TAP_MS;
+    lastTap.current = twice ? { id: "", at: 0 } : { id, at: now };
+    doc.select([id]);
+    if (twice) doc.startEditing(id);
+  };
+
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     if (useDocStore.getState().editingId) return;
+    const touch = e.pointerType === "touch";
+    if (touch) {
+      // No imitation mouse events afterwards: they'd take focus from the text editor.
+      e.preventDefault();
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.current.size > 1) {
+        // A second finger always means pinch; whatever the first one began is dropped.
+        const pinch = pinchOf();
+        gesture.current = pinch && touches.current.size === 2 ? { kind: "pinch", ...pinch } : null;
+        setDrag(null);
+        e.currentTarget.setPointerCapture(e.pointerId);
+        return;
+      }
+    }
     focusCanvas();
     const target = e.target as Element;
     const v = useCanvasStore.getState().viewport;
@@ -340,7 +385,25 @@ export function MapCanvas() {
       return;
     }
     const boundaryEl = target.closest("[data-boundary-id]");
-    if (boundaryEl && !hitTopic) {
+    if (touch && !target.closest("[data-toggle-id]")) {
+      // One finger pans, wherever it starts. Only a topic that's already selected can be
+      // dragged, so moving around the map never rearranges it by accident.
+      if (!hitTopic || !doc0.selection.includes(hitTopic)) {
+        const boundaryId = boundaryEl?.getAttribute("data-boundary-id");
+        gesture.current = {
+          kind: "touch",
+          sx: e.clientX,
+          sy: e.clientY,
+          onTap: () => {
+            if (hitTopic) tapTopic(hitTopic);
+            else if (boundaryId) doc0.selectItem({ kind: "boundary", id: boundaryId });
+            else doc0.select([]);
+          },
+        };
+        e.currentTarget.setPointerCapture(e.pointerId);
+        return;
+      }
+    } else if (boundaryEl && !hitTopic) {
       doc0.selectItem({
         kind: "boundary",
         id: boundaryEl.getAttribute("data-boundary-id") as string,
@@ -379,11 +442,30 @@ export function MapCanvas() {
   };
 
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    if (touches.current.has(e.pointerId)) {
+      touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (gesture.current?.kind === "pinch") {
+      const before = gesture.current;
+      const now = pinchOf();
+      if (!now) return;
+      const c = useCanvasStore.getState();
+      c.panBy(now.x - before.x, now.y - before.y);
+      c.zoomAt(now.distance / before.distance, now.x, now.y);
+      gesture.current = { kind: "pinch", ...now };
+      return;
+    }
     reportPresence({ cursor: toWorld(e) });
     const linking = useCanvasStore.getState().linking;
     if (linking) useCanvasStore.getState().setLinking({ ...linking, point: toWorld(e) });
     const g = gesture.current;
     if (!g) return;
+    if (g.kind === "touch") {
+      if (Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < TOUCH_THRESHOLD) return;
+      const v = useCanvasStore.getState().viewport;
+      gesture.current = { kind: "pan", sx: e.clientX, sy: e.clientY, vx: v.x, vy: v.y };
+      return;
+    }
     const doc = useDocStore.getState();
     if (g.kind === "relHandle") {
       const geom = result?.relationships.find((r) => r.id === g.id);
@@ -433,7 +515,8 @@ export function MapCanvas() {
       return;
     }
     if (g.kind === "press") {
-      if (Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < DRAG_THRESHOLD || !doc.sheet) return;
+      const threshold = e.pointerType === "touch" ? TOUCH_THRESHOLD : DRAG_THRESHOLD;
+      if (Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < threshold || !doc.sheet) return;
       const sheet = doc.sheet;
       const pressed = sheet.topics[g.id];
       // Alt + drag nudges an attached topic instead of moving it in the tree.
@@ -472,9 +555,28 @@ export function MapCanvas() {
     }
   };
 
-  const onPointerUp = () => {
+  const onPointerCancel = (e: PointerEvent<SVGSVGElement>) => {
+    // The system took the finger (a call, a gesture of its own): finish nothing.
+    if (e.pointerType !== "touch") return onPointerUp(e);
+    touches.current.delete(e.pointerId);
+    gesture.current = null;
+    setDrag(null);
+    setMarquee(null);
+  };
+
+  const onPointerUp = (e: PointerEvent<SVGSVGElement>) => {
     const g = gesture.current;
     gesture.current = null;
+    touches.current.delete(e.pointerId);
+    if (g?.kind === "pinch") {
+      // One finger lifted: the other carries on panning.
+      const [rest] = [...touches.current.values()];
+      const v = useCanvasStore.getState().viewport;
+      if (rest) gesture.current = { kind: "pan", sx: rest.x, sy: rest.y, vx: v.x, vy: v.y };
+      return;
+    }
+    if (g?.kind === "touch") return g.onTap();
+    if (g?.kind === "press" && e.pointerType === "touch") return tapTopic(g.id);
     if (g?.kind === "drag" && drag) {
       const t = drag.target;
       dropTopics(
@@ -530,7 +632,8 @@ export function MapCanvas() {
   const onDoubleClick = (e: React.MouseEvent<SVGSVGElement>) => {
     if ((e.target as Element).closest("[data-indicator],[data-marker],[data-image-resize]")) return;
     const topicEl = (e.target as Element).closest("[data-topic-id]");
-    if (topicEl)
+    // A double tap has already opened the editor (see tapTopic).
+    if (topicEl && !useDocStore.getState().editingId)
       useDocStore.getState().startEditing(topicEl.getAttribute("data-topic-id") as string);
   };
 
@@ -636,7 +739,7 @@ export function MapCanvas() {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={onPointerCancel}
         onDoubleClick={onDoubleClick}
         onPointerOver={onPointerOver}
         onPointerOut={onPointerOut}

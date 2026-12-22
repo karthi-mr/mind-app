@@ -3,8 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import func, select
 
-from app.config import get_settings
-from app.deps import ACCESS_COOKIE, REFRESH_COOKIE, CurrentUser, DbSession
+from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
 from app.models import User
 from app.schemas.auth import (
@@ -16,33 +15,21 @@ from app.schemas.auth import (
     RegisterIn,
     UserOut,
 )
-from app.services import account, map_ops
+from app.services import account, map_ops, two_step
 from app.services.rate_limit import limit_auth
-from app.services.security import create_token, hash_password, token_claims, verify_password
+from app.services.security import (
+    ACCESS_COOKIE,
+    REFRESH_COOKIE,
+    hash_password,
+    set_auth_cookies,
+    token_claims,
+    verify_password,
+)
 from app.storage import StorageBackend, get_storage
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 Storage = Annotated[StorageBackend, Depends(get_storage)]
-
-
-def _set_auth_cookies(response: Response, user: User) -> None:
-    settings = get_settings()
-    common = {"httponly": True, "secure": settings.cookie_secure, "samesite": "lax"}
-    response.set_cookie(
-        ACCESS_COOKIE,
-        create_token(user.id, "access", user.token_version),
-        max_age=settings.access_token_minutes * 60,
-        path="/api",
-        **common,  # type: ignore[arg-type]
-    )
-    response.set_cookie(
-        REFRESH_COOKIE,
-        create_token(user.id, "refresh", user.token_version),
-        max_age=settings.refresh_token_days * 86400,
-        path="/api/auth",
-        **common,  # type: ignore[arg-type]
-    )
 
 
 @router.post(
@@ -64,7 +51,7 @@ async def register(body: RegisterIn, response: Response, session: DbSession) -> 
     session.add(user)
     await session.commit()
     await session.refresh(user)
-    _set_auth_cookies(response, user)
+    set_auth_cookies(response, user)
     return user
 
 
@@ -75,7 +62,15 @@ async def login(body: LoginIn, response: Response, session: DbSession) -> User:
         raise ApiError(401, "invalid_credentials", "Incorrect email or password")
     if user.disabled_at is not None:
         raise ApiError(403, "account_disabled", "This account is disabled. Ask the administrator.")
-    _set_auth_cookies(response, user)
+    if user.two_step:
+        # Said only after the right password, so it reveals nothing to anyone else.
+        if not body.code or not body.code.strip():
+            raise ApiError(401, "code_required", "Enter the code from your authenticator app")
+        await session.refresh(user, with_for_update=True)
+        two_step.require_code(user, body.code)
+        await session.commit()
+        await session.refresh(user)
+    set_auth_cookies(response, user)
     return user
 
 
@@ -91,7 +86,7 @@ async def refresh(request: Request, response: Response, session: DbSession) -> U
         or user.disabled_at is not None
     ):
         raise ApiError(401, "unauthorized", "Session expired")
-    _set_auth_cookies(response, user)
+    set_auth_cookies(response, user)
     return user
 
 
@@ -157,7 +152,7 @@ async def change_password(
     user.token_version += 1
     await session.commit()
     await session.refresh(user)
-    _set_auth_cookies(response, user)
+    set_auth_cookies(response, user)
     return user
 
 

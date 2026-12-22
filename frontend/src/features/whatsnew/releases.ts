@@ -17,6 +17,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.0.23",
+    date: "2026-12-22",
+    title: "Automatic backups, two-step sign-in and editing by touch",
+    items: [
+      "Automatic backups: every day the server saves the database and every uploaded file to its backups folder and keeps the latest 14. Administrators see the latest one, and any problem, on the Administration page.",
+      "Two-step sign-in (Settings): ask for a code from an authenticator app as well as your password. You get ten recovery codes in case you lose your phone.",
+      "Editing on phones and tablets: drag with one finger to move around, pinch to zoom, tap a topic to select it and double-tap to edit it. Drag a selected topic to move it.",
+      "A toolbar along the bottom adds, edits, folds and deletes topics by touch, with undo, redo and the topic's details.",
+      "On a phone the inspector opens from the bottom, and the dashboard's sidebar is behind a Menu button.",
+    ],
+  },
+  {
     version: "0.0.22",
     date: "2026-12-22",
     title: "Recurring tasks, team templates, activity, topic links and statistics",

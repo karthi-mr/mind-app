@@ -44,7 +44,11 @@ interface UiState {
   setPainter: (painter: UiState["painter"]) => void;
 }
 
+/** On a phone the inspector covers most of the map, so it starts closed every time. */
+const smallScreen = () => typeof window !== "undefined" && window.innerWidth < 768;
+
 function initialInspectorOpen(): boolean {
+  if (smallScreen()) return false;
   try {
     return localStorage.getItem("mf-inspector") !== "closed";
   } catch {
@@ -53,6 +57,7 @@ function initialInspectorOpen(): boolean {
 }
 
 function saveInspectorOpen(open: boolean): void {
+  if (smallScreen()) return;
   try {
     localStorage.setItem("mf-inspector", open ? "open" : "closed");
   } catch {

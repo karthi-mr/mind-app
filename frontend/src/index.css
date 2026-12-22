@@ -233,3 +233,14 @@ select:not([multiple]):not([size]) {
     filter: drop-shadow(0 0 6px rgb(var(--brand-500)));
   }
 }
+
+/* The touch toolbar: small screens, and any screen mainly used with a finger. */
+.mf-touch-bar {
+  display: none;
+  padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .mf-touch-bar {
+    display: flex;
+  }
+}

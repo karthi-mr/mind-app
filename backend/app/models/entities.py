@@ -48,6 +48,20 @@ class User(Base):
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     # A disabled account can't sign in, and its sessions stop working.
     disabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Two-step sign-in (services/two_step.py). The secret is set when setup starts; codes are
+    # asked for only once totp_enabled_at is set too.
+    totp_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    totp_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The time step of the last code used, so no code works twice.
+    totp_last_step: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    # Hashes of the unused recovery codes.
+    recovery_codes: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
+
+    @property
+    def two_step(self) -> bool:
+        return self.totp_enabled_at is not None
 
 
 class Team(Base):

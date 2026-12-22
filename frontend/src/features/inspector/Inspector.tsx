@@ -43,7 +43,7 @@ export function Inspector() {
   return (
     <aside
       aria-label="Inspector"
-      className="flex w-80 shrink-0 flex-col border-l border-slate-200/80 bg-white dark:border-white/10 dark:bg-slate-900"
+      className="flex w-80 shrink-0 flex-col border-l border-slate-200/80 bg-white dark:border-white/10 dark:bg-slate-900 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:h-[60dvh] max-md:w-full max-md:rounded-t-2xl max-md:border-l-0 max-md:border-t max-md:shadow-lift"
     >
       <div className="flex items-center gap-1 border-b border-slate-200/80 px-2 py-2 dark:border-white/10">
         <div
