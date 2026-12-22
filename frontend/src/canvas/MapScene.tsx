@@ -66,6 +66,15 @@ export function MapScene({
         >
           {look.pattern === "grid" ? (
             <path d={`M${grid},0 H0 V${grid}`} fill="none" stroke={look.theme.patternColor} />
+          ) : look.pattern === "lines" ? (
+            <path d={`M0,${grid - 0.5} H${grid}`} fill="none" stroke={look.theme.patternColor} />
+          ) : look.pattern === "cross" ? (
+            <path
+              d={`M${grid / 2 - 3},${grid / 2} h6 M${grid / 2},${grid / 2 - 3} v6`}
+              fill="none"
+              stroke={look.theme.patternColor}
+              strokeWidth={1.2}
+            />
           ) : (
             <circle cx={1} cy={1} r={1} fill={look.theme.patternColor} />
           )}

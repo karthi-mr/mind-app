@@ -54,7 +54,7 @@ class ThemeOverrides(SparseModel):
     mode: Literal["auto", "light", "dark"] | None = None
     rainbow: bool | None = None
     background: Color | None = None
-    pattern: Literal["dots", "grid", "none"] | None = None
+    pattern: Literal["dots", "grid", "lines", "cross", "none"] | None = None
     compact: bool | None = None
     sibling_gap: float | None = Field(default=None, ge=0, le=200)
     level_gap: float | None = Field(default=None, ge=0, le=400)

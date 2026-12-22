@@ -218,6 +218,9 @@ def test_theme_overrides_are_typed() -> None:
     }
     dumped = dump_content(SheetContent.model_validate(content))
     assert dumped["theme"]["overrides"]["background"] == "#102030"
+    for pattern in ["lines", "cross", "dots", "none"]:
+        content["theme"]["overrides"] = {"pattern": pattern}
+        SheetContent.model_validate(content)
     for bad in [{"background": "red"}, {"pattern": "stripes"}, {"siblingGap": -1}, {"unknown": 1}]:
         content["theme"]["overrides"] = bad
         with pytest.raises(ValidationError):

@@ -50,13 +50,41 @@ describe("built-in themes", () => {
     },
   );
 
-  it("offers 200 families with unique names, 20 in each new collection", () => {
-    expect(THEME_FAMILIES).toHaveLength(200);
-    expect(new Set(THEME_FAMILIES.map((f) => f.name.toLowerCase())).size).toBe(200);
-    for (const c of ["pastel", "bold", "outline", "minimal", "duotone"]) {
+  it("offers 300 families with unique names, 20 in each new collection", () => {
+    expect(THEME_FAMILIES).toHaveLength(300);
+    expect(new Set(THEME_FAMILIES.map((f) => f.name.toLowerCase())).size).toBe(300);
+    const collections = ["pastel", "bold", "outline", "minimal", "duotone"];
+    collections.push("nature", "retro", "vivid", "contrast", "geometric");
+    for (const c of collections) {
       expect(THEME_FAMILIES.filter((f) => f.category === c)).toHaveLength(20);
     }
     for (const t of THEMES) expect(t.id).toMatch(/^[a-z0-9-]+$/);
+  });
+
+  it.each(
+    THEMES.filter(
+      (t) => THEME_FAMILIES.find((f) => f.family === t.family)?.category === "contrast",
+    ).map((t) => [t.id, t] as const),
+  )("%s meets the stronger Contrast promises", (_, t) => {
+    // Pure black or white canvas, near-maximum text contrast, AA text on every fill,
+    // and thick borders on main topics and subtopics.
+    expect(["#ffffff", "#000000"]).toContain(t.background);
+    expect(contrast(t.background, t.levels[2].text)).toBeGreaterThanOrEqual(15);
+    for (const level of t.levels)
+      expect(contrast(level.fill, level.text)).toBeGreaterThanOrEqual(4.5);
+    expect(t.levels[1].borderWidth).toBeGreaterThanOrEqual(2.5);
+    expect(t.levels[2].borderWidth).toBeGreaterThanOrEqual(2);
+    expect(contrast(t.levels[2].border, t.levels[2].fill)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("gives the new collections their own looks", () => {
+    const of = (category: string) =>
+      THEMES.filter(
+        (t) => THEME_FAMILIES.find((f) => f.family === t.family)?.category === category,
+      );
+    expect(of("geometric").some((t) => t.levels[0].shape === "diamond")).toBe(true);
+    expect(of("retro").some((t) => t.pattern === "lines")).toBe(true);
+    expect(of("vivid").every((t) => t.rainbow && t.levels[1].borderWidth >= 2.5)).toBe(true);
   });
 
   it("falls back to the default theme for unknown ids", () => {

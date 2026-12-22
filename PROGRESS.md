@@ -299,3 +299,15 @@ Decisions (simplest option):
 - The cleanup runs inside the backend process (one worker), not a separate scheduler container.
 - e2e tests run in Chromium only, one worker, with one retry in `make e2e`.
 
+### 300 map themes: five more collections
+
+- 100 more original families in five new collections of 20 (`frontend/src/themes/collections.ts`), 300 families and 600 themes in all:
+  - **Nature**: earthy greens, browns and berries (Lichen, Cedar, Fjord…); ovals and capsules, tapered branches, some serif or handwritten.
+  - **Retro**: muted vintage colours (Avocado, Jukebox, Typewriter…) on cream paper or a warm dark brown, ruled-line background, serif and typewriter fonts, square boxes, elbow lines, outlined main topics.
+  - **Vivid**: saturated colours (Prism, Laser, Quasar…) on a strongly tinted canvas, thick outlined main topics, rainbow branches on, cross pattern.
+  - **Contrast**: pure white or black canvas, black or white text, deep colours (Beacon, Anchor, Ledger…), 2.5px main-topic borders and 2px full-strength subtopic borders, no pattern. Meant for projectors, printing and low vision.
+  - **Geometric**: diamond central topic, square main topics, straight or elbow lines on a grid or cross pattern, some monospace.
+- New options behind them: two background patterns, **lines** (ruled paper) and **cross** (small plus marks), also offered in the Theme tab's pattern picker and accepted by the server; a collection can set its own canvas and text base colours; `subBorderWidth` gives subtopics thicker borders in the full secondary text colour.
+- The picker's collection filters now list all eleven collections.
+- Tests: all 600 themes pass the readability and dark-mode checks. New: every Contrast theme has a pure white or black canvas, text at least 15:1 on it, AA text on every fill, and thick borders that stand out; each new collection has its own look; the new patterns draw on the canvas, are stored as overrides, and are accepted by the server.
+

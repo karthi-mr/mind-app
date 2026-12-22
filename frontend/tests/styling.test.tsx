@@ -48,6 +48,11 @@ describe("theme tab", () => {
     // Grove has rainbow on by default: unticking stores the override.
     fireEvent.click(within(inspector()).getByRole("checkbox", { name: /Rainbow branches/ }));
     expect(doc().sheet?.theme.overrides.rainbow).toBe(false);
+    fireEvent.click(within(inspector()).getByRole("radio", { name: "Lines" }));
+    expect(doc().sheet?.theme.overrides.pattern).toBe("lines");
+    expect(document.querySelector("[data-pattern]")?.getAttribute("data-pattern")).toBe("lines");
+    fireEvent.click(within(inspector()).getByRole("radio", { name: "Cross" }));
+    expect(document.querySelector("[data-pattern]")?.getAttribute("data-pattern")).toBe("cross");
     fireEvent.click(within(inspector()).getByRole("radio", { name: "None" }));
     expect(doc().sheet?.theme.overrides.pattern).toBe("none");
     expect(document.querySelector("[data-pattern]")).toBeNull();
@@ -69,8 +74,12 @@ describe("theme tab", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Outline" }));
     expect(within(group()).getAllByRole("radio")).toHaveLength(20);
     expect(within(group()).queryByRole("radio", { name: "Sunset" })).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "Contrast" }));
+    expect(within(group()).getAllByRole("radio")).toHaveLength(20);
+    fireEvent.click(within(group()).getByRole("radio", { name: "Beacon" }));
+    expect(doc().sheet?.theme.id).toBe("beacon-light");
     fireEvent.click(within(panel).getByRole("button", { name: "All" }));
-    expect(within(group()).getAllByRole("radio")).toHaveLength(200);
+    expect(within(group()).getAllByRole("radio")).toHaveLength(300);
   });
 
   it("filters the themes by name and picks one", async () => {

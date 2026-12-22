@@ -24,7 +24,7 @@ export interface ThemeOverrides {
   mode?: "auto" | "light" | "dark";
   rainbow?: boolean;
   background?: string;
-  pattern?: "dots" | "grid" | "none";
+  pattern?: "dots" | "grid" | "lines" | "cross" | "none";
   compact?: boolean;
   siblingGap?: number;
   levelGap?: number;

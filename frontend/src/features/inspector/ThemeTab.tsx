@@ -53,6 +53,15 @@ const CATEGORIES: { id: ThemeCategory | "all"; label: string; hint: string }[] =
   { id: "outline", label: "Outline", hint: "Outlined central and main topics" },
   { id: "minimal", label: "Minimal", hint: "Muted colours, thin lines, few frames" },
   { id: "duotone", label: "Duotone", hint: "One colour for the centre, another for main topics" },
+  { id: "nature", label: "Nature", hint: "Earthy colours, organic shapes, tapered branches" },
+  { id: "retro", label: "Retro", hint: "Vintage colours on cream paper, ruled lines, old type" },
+  { id: "vivid", label: "Vivid", hint: "Saturated colours, thick outlines, rainbow branches" },
+  {
+    id: "contrast",
+    label: "Contrast",
+    hint: "Black and white canvas, deep colours, thick borders",
+  },
+  { id: "geometric", label: "Geometric", hint: "Diamond centre, square topics, straight lines" },
 ];
 
 /** The theme grid, in its own scrolling box, with collection filters and a name search. */
@@ -211,6 +220,8 @@ export function ThemeTab() {
             options={[
               { id: "dots", label: "Dots" },
               { id: "grid", label: "Grid" },
+              { id: "lines", label: "Lines" },
+              { id: "cross", label: "Cross" },
               { id: "none", label: "None" },
             ]}
             onChange={(p) => setOverride("Pattern", "pattern", p === shown.pattern ? undefined : p)}

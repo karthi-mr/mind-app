@@ -10,11 +10,22 @@ import { COLLECTION_FAMILIES } from "./collections";
 import { MORE_FAMILIES } from "./moreThemes";
 
 export type ThemeMode = "light" | "dark";
-export type BackgroundPattern = "dots" | "grid" | "none";
+export type BackgroundPattern = "dots" | "grid" | "lines" | "cross" | "none";
 /** Main-topic look: tinted fill (default), solid colour fill, or outline on the background. */
 export type MainStyle = "tint" | "solid" | "outline";
 /** Groups shown as filters in the theme picker. */
-export type ThemeCategory = "classic" | "pastel" | "bold" | "outline" | "minimal" | "duotone";
+export type ThemeCategory =
+  | "classic"
+  | "pastel"
+  | "bold"
+  | "outline"
+  | "minimal"
+  | "duotone"
+  | "nature"
+  | "retro"
+  | "vivid"
+  | "contrast"
+  | "geometric";
 
 export interface LevelStyle {
   shape: TopicShape;
@@ -74,6 +85,8 @@ export interface FamilySpec {
   secondary?: string;
   /** Border width of main topics (default 1.5). */
   borderWidth?: number;
+  /** Subtopic border width; when set, subtopic borders use the full secondary text colour. */
+  subBorderWidth?: number;
   light: { background: string; ink: string; sub: string };
   dark: { background: string; ink: string; sub: string };
 }
@@ -124,9 +137,9 @@ function build(family: FamilySpec, mode: ThemeMode): ThemeDef {
       {
         shape: spec.shapes[2],
         fill: surface,
-        border: mix(c.background, c.sub, 0.45),
+        border: spec.subBorderWidth ? c.sub : mix(c.background, c.sub, 0.45),
         text: c.ink,
-        borderWidth: 1,
+        borderWidth: spec.subBorderWidth ?? 1,
       },
     ],
     palette: spec.palette,
