@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import __version__
 from app.config import get_settings
 from app.db import SessionLocal
 from app.errors import install_error_handlers
@@ -64,7 +65,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="MindForge API",
-        version="0.1.0",
+        version=__version__,
         docs_url="/api/docs",
         redoc_url=None,
         openapi_url="/api/openapi.json",

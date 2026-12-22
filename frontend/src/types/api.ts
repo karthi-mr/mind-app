@@ -30,6 +30,8 @@ export type MapView = "active" | "starred" | "archived" | "trash" | "shared";
 
 export interface PublicConfig {
   aiEnabled: boolean;
+  /** The server's MindForge version. */
+  version?: string;
 }
 
 export interface Folder {

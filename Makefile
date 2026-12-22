@@ -6,7 +6,7 @@ BACKUP_DIR   := backups
 VERIFY       := docker compose -p mindforge-verify
 VERIFY_PORT  ?= 8099
 
-.PHONY: help env up dev down logs migrate test test-backend test-frontend lint seed backup-db restore-db cleanup-uploads set-password verify-clean verify-down e2e
+.PHONY: help env up dev down logs migrate test test-backend test-frontend lint version-check seed backup-db restore-db cleanup-uploads set-password verify-clean verify-down e2e
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -37,9 +37,15 @@ test-backend:
 test-frontend:
 	$(COMPOSE_DEV) run --rm --build --no-deps frontend npm test
 
-lint: ## ruff + mypy + eslint + prettier
+lint: version-check ## ruff + mypy + eslint + prettier (and matching version numbers)
 	$(COMPOSE_DEV) run --rm --no-deps --entrypoint "" backend sh -c "ruff check . && ruff format --check . && mypy app"
 	$(COMPOSE_DEV) run --rm --no-deps frontend sh -c "npm run lint && npm run typecheck"
+
+version-check: ## Check the frontend and backend carry the same version number
+	@fe=$$(sed -n 's/^  "version": "\(.*\)",$$/\1/p' frontend/package.json); \
+	be=$$(sed -n 's/^version = "\(.*\)"$$/\1/p' backend/pyproject.toml); \
+	if [ "$$fe" != "$$be" ]; then echo "Version mismatch: frontend $$fe, backend $$be"; exit 1; fi; \
+	echo "Version $$fe"
 
 seed: ## Create a demo user (demo@example.com / demo-password)
 	$(COMPOSE) run --rm backend python -m scripts.seed

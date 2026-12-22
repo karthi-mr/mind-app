@@ -337,3 +337,11 @@ Decisions (simplest option):
 - Files an editor uploads belong to the map's owner (stored under the owner's folder), so they go with the map.
 
 **Tests**: 168 backend and 1,399 frontend tests pass in Docker, plus 6 browser tests, including a new one where two people in separate browsers share a map, see each other, add topics at the same moment, and both topics survive a reload. Lint and type checks are clean, and `make verify-clean` passes. The user's stack was backed up, then rebuilt with its data intact (2 accounts, 8 maps; migrations up to `0003`).
+
+## 0.0.16: version numbers and What's new (2026-12-22)
+
+- Every phase and change now has a version: 0.0.1–0.0.6 for phases 1–6, then one per change (0.0.7 Phase 7 … 0.0.15 live editing), and 0.0.16 for this. The list with notes lives in `frontend/src/features/whatsnew/releases.ts`; its first entry is the app's version.
+- **What's new** page (`/whats-new`, account menu, with the version number). A dot on the account menu shows until it has been opened for the current version (remembered per browser).
+- The version is set in `frontend/package.json`, `backend/pyproject.toml` and `backend/app/__init__.py`. `/api/health` and `/api/config` return it. `make version-check` (part of `make lint`) and tests on both sides check the numbers match.
+- Git tags `v0.0.6`…`v0.0.15` mark past releases. Phases 1–6 were one commit, so there are no separate tags for 0.0.1–0.0.5: `v0.0.6` covers them.
+- Tests: 169 backend and 1,404 frontend tests pass in Docker, lint is clean, and the user's stack was rebuilt with its data intact (2 accounts, 8 maps).

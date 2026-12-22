@@ -1,0 +1,228 @@
+/**
+ * Every MindForge version, newest first. The first entry is the app's current version:
+ * keep it equal to "version" in frontend/package.json and backend/pyproject.toml (a test
+ * and `make lint` check both).
+ *
+ * Every change gets a new version: bump the last number, add an entry at the top.
+ */
+export interface Release {
+  version: string;
+  /** YYYY-MM-DD */
+  date: string;
+  title: string;
+  /** The build phase from the original plan, when the release was one. */
+  phase?: string;
+  items: string[];
+}
+
+export const RELEASES: Release[] = [
+  {
+    version: "0.0.16",
+    date: "2026-12-22",
+    title: "Version numbers and this page",
+    items: [
+      "MindForge now has a version number, shown in the account menu and returned by the server's health check.",
+      "This What's new page lists every version and what it brought. A dot on the account menu tells you when there's something you haven't seen yet.",
+    ],
+  },
+  {
+    version: "0.0.15",
+    date: "2026-12-22",
+    title: "Working together, command palette and account settings",
+    items: [
+      "Share a map with people by email, as editor or viewer. Maps shared with you appear under Shared with me.",
+      "Edit together in real time: see who else is on the map, their cursors and selections, and each other's changes as you save.",
+      "Comments show who wrote them, and typing @ mentions someone. The new Mentions page lists comments that mention you.",
+      "Command palette (⌘P / Ctrl+P): run any command, open a map or jump to a topic. Quick capture drops ideas into an Inbox map without opening it.",
+      "Type [[ in a topic to link to another map. The Structure tab shows which maps link here, plus topic counts and task progress.",
+      "Labels across maps: click a label in the dashboard sidebar to see every topic that has it.",
+      "Account settings: change your name, email and password, sign out everywhere, download all your maps, or delete your account.",
+      "Import FreeMind and Freeplane (.mm) files.",
+      "Focus sessions with a timer, recording a presentation as a video, and 24 stickers for topics.",
+    ],
+  },
+  {
+    version: "0.0.14",
+    date: "2026-12-22",
+    title: "300 map themes",
+    items: [
+      "100 more theme families in five new collections: Nature, Retro, Vivid, Contrast and Geometric.",
+      "Two new background patterns: ruled lines and crosses.",
+      "Contrast themes use pure white or black canvases and thick borders, for projectors, printing and low vision.",
+    ],
+  },
+  {
+    version: "0.0.13",
+    date: "2026-12-22",
+    title: "Hardening",
+    phase: "Phase 10",
+    items: [
+      "Offline saving: changes made without a connection are kept in the browser and saved when you're back, even after closing the tab.",
+      "Large maps stay fast, including the outline view.",
+      "If one part of the editor breaks, only that part shows Try again; saving keeps working.",
+      "Unused uploads are cleaned up after 7 days, and backups can be restored with one command.",
+      "Browser tests with accessibility checks, and buttons that are easier to read.",
+    ],
+  },
+  {
+    version: "0.0.12",
+    date: "2026-12-21",
+    title: "200 map themes in collections",
+    items: [
+      "200 theme families in six collections: Classic, Pastel, Bold, Outline, Minimal and Duotone.",
+      "The theme list scrolls in its own box, with collection filters and a search field.",
+    ],
+  },
+  {
+    version: "0.0.11",
+    date: "2026-12-21",
+    title: "Empty trash and more themes",
+    items: [
+      "Empty the trash in one click.",
+      "Dropdown arrows sit properly inside their boxes.",
+      "8 more theme families: Lagoon, Sakura, Dusk, Canyon, Mint, Blueprint, Sketch and Neon.",
+    ],
+  },
+  {
+    version: "0.0.10",
+    date: "2026-12-21",
+    title: "Share links and AI assist",
+    phase: "Phase 9",
+    items: [
+      "Read-only share links that work without an account, with an optional expiry date and password.",
+      "Optional AI assist: generate a map from a prompt, add ideas to a topic, summarise a branch, or turn pasted text into topics.",
+    ],
+  },
+  {
+    version: "0.0.9",
+    date: "2026-12-21",
+    title: "System, light or dark",
+    items: ["The app follows your system's light or dark setting, or you can choose one yourself."],
+  },
+  {
+    version: "0.0.8",
+    date: "2026-12-21",
+    title: "Import and export",
+    phase: "Phase 8",
+    items: [
+      "Import .xmind, Markdown, OPML, indented text and MindForge files as new maps.",
+      "Export a sheet as PNG, SVG, PDF or CSV, or print it; export a whole map as Markdown, OPML, text or MindForge JSON.",
+      "Map cards on the dashboard show a picture of the map.",
+    ],
+  },
+  {
+    version: "0.0.7",
+    date: "2026-12-21",
+    title: "Sheets, folders and version history",
+    phase: "Phase 7",
+    items: [
+      "Several sheets in one map, as tabs at the bottom of the editor.",
+      "Folders, archive, and a trash that keeps maps for 30 days.",
+      "Version history: automatic snapshots while you edit, named versions, and restore.",
+      "Start from 14 templates or 9 empty skeletons, and save your own maps as templates.",
+      "Search finds text inside maps and jumps straight to the topic.",
+    ],
+  },
+  {
+    version: "0.0.6",
+    date: "2026-12-21",
+    title: "Views and modes",
+    phase: "Phase 6",
+    items: [
+      "Outline, Gantt and Brainstorm views of the same map.",
+      "Presentation mode, with slides made from your map.",
+      "Find & replace, filters by marker or label, drill-down into a branch, zen mode and a minimap.",
+      "Clicking options no longer leaves a coloured outline.",
+    ],
+  },
+  {
+    version: "0.0.5",
+    date: "2026-12-21",
+    title: "Themes and styling",
+    phase: "Phase 5",
+    items: [
+      "8 theme families, each in light and dark.",
+      "Style any topic: shape, colours, border, font and branch lines, plus a format painter.",
+      "Relationships, boundaries, summaries and callouts.",
+    ],
+  },
+  {
+    version: "0.0.4",
+    date: "2026-12-21",
+    title: "All structures",
+    phase: "Phase 4",
+    items: [
+      "Logic chart, org chart, tree chart, brace map, timeline, fishbone, matrix and tree table, besides the mind map.",
+      "Give one branch its own structure.",
+      "Floating topics, and nudging a topic away from its automatic position.",
+    ],
+  },
+  {
+    version: "0.0.3",
+    date: "2026-12-21",
+    title: "Topic content",
+    phase: "Phase 3",
+    items: [
+      "Notes, labels, markers, images, links, attachments, equations, task details and comments on any topic.",
+      "An inspector panel to edit all of it.",
+    ],
+  },
+  {
+    version: "0.0.2",
+    date: "2026-12-21",
+    title: "The map editor",
+    phase: "Phase 2",
+    items: [
+      "Build maps with the keyboard, drag topics around, select several at once, pan and zoom.",
+      "Paste an outline to turn it into topics; undo and redo up to 200 steps.",
+      "Changes save automatically, and you're asked what to do if the map changed in another tab.",
+    ],
+  },
+  {
+    version: "0.0.1",
+    date: "2026-12-21",
+    title: "First version",
+    phase: "Phase 1",
+    items: [
+      "Sign up and sign in.",
+      "A dashboard of your maps: grid or list, search and sort, starred, archived and trash.",
+      "Dark mode, and everything runs with Docker.",
+    ],
+  },
+];
+
+export const APP_VERSION = (RELEASES[0] as Release).version;
+
+/** Compare "a.b.c" versions: negative when a is older. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+const SEEN_KEY = "mf:lastSeenVersion";
+
+/** True when this browser hasn't opened What's new since the current version came out. */
+export function hasUnseenRelease(): boolean {
+  try {
+    const seen = localStorage.getItem(SEEN_KEY);
+    return !seen || compareVersions(seen, APP_VERSION) < 0;
+  } catch {
+    return false;
+  }
+}
+
+export const RELEASES_SEEN_EVENT = "mf:releases-seen";
+
+export function markReleasesSeen(): void {
+  try {
+    localStorage.setItem(SEEN_KEY, APP_VERSION);
+  } catch {
+    // storage unavailable: the dot just stays
+  }
+  window.dispatchEvent(new Event(RELEASES_SEEN_EVENT));
+}

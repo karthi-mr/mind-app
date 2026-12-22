@@ -35,7 +35,8 @@ Want a demo account? Run `make seed`, then sign in as `demo@example.com` / `demo
 | `make logs` | Follow logs |
 | `make migrate` | `alembic upgrade head` (also runs automatically whenever the backend starts) |
 | `make test` | Backend pytest (separate `mindforge_test` database) + frontend Vitest, all in Docker |
-| `make lint` | ruff + ruff format + mypy (strict), and eslint + prettier + tsc |
+| `make lint` | Version check, ruff + ruff format + mypy (strict), and eslint + prettier + tsc |
+| `make version-check` | Check the frontend and backend carry the same version number |
 | `make seed` | Create the demo user and a sample map |
 | `make backup-db` | `pg_dump` (custom format) into `./backups/` |
 | `make restore-db FILE=backups/<name>.dump` | Replace the database with a backup. Asks you to type `restore` first, because it overwrites every account and map |
@@ -99,6 +100,18 @@ _Placeholders: add your own captures to `docs/screenshots/`._
 | Dashboard: grid and list views, folders, search | Editor with the inspector open |
 | ![Outline view](docs/screenshots/outline.png) | ![Theme picker](docs/screenshots/themes.png) |
 | Outline view | Theme picker with collections |
+
+## Versions
+
+Every change gets a new version number: `0.0.1` to `0.0.6` were build phases 1–6, and each change since has its own (the current version is the first entry in `frontend/src/features/whatsnew/releases.ts`). In the app, account menu → **What's new** lists every version and what it brought, and a dot on the account menu marks a version you haven't looked at yet. `GET /api/health` and `/api/config` report the server's version.
+
+Releases are tagged in git as `v0.0.6`, `v0.0.7` and so on. Phases 1–6 were committed together, so `v0.0.6` covers versions 0.0.1 to 0.0.6.
+
+Releasing a change:
+
+1. Bump the last number in `frontend/package.json` (and the two matching `version` fields at the top of `frontend/package-lock.json`), `backend/pyproject.toml` and `backend/app/__init__.py`.
+2. Add an entry at the top of `frontend/src/features/whatsnew/releases.ts`.
+3. `make lint` and `make test` check the numbers match; after committing, tag it: `git tag -a v0.0.N -m "MindForge 0.0.N: …"`.
 
 ## Saving and working offline
 

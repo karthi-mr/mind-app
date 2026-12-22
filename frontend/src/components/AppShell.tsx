@@ -1,8 +1,10 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Lightbulb, LogOut, Search, Settings } from "lucide-react";
+import { Lightbulb, LogOut, Search, Settings, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
 import { useLogout, useMe } from "@/api/auth";
 import { usePaletteStore } from "@/features/palette/paletteStore";
+import { APP_VERSION, RELEASES_SEEN_EVENT, hasUnseenRelease } from "@/features/whatsnew/releases";
 import { formatCombo } from "@/hooks/hotkeys";
 import { Logo } from "./Logo";
 import { ThemeMenu } from "./ThemeMenu";
@@ -11,6 +13,13 @@ export function AppShell() {
   const { data: user } = useMe();
   const logout = useLogout();
   const navigate = useNavigate();
+  // A dot on the account menu until What's new has been opened for this version.
+  const [unseen, setUnseen] = useState(hasUnseenRelease);
+  useEffect(() => {
+    const seen = () => setUnseen(false);
+    window.addEventListener(RELEASES_SEEN_EVENT, seen);
+    return () => window.removeEventListener(RELEASES_SEEN_EVENT, seen);
+  }, []);
 
   const onLogout = () => logout.mutate(undefined, { onSettled: () => navigate("/login") });
 
@@ -48,10 +57,16 @@ export function AppShell() {
         <ThemeMenu />
         <Menu.Root>
           <Menu.Trigger
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-100"
-            aria-label="Account menu"
+            className="relative flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-100"
+            aria-label={unseen ? "Account menu (what's new)" : "Account menu"}
           >
             {user?.display_name.slice(0, 1).toUpperCase() ?? "?"}
+            {unseen && (
+              <span
+                className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-brand-600 dark:border-slate-900"
+                aria-hidden
+              />
+            )}
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Content
@@ -69,6 +84,15 @@ export function AppShell() {
                 className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"
               >
                 <Settings className="h-4 w-4" /> Settings
+              </Menu.Item>
+              <Menu.Item
+                onSelect={() => navigate("/whats-new")}
+                className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"
+              >
+                <Sparkles className="h-4 w-4" /> What's new
+                <span className="ml-auto pl-3 text-xs text-slate-500">
+                  {unseen && <span className="sr-only">new, </span>}v{APP_VERSION}
+                </span>
               </Menu.Item>
               <Menu.Item
                 onSelect={onLogout}

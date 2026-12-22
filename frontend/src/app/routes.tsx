@@ -8,6 +8,7 @@ import { NotFoundPage } from "@/pages/NotFoundPage";
 import { PublicMapPage } from "@/pages/PublicMapPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { WhatsNewPage } from "@/pages/WhatsNewPage";
 
 export function AppRoutes() {
   return (
@@ -21,6 +22,7 @@ export function AppRoutes() {
           <Route path="/" element={<Navigate to="/maps" replace />} />
           <Route path="/maps" element={<DashboardPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/whats-new" element={<WhatsNewPage />} />
         </Route>
         <Route path="/maps/:mapId" element={<EditorPage />} />
       </Route>
