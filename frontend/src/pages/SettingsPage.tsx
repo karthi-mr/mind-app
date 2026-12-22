@@ -7,6 +7,7 @@ import {
   useDeleteAccount,
   useLogoutEverywhere,
   useMe,
+  useUpdatePreferences,
   useUpdateProfile,
 } from "@/api/auth";
 import { AccentPicker } from "@/components/AccentPicker";
@@ -41,6 +42,34 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     <label className="mb-3 block text-sm">
       <span className="mb-1 block font-medium">{label}</span>
       {children}
+    </label>
+  );
+}
+
+function ReminderToggle({ user }: { user: User }) {
+  const update = useUpdatePreferences();
+  const on = user.preferences?.task_reminders ?? true;
+  return (
+    <label className="flex items-start gap-3 text-sm">
+      <input
+        type="checkbox"
+        className="mt-0.5 h-4 w-4"
+        checked={on}
+        disabled={update.isPending}
+        onChange={(e) =>
+          update.mutate(
+            { task_reminders: e.target.checked },
+            { onError: (err) => toast(err.message, "error") },
+          )
+        }
+      />
+      <span>
+        <span className="block font-medium">Task reminders</span>
+        <span className="text-slate-500 dark:text-slate-400">
+          A reminder when a task on one of your maps (or a map shared with you) is due today or
+          overdue.
+        </span>
+      </span>
     </label>
   );
 }
@@ -237,6 +266,12 @@ export function SettingsPage() {
         description="The app's main colour: buttons, highlights and the header. Saved in this browser; map themes don't change."
       >
         <AccentPicker />
+      </Section>
+      <Section
+        title="Notifications"
+        description="Reminders appear in the bell at the top of the page."
+      >
+        {user ? <ReminderToggle user={user} /> : null}
       </Section>
       <Section
         title="Profile"

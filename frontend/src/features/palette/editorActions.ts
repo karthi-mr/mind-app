@@ -27,6 +27,7 @@ const VIEW_RUN: Record<ViewCommand, () => void> = {
   viewMap: () => showView("map"),
   viewOutline: () => showView("outline"),
   viewGantt: () => showView("gantt"),
+  viewBoard: () => showView("board"),
   viewBrainstorm: () => showView("brainstorm"),
 };
 

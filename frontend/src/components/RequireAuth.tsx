@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useMe } from "@/api/auth";
 import { flushQueuedSaves } from "@/features/editor/offlineSync";
+import { usePreferenceSync } from "@/lib/preferenceSync";
 import { useDocStore } from "@/store/documentStore";
 import { FullPageSpinner } from "./Spinner";
 
@@ -20,6 +21,7 @@ export function RequireAuth() {
   const { data: user, isLoading } = useMe();
   const location = useLocation();
   useFlushOfflineSaves(!!user);
+  usePreferenceSync(user);
   if (isLoading) return <FullPageSpinner />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   return <Outlet />;

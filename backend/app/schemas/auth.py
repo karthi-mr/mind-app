@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class RegisterIn(BaseModel):
@@ -16,6 +17,24 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class Preferences(BaseModel):
+    """Saved on the account so they follow the user to every browser."""
+
+    # None: not chosen on this account yet (the browser's own choice stands).
+    theme: Literal["system", "light", "dark"] | None = None
+    accent: str | None = Field(default=None, pattern=r"^[a-z]{1,20}$")
+    # A notification when a task on one of your maps is due today or overdue.
+    task_reminders: bool = True
+
+
+class PreferencesIn(BaseModel):
+    """Only the fields sent change."""
+
+    theme: Literal["system", "light", "dark"] | None = None
+    accent: str | None = Field(default=None, pattern=r"^[a-z]{1,20}$")
+    task_reminders: bool | None = None
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -23,6 +42,18 @@ class UserOut(BaseModel):
     email: str
     display_name: str
     created_at: datetime
+    preferences: Preferences = Field(default_factory=Preferences)
+
+    @field_validator("preferences", mode="before")
+    @classmethod
+    def _stored(cls, value: Any) -> Any:
+        # Unknown or broken stored values fall back to the defaults.
+        if not isinstance(value, dict):
+            return {}
+        try:
+            return Preferences.model_validate(value).model_dump()
+        except ValueError:
+            return {}
 
 
 class ProfileIn(BaseModel):

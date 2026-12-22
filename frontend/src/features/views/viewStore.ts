@@ -1,7 +1,7 @@
 /** Which view of the open sheet is showing, plus per-session view state (not saved in the map). */
 import { create } from "zustand";
 
-export type MainView = "map" | "outline" | "gantt" | "brainstorm";
+export type MainView = "map" | "outline" | "gantt" | "board" | "brainstorm";
 
 export interface FilterState {
   markers: string[];

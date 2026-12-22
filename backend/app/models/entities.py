@@ -12,6 +12,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -38,6 +39,10 @@ class User(Base):
     # Tokens carry this number; bumping it (password change, "sign out everywhere")
     # makes every token issued before invalid.
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Appearance and reminder settings (see app.schemas.auth.Preferences).
+    preferences: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
 
 
 class Folder(Base):
@@ -136,7 +141,7 @@ class Notification(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
-    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # "mention" | "shared"
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # "mention" | "shared" | "due"
     map_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("maps.id", ondelete="CASCADE"), nullable=False
     )

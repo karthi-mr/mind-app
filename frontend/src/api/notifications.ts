@@ -4,7 +4,7 @@ import { api, json } from "./client";
 
 export interface AppNotification {
   id: string;
-  kind: "mention" | "shared";
+  kind: "mention" | "shared" | "due";
   map_id: string;
   map_title: string;
   sheet_id: string | null;

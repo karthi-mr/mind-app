@@ -1,6 +1,6 @@
-/** The bell in the header: mentions and maps shared with you, with an unread count. */
+/** The bell in the header: mentions, maps shared with you and task reminders, with an unread count. */
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { AtSign, Bell, Share2 } from "lucide-react";
+import { AtSign, Bell, CalendarClock, Share2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { notificationHref, useMarkNotificationsRead, useNotifications } from "@/api/notifications";
 import { formatTimestamp } from "@/lib/format";
@@ -62,7 +62,8 @@ export function NotificationBell({
           </div>
           {items.length === 0 ? (
             <p className="px-3 py-6 text-center text-xs text-slate-500">
-              Nothing yet. You'll hear here when someone mentions you or shares a map with you.
+              Nothing yet. You'll hear here when someone mentions you or shares a map with you, and
+              when a task is due.
             </p>
           ) : (
             <div className="max-h-96 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
@@ -78,6 +79,8 @@ export function NotificationBell({
                   <span className="mt-0.5 shrink-0 text-slate-400">
                     {n.kind === "mention" ? (
                       <AtSign className="h-4 w-4" aria-hidden />
+                    ) : n.kind === "due" ? (
+                      <CalendarClock className="h-4 w-4" aria-hidden />
                     ) : (
                       <Share2 className="h-4 w-4" aria-hidden />
                     )}
@@ -89,7 +92,9 @@ export function NotificationBell({
                       </span>{" "}
                       {n.kind === "mention"
                         ? `mentioned you in ${n.map_title}`
-                        : "shared a map with you"}
+                        : n.kind === "due"
+                          ? `· a task in ${n.map_title}`
+                          : "shared a map with you"}
                     </span>
                     <span className="line-clamp-2 block">{n.text}</span>
                     <span className="block text-[11px] text-slate-500 dark:text-slate-400">

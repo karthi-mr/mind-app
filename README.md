@@ -2,7 +2,7 @@
 
 A self-hosted mind-mapping and brainstorming app: React + TypeScript, FastAPI, PostgreSQL. Everything runs with Docker Compose.
 
-> Status: **all 10 phases are done**: accounts and a dashboard with folders, archive and trash; a keyboard-first mind map editor with undo, autosave and an offline save queue; topic content (notes, labels, markers, images, links, attachments, equations, comments, tasks); nine structures; 600 themes and full styling with relationships, boundaries, summaries and callouts; outline, Gantt, brainstorm and presentation views; multiple sheets, version history and templates; import and export; read-only share links; optional AI assist. See [PROGRESS.md](PROGRESS.md).
+> Status: **all 10 phases are done**: accounts and a dashboard with folders, archive and trash; a keyboard-first mind map editor with undo, autosave and an offline save queue; topic content (notes, labels, markers, images, links, attachments, equations, comments, tasks); nine structures; 600 themes and full styling with relationships, boundaries, summaries and callouts; outline, Gantt, task board, brainstorm and presentation views; multiple sheets, version history and templates; import and export; read-only share links; optional AI assist. See [PROGRESS.md](PROGRESS.md).
 
 ## Quick start
 
@@ -103,7 +103,7 @@ _Placeholders: add your own captures to `docs/screenshots/`._
 
 ## Versions
 
-The app uses the Plus Jakarta Sans typeface, bundled with the frontend so it needs no outside requests, and follows your system's light or dark mode unless you pick one in the Theme menu. The same menu (or Settings → Appearance) sets the accent colour, from eight: Ember (the default orange), Amber, Ruby, Berry, Violet, Ocean, Forest and Graphite. Both choices are saved in your browser.
+The app uses the Plus Jakarta Sans typeface, bundled with the frontend so it needs no outside requests, and follows your system's light or dark mode unless you pick one in the Theme menu. The same menu (or Settings → Appearance) sets the accent colour, from eight: Ember (the default orange), Amber, Ruby, Berry, Violet, Ocean, Forest and Graphite. Both choices are saved in your browser and on your account, so they follow you to other browsers; a browser where you never picked anything uses the account's choice and doesn't overwrite it.
 
 Every change gets a new version number: `0.0.1` to `0.0.6` were build phases 1–6, and each change since has its own (the current version is the first entry in `frontend/src/features/whatsnew/releases.ts`). In the app, account menu → **What's new** lists every version and what it brought, and a dot on the account menu marks a version you haven't looked at yet. `GET /api/health` and `/api/config` report the server's version.
 
@@ -172,7 +172,7 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
 | `Mod+Alt+R` | Reset the selected topics' style |
 | `F6` or `Mod+Alt+D` / `Shift+F6` or `Mod+Alt+U` | Drill down into the selected branch / back up a level |
 | `Mod+F` | Find & replace (Enter / Shift+Enter: next / previous) |
-| `Mod+Alt+1` … `Mod+Alt+4` | Map, Outline, Gantt, Brainstorm view |
+| `Mod+Alt+1` … `Mod+Alt+5` | Map, Outline, Gantt, Brainstorm, Board view |
 | `Mod+Alt+Z` | Zen mode (Esc also leaves) |
 | `F5` or `Mod+Shift+P` | Present (←/→ or Space: slides, L: slide list, Esc: end) |
 | Space+drag, middle-drag, scroll | Pan |
@@ -211,13 +211,15 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
 
 Map menu (next to the title) → **Share link…** makes a read-only link to the whole map. You can give it an expiry and a password, and turn it off at any time. Anyone with the link can open `/s/<token>` without an account, pan, zoom and switch sheets, but not edit. Comments aren't shown to them. Behind a reverse proxy, serve the app over HTTPS and set `COOKIE_SECURE=true` so password unlocks use secure cookies.
 
+**Embedding**: the `</>` button next to a link copies an `<iframe>` for another web page. The embed opens `/s/<token>?embed=1`, which shows only the map with a link to open it in MindForge. Only `/s/` pages may be framed by other sites (`Content-Security-Policy: frame-ancestors *`); the rest of the app sends `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`. Password-protected links can't be unlocked inside an embed (browsers don't send the unlock cookie to third-party frames), so the embed offers to open the map in a new tab instead.
+
 ## Working together
 
 - **Share with people** (map menu next to the title): add someone by the email of their MindForge account, as **Can edit** or **Can view**. The map then appears in their dashboard under **Shared with me**. The owner can change someone's access or remove them; anyone can leave a map shared with them.
 - **Live editing**: everyone with the map open sees who else is there (coloured initials in the top bar), their cursors and the topics they have selected. Changes are merged as people save: different topics, and different properties of the same topic, combine; when two people change the same thing, each keeps their own until the next save brings them in line. A topic deleted by one person takes its subtopics with it, except ones someone else has just added, which move up to the nearest topic still there.
 - **View only**: viewers can look around, switch sheets, export and read comments, but not change anything.
 - **Comments and threads**: reply to a comment to start a thread; **Resolve** folds a settled thread away (**Show resolved** brings it back, **Reopen** reopens it). The count on a topic counts only open comments. Deleting a thread's first comment deletes its replies.
-- **Notifications**: the bell in the header lists comments that @mention you and maps newly shared with you, newest first, with an unread count; opening one takes you to the map (and the topic, for a mention). People are only notified about maps they can open, and never about their own comments.
+- **Notifications**: the bell in the header lists comments that @mention you and maps newly shared with you, newest first, with an unread count; opening one takes you to the map (and the topic, for a mention). People are only notified about maps they can open, and never about their own comments. **Task reminders** also land here: once per task and due date, everyone who can open a map hears when one of its tasks is due today or overdue (tasks due in the last 7 days; done or 100% tasks are skipped). The server checks every hour, by UTC date. Turn reminders off under Settings → Notifications.
 - **My tasks** (dashboard sidebar, or ⌘P → My tasks): every topic with task details across your maps and maps shared with you, grouped into Overdue, Today, Next 7 days, Later and No due date. Ticking one saves it to its map at once, and anyone with that map open sees it. Tasks on maps you can only view can't be ticked.
 - **What stays with the owner**: renaming the map, moving it, starring, folders, trash, version history, share links and templates.
 - **Comments and mentions**: on a shared map, comments show who wrote them, and typing `@` suggests the people the map is shared with. **Mentions** in the dashboard sidebar lists every comment that mentions you.
@@ -240,9 +242,10 @@ Choose a structure in the inspector's **Structure** tab: mind map (balanced, clo
 
 ## Views and modes
 
-- **Map / Outline / Gantt / Brainstorm** (switcher in the top bar). All views edit the same sheet and share undo.
+- **Map / Outline / Gantt / Brainstorm / Board** (switcher in the top bar). All views edit the same sheet and share undo.
 - **Outline**: an editable indented list. Enter adds a topic, Tab / Shift+Tab indent and outdent, Alt+Shift+↑/↓ reorders, Alt+←/→ collapses, Backspace on an empty row deletes it, and pasting several lines adds them as subtopics.
 - **Gantt**: topics with a task start or due date. Drag a bar to move it, drag its ends to change the dates (or use ←/→, Shift+←/→, Alt+←/→ on a focused bar). "Schedule a topic" gives any topic a 3-day task starting today.
+- **Board**: every topic with task details as a card in **To do** (0%), **Doing** (1–99%) or **Done**. Drag a card to another column, or use its arrow buttons; moving to Doing sets 50% unless it already had progress. Type in "Add a task…" to add a task under the central topic. Click a card to find it on the map. Overdue due dates are shown in red.
 - **Brainstorm**: type ideas and press Enter, drag them into groups (or Alt+←/→ on a focused card), double-click a card to edit it, then add a group, or all groups, to the map as branches.
 - **Present**: slides are made from the map (overview, each main branch, then subtopics that have subtopics). The camera glides between them and dims the rest. Press L for the slide list to reorder, hide or reset slides; the list is saved with the map.
 - **Focus session** (timer icon in the toolbar, or the command palette): 5, 10, 15 or 25 minutes in zen mode with a countdown; add 5 minutes or stop at any time.

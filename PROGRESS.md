@@ -384,3 +384,29 @@ The user asked for more colours than orange, chosen by each user.
 - **Saving (simplest choice):** the pick is saved in this browser (`mf-accent` in localStorage), like the light/dark choice, and the pre-paint script in `index.html` applies it before the first paint. It isn't stored on the account, so another browser starts on Ember.
 - Map thumbnails without a picture keep their own per-map colours, and map themes are unchanged.
 - **Checks:** lint clean; 1,419 frontend tests (new: accent contrast, the generated stylesheet, the store, the Settings picker) and 8 browser tests pass; `make verify-clean` passes. In the browser I tried Ocean (light) and Forest (dark, after a reload) on the dashboard and in the editor.
+
+## 0.0.20: task board, reminders, preferences on the account, embeds (2026-12-22)
+
+- **Task board** (`features/views/board.ts`, `BoardView.tsx`): a fifth editor view (⌘⌥5).
+  - Topics with task details sit in To do (0%), Doing (1–99%) or Done (done or 100%).
+  - Drag a card, or use its arrow buttons, to move it. Moving to Doing sets 50% unless the task already has progress.
+  - "Add a task…" adds a child of the central topic with an empty task.
+  - Every move is one undoable edit. Clicking a card opens it on the map.
+- **Task reminders**:
+  - `services/reminders.py` runs shortly after start and then every hour, by UTC date. It adds a `due` notification for each person who can open the map (owner and members), once per task and due date.
+  - Only tasks due in the last 7 days count; done or 100% tasks are skipped, and so are trashed maps and templates.
+  - Which due date a reminder was for is kept in the notification's `comment_id` column (`due:YYYY-MM-DD`), so a moved due date reminds again. This reuses the existing column instead of adding one.
+  - Off switch: Settings → Notifications, stored as `task_reminders` in the new `users.preferences`.
+- **Preferences on the account**:
+  - Migration `0005` adds `users.preferences` (JSONB). `PATCH /api/auth/preferences` takes `theme`, `accent` and `task_reminders`, and `/auth/me` returns them.
+  - `lib/preferenceSync.ts` applies the account's theme and accent once the user loads, and saves later changes.
+  - The browser's copy still applies before first paint, and the account's copy wins when it loads. A browser only sends a choice someone made in it (a key saved in localStorage); defaults are never sent, so a fresh browser can't overwrite another one's choice.
+  - The first build of this did send defaults on load. Both local accounts got `system`/`ember` that way and I cleared those two values; any later choice is saved properly.
+- **Embeds**:
+  - `?embed=1` on a share link shows the map without the header, with a floating link that opens the map in a new tab. The Share dialog's `</>` button copies an `<iframe>`, and `embedCode` escapes the title.
+  - nginx lets other sites frame only `/s/` pages, which are served from their own location block, not via an internal redirect, so the header sticks. Every other page sends `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN`; before this, pages sent no framing header at all.
+  - Password links can't be unlocked inside a third-party frame, because the unlock cookie is SameSite. The embed offers to open the map in a new tab instead.
+- **Checks**:
+  - Lint is clean. 179 backend tests, 1,431 frontend tests and 8 browser tests pass, and `make verify-clean` passes.
+  - New tests cover reminders (due/overdue, once per date, the off switch, trashed maps), preferences, sync, the board (logic and UI) and embeds.
+  - Checked in the browser: the Board view on "Styling check", and the framing headers with curl.

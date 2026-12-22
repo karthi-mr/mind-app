@@ -1,10 +1,19 @@
 import type { SheetContent } from "./sheet";
 
+export interface Preferences {
+  /** null: not chosen on this account yet. */
+  theme: "system" | "light" | "dark" | null;
+  accent: string | null;
+  task_reminders: boolean;
+}
+
 export interface User {
   id: string;
   email: string;
   display_name: string;
   created_at: string;
+  /** Missing from older servers. */
+  preferences?: Preferences;
 }
 
 export interface MapSummary {

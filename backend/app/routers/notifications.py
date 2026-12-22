@@ -1,4 +1,4 @@
-"""The notification bell: mentions and maps shared with you."""
+"""The notification bell: mentions, maps shared with you, and task reminders."""
 
 import uuid
 from datetime import datetime
@@ -19,7 +19,7 @@ LIMIT = 50
 
 class NotificationOut(BaseModel):
     id: uuid.UUID
-    kind: Literal["mention", "shared"]
+    kind: Literal["mention", "shared", "due"]
     map_id: uuid.UUID
     map_title: str
     sheet_id: uuid.UUID | None
@@ -62,7 +62,7 @@ async def list_notifications(user: CurrentUser, session: DbSession) -> Notificat
     items = [
         NotificationOut(
             id=n.id,
-            kind="mention" if n.kind == "mention" else "shared",
+            kind=n.kind if n.kind in ("mention", "due") else "shared",
             map_id=n.map_id,
             map_title=title,
             sheet_id=n.sheet_id,

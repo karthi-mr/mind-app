@@ -7,7 +7,15 @@ from app.config import get_settings
 from app.deps import ACCESS_COOKIE, REFRESH_COOKIE, CurrentUser, DbSession
 from app.errors import ApiError
 from app.models import User
-from app.schemas.auth import DeleteAccountIn, LoginIn, PasswordIn, ProfileIn, RegisterIn, UserOut
+from app.schemas.auth import (
+    DeleteAccountIn,
+    LoginIn,
+    PasswordIn,
+    PreferencesIn,
+    ProfileIn,
+    RegisterIn,
+    UserOut,
+)
 from app.services import account, map_ops
 from app.services.rate_limit import limit_auth
 from app.services.security import create_token, hash_password, token_claims, verify_password
@@ -113,6 +121,16 @@ async def update_profile(body: ProfileIn, user: CurrentUser, session: DbSession)
         if taken is not None:
             raise ApiError(409, "email_taken", "An account with this email already exists")
         user.email = email
+    await session.commit()
+    await session.refresh(user)
+    return user
+
+
+@router.patch("/preferences", response_model=UserOut)
+async def update_preferences(body: PreferencesIn, user: CurrentUser, session: DbSession) -> User:
+    """Change appearance or reminder settings; fields left out keep their value."""
+    changes = body.model_dump(exclude_unset=True, exclude_none=True)
+    user.preferences = {**(user.preferences or {}), **changes}
     await session.commit()
     await session.refresh(user)
     return user

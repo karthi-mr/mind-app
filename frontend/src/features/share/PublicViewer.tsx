@@ -3,10 +3,10 @@
  * with no editing. A password-protected link asks for its password first.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Maximize, Minus, Plus } from "lucide-react";
+import { ExternalLink, Maximize, Minus, Plus } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError } from "@/api/client";
-import { getPublicMap, type PublicMap, unlockPublicMap } from "@/api/share";
+import { getPublicMap, type PublicMap, shareUrl, unlockPublicMap } from "@/api/share";
 import { Logo } from "@/components/Logo";
 import { ThemeMenu } from "@/components/ThemeMenu";
 import { MAX_ZOOM, MIN_ZOOM, useCanvasStore } from "@/canvas/canvasStore";
@@ -17,7 +17,8 @@ import { wheelZoomFactor } from "@/canvas/wheel";
 import { layout } from "@/layout";
 import { useUiStore } from "@/store/uiStore";
 
-export function PublicViewer({ token }: { token: string }) {
+/** `embed`: shown inside another site's page (`?embed=1`): the map only, and a link out. */
+export function PublicViewer({ token, embed = false }: { token: string; embed?: boolean }) {
   const query = useQuery<PublicMap, Error>({
     queryKey: ["public", token],
     queryFn: () => getPublicMap(token),
@@ -32,6 +33,21 @@ export function PublicViewer({ token }: { token: string }) {
   if (query.isLoading) return <Centered>Opening map…</Centered>;
   const err = query.error;
   if (err instanceof ApiError && err.code === "password_required") {
+    if (embed) {
+      return (
+        <Centered>
+          <p className="font-semibold">This map is password protected</p>
+          <a
+            className="btn-primary mt-4"
+            href={shareUrl(token)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open it to enter the password <ExternalLink className="h-4 w-4" aria-hidden />
+          </a>
+        </Centered>
+      );
+    }
     return <PasswordPrompt token={token} />;
   }
   if (err || !query.data) {
@@ -46,7 +62,7 @@ export function PublicViewer({ token }: { token: string }) {
       </Centered>
     );
   }
-  return <Viewer map={query.data} />;
+  return <Viewer map={query.data} token={token} embed={embed} />;
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -105,7 +121,7 @@ function PasswordPrompt({ token }: { token: string }) {
   );
 }
 
-function Viewer({ map }: { map: PublicMap }) {
+function Viewer({ map, token, embed }: { map: PublicMap; token: string; embed: boolean }) {
   const [sheetIndex, setSheetIndex] = useState(0);
   const sheet = map.sheets[Math.min(sheetIndex, map.sheets.length - 1)];
   const colorMode = useUiStore((s) => s.colorMode);
@@ -145,14 +161,16 @@ function Viewer({ map }: { map: PublicMap }) {
 
   return (
     <div className="flex h-screen flex-col">
-      <header className="flex items-center gap-3 border-b border-slate-200 px-4 py-2 dark:border-slate-800">
-        <Logo />
-        <h1 className="min-w-0 flex-1 truncate font-semibold">{map.title}</h1>
-        <span className="hidden rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600 sm:inline dark:bg-slate-800 dark:text-slate-300">
-          View only
-        </span>
-        <ThemeMenu />
-      </header>
+      {embed ? null : (
+        <header className="flex items-center gap-3 border-b border-slate-200 px-4 py-2 dark:border-slate-800">
+          <Logo />
+          <h1 className="min-w-0 flex-1 truncate font-semibold">{map.title}</h1>
+          <span className="hidden rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600 sm:inline dark:bg-slate-800 dark:text-slate-300">
+            View only
+          </span>
+          <ThemeMenu />
+        </header>
+      )}
       <main
         ref={box}
         className="relative min-h-0 flex-1 touch-none select-none overflow-hidden"
@@ -162,6 +180,20 @@ function Viewer({ map }: { map: PublicMap }) {
         <svg className="block h-full w-full" role="img" aria-label={sheet.title}>
           <MapScene sheet={content} result={result} look={look} viewport={viewport} readOnly />
         </svg>
+        {embed && (
+          <a
+            href={shareUrl(token)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="card absolute left-3 top-3 flex max-w-[70%] items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs font-semibold shadow-card"
+            title="Open in MindForge"
+          >
+            <Logo size={22} />
+            <span className="truncate">{map.title}</span>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        )}
         <ViewerZoom />
       </main>
       {map.sheets.length > 1 && (

@@ -3,7 +3,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route, Routes } from "react-router-dom";
-import { type ShareLink, shareState } from "@/api/share";
+import { type ShareLink, embedCode, shareState } from "@/api/share";
 import { PublicMapPage } from "@/pages/PublicMapPage";
 import { openEditor } from "./editorHarness";
 import { sheetFrom } from "./fixtures";
@@ -110,14 +110,48 @@ const publicMap = {
   ],
 };
 
-function openPublic() {
+function openPublic(query = "") {
   renderWithProviders(
     <Routes>
       <Route path="/s/:token" element={<PublicMapPage />} />
     </Routes>,
-    "/s/tok_abc",
+    `/s/tok_abc${query}`,
   );
 }
+
+describe("embedding", () => {
+  it("builds iframe code for the share link, escaping the title", () => {
+    const code = embedCode("tok_abc", 'Plan "A" <b>');
+    expect(code).toContain(`src="${window.location.origin}/s/tok_abc?embed=1"`);
+    expect(code).toContain('title="Plan &quot;A&quot; &lt;b&gt;"');
+    expect(code).not.toContain("<b>");
+  });
+
+  it("shows only the map and a link out in embed mode", async () => {
+    mockFetch((url) =>
+      url.endsWith("/api/public/tok_abc") ? { status: 200, body: publicMap } : { status: 404 },
+    );
+    openPublic("?embed=1");
+    expect(await screen.findByText("Goals")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Shared plan" })).not.toBeInTheDocument();
+    expect(screen.queryByText("View only")).not.toBeInTheDocument();
+    const out = screen.getByRole("link", { name: /Shared plan/ });
+    expect(out).toHaveAttribute("href", `${window.location.origin}/s/tok_abc`);
+    expect(out).toHaveAttribute("target", "_blank");
+  });
+
+  it("sends embedded viewers of a password link to the full page", async () => {
+    mockFetch(() => ({
+      status: 401,
+      body: { error: { code: "password_required", message: "Protected" } },
+    }));
+    openPublic("?embed=1");
+    expect(
+      await screen.findByRole("link", { name: /Open it to enter the password/ }),
+    ).toHaveAttribute("href", `${window.location.origin}/s/tok_abc`);
+    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+  });
+});
 
 describe("public viewer", () => {
   it("shows the map read-only and switches sheets", async () => {

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { clearOfflineData } from "@/lib/pwa";
-import type { User } from "@/types/api";
+import type { Preferences, User } from "@/types/api";
 import { api, ApiError, json, refreshSession, toError } from "./client";
 
 export const meKey = ["auth", "me"] as const;
@@ -71,6 +71,18 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: (input: ProfileInput) =>
       api<User>("/auth/me", { method: "PATCH", body: json(input) }),
+    onSuccess: (user) => qc.setQueryData(meKey, user),
+  });
+}
+
+export function updatePreferences(input: Partial<Preferences>): Promise<User> {
+  return api<User>("/auth/preferences", { method: "PATCH", body: json(input) });
+}
+
+export function useUpdatePreferences() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: updatePreferences,
     onSuccess: (user) => qc.setQueryData(meKey, user),
   });
 }

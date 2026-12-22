@@ -17,6 +17,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.0.20",
+    date: "2026-12-22",
+    title: "Task board, reminders and embeds",
+    items: [
+      "Task board: a new Board view (⌘⌥5 / Ctrl+Alt+5) shows every task on the sheet as a card in To do, Doing or Done. Drag cards between columns (or use their arrows), add tasks straight into To do, and click a card to find it on the map.",
+      "Task reminders: the bell tells you when a task on one of your maps, or a map shared with you, is due today or overdue. Each reminder comes once per due date; turn them off under Settings → Notifications.",
+      "Your light/dark choice and accent colour are now saved to your account, so they follow you to every browser and device.",
+      "Embed a map in another web page: in Share, the new </> button next to a link copies the embed code. Embedded maps show just the map, with a link to open it in MindForge.",
+    ],
+  },
+  {
     version: "0.0.19",
     date: "2026-12-22",
     title: "Pick your accent colour",

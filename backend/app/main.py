@@ -2,6 +2,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -31,6 +32,7 @@ from app.routers import (
     templates,
     versions,
 )
+from app.services.reminders import send_due_reminders
 from app.services.upload_cleanup import delete_unused_uploads
 from app.storage import get_storage
 
@@ -50,15 +52,33 @@ async def _cleanup_loop() -> None:
         await asyncio.sleep(CLEANUP_EVERY_SECONDS)
 
 
+REMINDERS_EVERY_SECONDS = 3600
+REMINDERS_FIRST_DELAY_SECONDS = 30
+
+
+async def _reminder_loop() -> None:
+    """Task due-date reminders: shortly after start, then every hour (each is sent once)."""
+    await asyncio.sleep(REMINDERS_FIRST_DELAY_SECONDS)
+    while True:
+        try:
+            async with SessionLocal() as session:
+                await send_due_reminders(session, datetime.now(UTC).date())
+        except Exception:
+            logging.getLogger("app.reminders").exception("Task reminders failed")
+        await asyncio.sleep(REMINDERS_EVERY_SECONDS)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    task = asyncio.create_task(_cleanup_loop())
+    tasks = [asyncio.create_task(_cleanup_loop()), asyncio.create_task(_reminder_loop())]
     try:
         yield
     finally:
-        task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
+        for task in tasks:
+            task.cancel()
+        for task in tasks:
+            with suppress(asyncio.CancelledError):
+                await task
 
 
 def create_app() -> FastAPI:

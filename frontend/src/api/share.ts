@@ -48,6 +48,14 @@ export function useShareActions(mapId: string) {
 
 export const shareUrl = (token: string): string => `${window.location.origin}/s/${token}`;
 
+const escapeAttr = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** HTML to show the shared map inside another web page. */
+export const embedCode = (token: string, title: string): string =>
+  `<iframe src="${shareUrl(token)}?embed=1" title="${escapeAttr(title)}" width="100%" height="480" ` +
+  `style="border:0;border-radius:12px" loading="lazy" allowfullscreen></iframe>`;
+
 /** A link works until it is revoked or its expiry passes. */
 export function shareState(link: ShareLink, now = Date.now()): "active" | "revoked" | "expired" {
   if (link.revoked_at) return "revoked";

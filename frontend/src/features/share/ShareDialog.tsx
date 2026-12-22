@@ -1,9 +1,16 @@
 /** Create, copy and turn off read-only share links for a map. */
 import * as Dialog from "@radix-ui/react-dialog";
-import { Check, Copy, Lock } from "lucide-react";
+import { Check, Code2, Copy, Lock } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { ApiError } from "@/api/client";
-import { type ShareLink, shareState, shareUrl, useShareActions, useShares } from "@/api/share";
+import {
+  type ShareLink,
+  embedCode,
+  shareState,
+  shareUrl,
+  useShareActions,
+  useShares,
+} from "@/api/share";
 import { toast } from "@/components/toastStore";
 import { formatTimestamp } from "@/lib/format";
 
@@ -16,6 +23,8 @@ const EXPIRY = [
 
 interface Props {
   mapId: string;
+  /** For the embed code's title. */
+  title?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -32,7 +41,7 @@ async function copyLink(link: ShareLink): Promise<void> {
   }
 }
 
-export function ShareDialog({ mapId, open, onOpenChange }: Props) {
+export function ShareDialog({ mapId, title = "Mind map", open, onOpenChange }: Props) {
   const links = useShares(mapId, open);
   const actions = useShareActions(mapId);
   const [usePassword, setUsePassword] = useState(false);
@@ -138,7 +147,12 @@ export function ShareDialog({ mapId, open, onOpenChange }: Props) {
           ) : (
             <ul className="mt-2 space-y-2">
               {active.map((link) => (
-                <LinkRow key={link.id} link={link} onRevoke={() => void revoke(link.id)} />
+                <LinkRow
+                  key={link.id}
+                  link={link}
+                  title={title}
+                  onRevoke={() => void revoke(link.id)}
+                />
               ))}
             </ul>
           )}
@@ -158,18 +172,28 @@ export function ShareDialog({ mapId, open, onOpenChange }: Props) {
   );
 }
 
-function LinkRow({ link, onRevoke }: { link: ShareLink; onRevoke: () => void }) {
-  const [copied, setCopied] = useState(false);
+function LinkRow({
+  link,
+  title,
+  onRevoke,
+}: {
+  link: ShareLink;
+  title: string;
+  onRevoke: () => void;
+}) {
+  const [copied, setCopied] = useState<"link" | "embed" | null>(null);
   const url = shareUrl(link.token);
-  const copy = () => {
+  const copyText = (what: "link" | "embed", text: string) => {
     void navigator.clipboard
-      ?.writeText(url)
+      ?.writeText(text)
       .then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
+        setCopied(what);
+        setTimeout(() => setCopied(null), 1500);
+        if (what === "embed") toast("Embed code copied: paste it into a web page.", "info");
       })
       .catch(() => toast("Couldn't copy. Select the link and copy it.", "error"));
   };
+  const copy = () => copyText("link", url);
   return (
     <li className="rounded-md border border-slate-200 p-2 dark:border-slate-700">
       <div className="flex items-center gap-2">
@@ -181,7 +205,20 @@ function LinkRow({ link, onRevoke }: { link: ShareLink; onRevoke: () => void }) 
           onFocus={(e) => e.target.select()}
         />
         <button type="button" className="btn-ghost px-2" aria-label="Copy link" onClick={copy}>
-          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          {copied === "link" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+        </button>
+        <button
+          type="button"
+          className="btn-ghost px-2"
+          aria-label="Copy embed code"
+          title={
+            link.has_password
+              ? "Copy embed code (viewers will need to open the map to enter the password)"
+              : "Copy embed code for a web page"
+          }
+          onClick={() => copyText("embed", embedCode(link.token, title))}
+        >
+          {copied === "embed" ? <Check className="h-4 w-4" /> : <Code2 className="h-4 w-4" />}
         </button>
         <button type="button" className="btn-ghost px-2 text-red-600" onClick={onRevoke}>
           Turn off

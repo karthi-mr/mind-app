@@ -5,7 +5,14 @@
 import type { Keymap } from "@/hooks/hotkeys";
 
 export type ViewCommand =
-  "find" | "zen" | "present" | "viewMap" | "viewOutline" | "viewGantt" | "viewBrainstorm";
+  | "find"
+  | "zen"
+  | "present"
+  | "viewMap"
+  | "viewOutline"
+  | "viewGantt"
+  | "viewBoard"
+  | "viewBrainstorm";
 
 export const VIEW_KEYMAP: Keymap<ViewCommand> = {
   find: ["Mod+F"],
@@ -16,6 +23,7 @@ export const VIEW_KEYMAP: Keymap<ViewCommand> = {
   viewOutline: ["Mod+Alt+2"],
   viewGantt: ["Mod+Alt+3"],
   viewBrainstorm: ["Mod+Alt+4"],
+  viewBoard: ["Mod+Alt+5"],
 };
 
 export const VIEW_LABELS: Record<ViewCommand, string> = {
@@ -25,5 +33,6 @@ export const VIEW_LABELS: Record<ViewCommand, string> = {
   viewMap: "Map view",
   viewOutline: "Outline view",
   viewGantt: "Gantt view",
+  viewBoard: "Task board",
   viewBrainstorm: "Brainstorm board",
 };

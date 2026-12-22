@@ -31,6 +31,7 @@ import { useDocStore } from "@/store/documentStore";
 import { isTypingTarget, resolveCommand } from "@/hooks/hotkeys";
 import { BrainstormView } from "@/features/views/BrainstormView";
 import { FindBar } from "@/features/views/FindBar";
+import { BoardView } from "@/features/views/BoardView";
 import { GanttView } from "@/features/views/GanttView";
 import { OutlineView } from "@/features/views/OutlineView";
 import { PitchMode } from "@/features/views/PitchMode";
@@ -84,6 +85,7 @@ export function EditorPage() {
       else if (command === "viewMap") showView("map");
       else if (command === "viewOutline") showView("outline");
       else if (command === "viewGantt") showView("gantt");
+      else if (command === "viewBoard") showView("board");
       else showView("brainstorm");
     };
     // Leaving browser full screen (Esc) also leaves zen and presentation mode.
@@ -263,6 +265,7 @@ export function EditorPage() {
               )}
               {view === "outline" && <OutlineView />}
               {view === "gantt" && <GanttView />}
+              {view === "board" && <BoardView />}
               {view === "brainstorm" && <BrainstormView />}
             </ErrorBoundary>
             {(view === "map" || view === "outline") && <FindBar />}
@@ -288,7 +291,12 @@ export function EditorPage() {
           <PitchMode />
         </ErrorBoundary>
       )}
-      <ShareDialog mapId={mapId} open={shareOpen} onOpenChange={setShareOpen} />
+      <ShareDialog
+        mapId={mapId}
+        title={map.data.title}
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+      />
       <MembersDialog mapId={mapId} role={role} open={membersOpen} onOpenChange={setMembersOpen} />
       <ExportDialog
         mapId={mapId}

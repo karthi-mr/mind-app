@@ -216,3 +216,30 @@ describe("brainstorm board", () => {
     expect(doc().sheet?.brainstorm?.groups).toEqual([]);
   });
 });
+
+describe("task board view", () => {
+  it("adds a task, moves it across the columns and undoes the move", async () => {
+    const s = sheetFrom({ Build: { Design: {} } }, "Launch");
+    s.topics.Design!.task = { done: false, progress: 0, due: "2026-12-25" };
+    await openEditor(s);
+    fireEvent.click(tab("Board"));
+    const column = (name: string) => screen.getByRole("region", { name });
+    expect(within(column("To do")).getByText("Design")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("New task"), { target: { value: "Write docs" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    const added = doc().selection[0] as string;
+    expect(topic(added)).toMatchObject({ title: "Write docs", task: { progress: 0 } });
+    expect(within(column("To do")).getByText("Write docs")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Move Design to Doing" }));
+    expect(topic("Design").task).toMatchObject({ progress: 50, done: false });
+    expect(within(column("Doing")).getByText("Design")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Move Design to Done" }));
+    expect(topic("Design").task?.done).toBe(true);
+    expect(within(column("Done")).getByText("Design")).toBeInTheDocument();
+
+    act(() => doc().undo());
+    expect(topic("Design").task?.done).toBe(false);
+  });
+});
