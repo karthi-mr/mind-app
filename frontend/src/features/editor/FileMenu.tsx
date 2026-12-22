@@ -2,6 +2,7 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  BarChart3,
   ChevronDown,
   Download,
   History,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { saveAsTemplate, templatesKey } from "@/api/library";
+import { useTeams } from "@/api/teams";
 import { PromptDialog } from "@/components/Dialogs";
 import { toast } from "@/components/toastStore";
 import type { MapRole } from "@/types/api";
@@ -25,10 +27,11 @@ interface Props {
   saveNow: () => Promise<boolean>;
   onOpenHistory: () => void;
   onOpenChanges: () => void;
+  onOpenStats: () => void;
   onOpenExport: () => void;
   onOpenShare: () => void;
   onOpenMembers: () => void;
-  /** Your role: share links, versions and templates are the owner's. */
+  /** Your role: share links and versions are the owner's. */
   role: MapRole;
 }
 
@@ -38,6 +41,7 @@ export function FileMenu({
   saveNow,
   onOpenHistory,
   onOpenChanges,
+  onOpenStats,
   onOpenExport,
   onOpenShare,
   onOpenMembers,
@@ -47,6 +51,8 @@ export function FileMenu({
   const qc = useQueryClient();
   const [templateOpen, setTemplateOpen] = useState(false);
   const [category, setCategory] = useState("My templates");
+  const [shareTeam, setShareTeam] = useState("");
+  const teams = useTeams();
 
   return (
     <>
@@ -70,16 +76,17 @@ export function FileMenu({
             <Menu.Item className={item} onSelect={onOpenChanges}>
               <ScrollText className="h-4 w-4" /> Change history…
             </Menu.Item>
+            <Menu.Item className={item} onSelect={onOpenStats}>
+              <BarChart3 className="h-4 w-4" /> Statistics…
+            </Menu.Item>
             {isOwner && (
-              <>
-                <Menu.Item className={item} onSelect={onOpenHistory}>
-                  <History className="h-4 w-4" /> Version history…
-                </Menu.Item>
-                <Menu.Item className={item} onSelect={() => setTemplateOpen(true)}>
-                  <LayoutTemplate className="h-4 w-4" /> Save as template…
-                </Menu.Item>
-              </>
+              <Menu.Item className={item} onSelect={onOpenHistory}>
+                <History className="h-4 w-4" /> Version history…
+              </Menu.Item>
             )}
+            <Menu.Item className={item} onSelect={() => setTemplateOpen(true)}>
+              <LayoutTemplate className="h-4 w-4" /> Save as template…
+            </Menu.Item>
           </Menu.Content>
         </Menu.Portal>
       </Menu.Root>
@@ -92,21 +99,40 @@ export function FileMenu({
         description="Every sheet of this map is copied into a template you can start new maps from."
         confirmLabel="Save template"
         extra={
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium">Category</span>
-            <input
-              className="input"
-              value={category}
-              maxLength={100}
-              onChange={(e) => setCategory(e.target.value)}
-            />
-          </label>
+          <>
+            <label className="block text-sm">
+              <span className="mb-1 block font-medium">Category</span>
+              <input
+                className="input"
+                value={category}
+                maxLength={100}
+                onChange={(e) => setCategory(e.target.value)}
+              />
+            </label>
+            {(teams.data?.length ?? 0) > 0 && (
+              <label className="mt-3 block text-sm">
+                <span className="mb-1 block font-medium">Who can use it</span>
+                <select
+                  className="input"
+                  value={shareTeam}
+                  onChange={(e) => setShareTeam(e.target.value)}
+                >
+                  <option value="">Just me</option>
+                  {teams.data?.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      Everyone in {t.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </>
         }
         onSubmit={async (name) => {
           try {
             if (!(await saveNow()))
               throw new Error("Your latest edits aren't saved yet; try again.");
-            await saveAsTemplate(mapId, name, category.trim() || "My templates");
+            await saveAsTemplate(mapId, name, category.trim() || "My templates", shareTeam || null);
             await qc.invalidateQueries({ queryKey: templatesKey });
             toast(`Saved “${name}” as a template`);
           } catch (e) {

@@ -57,7 +57,9 @@ _TASKS = text(
            t.topic -> 'task' ->> 'start' as start,
            t.topic -> 'task' ->> 'due' as due,
            t.topic -> 'task' ->> 'assignee' as assignee,
-           coalesce((t.topic -> 'task' ->> 'done')::boolean, false) as done
+           coalesce((t.topic -> 'task' ->> 'done')::boolean, false) as done,
+           case when jsonb_typeof(t.topic -> 'task' -> 'repeat') = 'object'
+                then t.topic -> 'task' -> 'repeat' end as repeat
     from sheets s
     join maps m on m.id = s.map_id
     cross join lateral jsonb_each(s.content -> 'topics') as t(topic_id, topic)
@@ -111,6 +113,17 @@ def _origin(request: Request) -> str:
     return f"{proto.split(',')[0].strip()}://{host.split(',')[0].strip()}"
 
 
+_FREQ = {"day": "DAILY", "week": "WEEKLY", "month": "MONTHLY", "year": "YEARLY"}
+
+
+def _rrule(repeat: Any) -> list[str]:
+    """A recurring task repeats in the calendar too (RFC 5545 RRULE)."""
+    if not isinstance(repeat, dict) or repeat.get("unit") not in _FREQ:
+        return []
+    every = max(1, min(int(repeat.get("every") or 1), 99))
+    return [f"RRULE:FREQ={_FREQ[repeat['unit']]};INTERVAL={every}"]
+
+
 def build_ics(rows: list[Any], origin: str, now: datetime) -> str:
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
     lines = [
@@ -142,6 +155,7 @@ def build_ics(rows: list[Any], origin: str, now: datetime) -> str:
             f"SUMMARY:{_escape(('✓ ' if r.done else '') + ' '.join(str(r.title).split()))}",
             f"DESCRIPTION:{_escape(about + chr(10) + url)}",
             f"URL:{url}",
+            *_rrule(getattr(r, "repeat", None)),
             "TRANSP:TRANSPARENT",
             "END:VEVENT",
         ]

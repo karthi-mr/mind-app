@@ -94,3 +94,60 @@ def test_long_lines_fold_without_splitting_characters() -> None:
     parts = folded.split("\r\n ")
     assert all(len(p.encode()) <= 75 for p in parts)
     assert "".join(parts) == "SUMMARY:" + "é" * 60
+
+
+async def test_recurring_task_moves_on_when_ticked(auth_client: AsyncClient) -> None:
+    from datetime import UTC, date, datetime, timedelta
+
+    today = datetime.now(UTC).date()
+    due = today + timedelta(days=2)
+    _, sheet_id = await _with_task(
+        auth_client,
+        {
+            "done": False,
+            "progress": 40,
+            "start": (due - timedelta(days=1)).isoformat(),
+            "due": due.isoformat(),
+            "repeat": {"every": 1, "unit": "week"},
+        },
+    )
+    listed = (await auth_client.get("/api/tasks")).json()
+    assert listed[0]["repeat"] == {"every": 1, "unit": "week"}
+    res = await auth_client.patch(f"/api/tasks/{sheet_id}/t_a", json={"done": True})
+    assert res.status_code == 200, res.text
+    task = (await auth_client.get(f"/api/sheets/{sheet_id}")).json()["content"]["topics"]["t_a"][
+        "task"
+    ]
+    nxt = due + timedelta(weeks=1)
+    assert task["due"] == nxt.isoformat() and task["start"] == (nxt - timedelta(days=1)).isoformat()
+    assert task["done"] is False and task["progress"] == 0
+    assert task["repeat"] == {"every": 1, "unit": "week"}
+    assert date.fromisoformat(task["due"]) > today
+
+    token = (await auth_client.post("/api/calendar/feed")).json()["token"]
+    body = (await auth_client.get(f"/api/calendar/{token}.ics")).text
+    assert "RRULE:FREQ=WEEKLY;INTERVAL=1" in body
+
+    bad = dict(task, repeat={"every": 0, "unit": "week"})
+    sheet = (await auth_client.get(f"/api/sheets/{sheet_id}")).json()
+    sheet["content"]["topics"]["t_a"]["task"] = bad
+    res = await auth_client.put(
+        f"/api/sheets/{sheet_id}", json={"content": sheet["content"], "revision": sheet["revision"]}
+    )
+    assert res.status_code == 422
+
+
+def test_next_dates() -> None:
+    from datetime import date
+
+    from app.services.recurrence import roll, step
+
+    assert step(date(2026, 1, 31), 1, "month") == date(2026, 2, 28)
+    assert step(date(2024, 2, 29), 1, "year") == date(2025, 2, 28)
+    assert step(date(2026, 12, 30), 3, "day") == date(2027, 1, 2)
+    # Left overdue for weeks: comes back once, on the first date that isn't past.
+    task = {"due": "2026-01-05", "repeat": {"every": 1, "unit": "week"}, "done": True}
+    assert roll(task, date(2026, 2, 1))["due"] == "2026-02-02"
+    # Monthly on the 31st stays on the 31st where the month has one.
+    task = {"due": "2026-01-31", "repeat": {"every": 1, "unit": "month"}}
+    assert roll(task, date(2026, 3, 15))["due"] == "2026-03-31"

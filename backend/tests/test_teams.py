@@ -8,7 +8,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.main import app
 from tests.conftest import register
-from tests.test_sheets import _with_child
+from tests.test_sheets import _new_map, _with_child
 
 
 @pytest.fixture
@@ -173,3 +173,46 @@ async def test_deleting_a_team_returns_its_maps(
     theirs = (await other.get("/api/maps")).json()
     assert [(m["title"], m["team_id"], m["folder_id"]) for m in theirs] == [("Theirs", None, None)]
     assert (await auth_client.get(f"/api/maps/{made['id']}")).status_code == 404
+
+
+async def test_team_templates(
+    auth_client: AsyncClient, other: AsyncClient, outsider: AsyncClient
+) -> None:
+    team = (await auth_client.post("/api/teams", json={"name": "Design"})).json()
+    await auth_client.post(f"/api/teams/{team['id']}/members", json={"email": "friend@example.com"})
+    map_id, _ = await _new_map(other, "Retro")
+    # A member saves their map as a template for the team.
+    res = await other.post(
+        "/api/templates",
+        json={"map_id": map_id, "name": "Retro", "category": "Meetings", "team_id": team["id"]},
+    )
+    assert res.status_code == 201, res.text
+    tpl = res.json()
+    assert tpl["team_name"] == "Design" and tpl["can_delete"]
+
+    mine = [t for t in (await auth_client.get("/api/templates")).json() if not t["is_builtin"]]
+    assert [(t["name"], t["team_name"], t["can_delete"]) for t in mine] == [
+        ("Retro", "Design", True)  # the team's owner may delete it too
+    ]
+    assert not [t for t in (await outsider.get("/api/templates")).json() if not t["is_builtin"]]
+    assert (await outsider.get(f"/api/templates/{tpl['id']}")).status_code == 404
+
+    # Everyone in the team can start a map from it.
+    res = await auth_client.post("/api/maps", json={"title": "Our retro", "template_id": tpl["id"]})
+    assert res.status_code == 201, res.text
+    res = await outsider.post("/api/maps", json={"title": "x", "template_id": tpl["id"]})
+    assert res.status_code == 404
+
+    # Not in the team: can't share a template with it.
+    theirs, _ = await _new_map(outsider, "Mine")
+    res = await outsider.post(
+        "/api/templates", json={"map_id": theirs, "name": "X", "team_id": team["id"]}
+    )
+    assert res.status_code == 404
+
+    # Nobody can make a template from a map they can't open.
+    res = await auth_client.post("/api/templates", json={"map_id": theirs, "name": "Y"})
+    assert res.status_code == 404
+    # The team's owner can delete a member's team template.
+    assert (await auth_client.delete(f"/api/templates/{tpl['id']}")).status_code == 204
+    assert (await other.get(f"/api/templates/{tpl['id']}")).status_code == 404

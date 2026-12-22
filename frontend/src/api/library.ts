@@ -41,10 +41,15 @@ export function useTemplates(enabled = true) {
   });
 }
 
-export function saveAsTemplate(mapId: string, name: string, category: string) {
+export function saveAsTemplate(
+  mapId: string,
+  name: string,
+  category: string,
+  teamId: string | null = null,
+) {
   return api<TemplateSummary>("/templates", {
     method: "POST",
-    body: json({ map_id: mapId, name, category }),
+    body: json({ map_id: mapId, name, category, team_id: teamId }),
   });
 }
 

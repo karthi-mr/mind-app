@@ -15,6 +15,8 @@ export interface TaskItem {
   progress: number | null;
   done: boolean;
   can_edit: boolean;
+  /** Set for a recurring task. */
+  repeat?: { every: number; unit: "day" | "week" | "month" | "year" } | null;
 }
 
 export const tasksKey = (includeDone: boolean) => ["tasks", includeDone] as const;

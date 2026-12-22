@@ -43,3 +43,22 @@ export function undoChange(mapId: string, changeId: string) {
     method: "POST",
   });
 }
+
+export interface ActivityItem extends MapChange {
+  map_id: string;
+  map_title: string;
+}
+
+/** Recent changes across every map you can open, newest first. */
+export function useActivity(othersOnly: boolean) {
+  return useInfiniteQuery({
+    queryKey: ["activity", othersOnly],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      api<ActivityItem[]>(
+        `/activity?limit=${PAGE}${othersOnly ? "&others_only=true" : ""}` +
+          (pageParam ? `&before=${encodeURIComponent(pageParam)}` : ""),
+      ),
+    getNextPageParam: (last) => (last.length < PAGE ? null : (last.at(-1)?.updated_at ?? null)),
+  });
+}

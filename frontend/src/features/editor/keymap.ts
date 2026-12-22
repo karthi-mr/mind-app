@@ -39,7 +39,8 @@ export type EditorCommand =
   | "pasteStyle"
   | "resetStyle"
   | "drillDown"
-  | "drillUp";
+  | "drillUp"
+  | "copyTopicLink";
 
 /** Default bindings. Copy/cut/paste use the native clipboard events (⌘/Ctrl + C, X, V). */
 export const DEFAULT_KEYMAP: Keymap<EditorCommand> = {
@@ -82,6 +83,7 @@ export const DEFAULT_KEYMAP: Keymap<EditorCommand> = {
   resetStyle: ["Mod+Alt+R"],
   drillDown: ["F6", "Mod+Alt+D"],
   drillUp: ["Shift+F6", "Mod+Alt+U"],
+  copyTopicLink: ["Mod+Alt+K"],
 };
 
 export const COMMAND_LABELS: Record<EditorCommand, string> = {
@@ -124,6 +126,7 @@ export const COMMAND_LABELS: Record<EditorCommand, string> = {
   resetStyle: "Reset style",
   drillDown: "Drill down: show only the selected branch",
   drillUp: "Drill up one level",
+  copyTopicLink: "Copy link to topic",
 };
 
 /** Shortcuts that aren't keymap commands, for the help list. */

@@ -212,3 +212,24 @@ select:not([multiple]):not([size]) {
     scrollbar-color: rgb(148 163 184 / 0.7) transparent;
   }
 }
+
+/* A topic opened from a link pulses for a moment so the eye finds it. */
+@keyframes mf-flash {
+  0%,
+  100% {
+    filter: none;
+  }
+  25%,
+  75% {
+    filter: drop-shadow(0 0 6px rgb(var(--brand-500))) drop-shadow(0 0 14px rgb(var(--brand-400)));
+  }
+}
+.mf-flash {
+  animation: mf-flash 1.2s ease-in-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-flash {
+    animation: none;
+    filter: drop-shadow(0 0 6px rgb(var(--brand-500)));
+  }
+}

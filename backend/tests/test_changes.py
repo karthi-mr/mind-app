@@ -161,3 +161,36 @@ async def test_repair_fixes_moves_loops_and_dangling_links(auth_client: AsyncCli
     assert content["boundaries"][0]["range"] == [0, 0]
     reachable = content["topics"][root]["children"]
     assert len(reachable) == 1
+
+
+async def test_activity_across_maps(auth_client: AsyncClient, other: AsyncClient) -> None:
+    shared, shared_sheet = await _new_map(auth_client, "Shared")
+    await auth_client.post(
+        f"/api/maps/{shared}/members", json={"email": "friend@example.com", "role": "editor"}
+    )
+    private, private_sheet = await _new_map(auth_client, "Private")
+    for client, sheet_id, tid in (
+        (auth_client, private_sheet, "t_p"),
+        (auth_client, shared_sheet, "t_me"),
+        (other, shared_sheet, "t_them"),
+    ):
+        sheet = await _sheet(client, sheet_id)
+        _add(sheet["content"], tid, tid.upper())
+        await _put(client, sheet_id, sheet["content"], sheet["revision"])
+
+    mine = (await auth_client.get("/api/activity")).json()
+    assert [(a["map_title"], a["user_name"]) for a in mine] == [
+        ("Shared", "Me"),
+        ("Shared", "Me"),
+        ("Private", "Me"),
+    ]
+    assert mine[0]["items"] == ["Added “T_THEM”"] and not mine[0]["can_undo"]
+    # The friend sees only the map shared with them.
+    theirs = (await other.get("/api/activity")).json()
+    assert {a["map_title"] for a in theirs} == {"Shared"}
+    others = (await other.get("/api/activity", params={"others_only": "true"})).json()
+    assert [a["items"] for a in others] == [["Added “T_ME”"]]
+    older = (
+        await auth_client.get("/api/activity", params={"before": mine[0]["updated_at"]})
+    ).json()
+    assert len(older) == 2

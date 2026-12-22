@@ -44,11 +44,13 @@ export function NewMapDialog({ open, onOpenChange, folderId, teamId = null }: Pr
     const all = templates.data ?? [];
     const byCategory = new Map<string, TemplateSummary[]>();
     for (const t of all.filter((x) => !x.is_skeleton)) {
-      const key = t.is_builtin ? t.category : "My templates";
+      const key = t.is_builtin ? t.category : t.team_name ? `Team: ${t.team_name}` : "My templates";
       byCategory.set(key, [...(byCategory.get(key) ?? []), t]);
     }
-    const ordered = [...byCategory.entries()].sort(([a], [b]) =>
-      a === "My templates" ? -1 : b === "My templates" ? 1 : a.localeCompare(b),
+    // Your own first, then your teams', then the built-in categories.
+    const rank = (k: string) => (k === "My templates" ? 0 : k.startsWith("Team: ") ? 1 : 2);
+    const ordered = [...byCategory.entries()].sort(
+      ([a], [b]) => rank(a) - rank(b) || a.localeCompare(b),
     );
     return { skeletons: all.filter((t) => t.is_skeleton), groups: ordered };
   }, [templates.data]);
@@ -86,7 +88,7 @@ export function NewMapDialog({ open, onOpenChange, folderId, teamId = null }: Pr
           <div className="truncate text-xs text-slate-500">{t.description}</div>
         </div>
       </button>
-      {!t.is_builtin && (
+      {t.can_delete && (
         <button
           className="btn-ghost absolute right-1 top-1 bg-white/90 px-1.5 py-1 opacity-0 focus:opacity-100 group-hover:opacity-100 dark:bg-slate-900/90"
           aria-label={`Delete template ${t.name}`}

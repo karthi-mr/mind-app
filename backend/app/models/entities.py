@@ -235,6 +235,10 @@ class Template(Base):
     category: Mapped[str] = mapped_column(String(100), nullable=False)
     preview_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
     content: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    # Shared with everyone in this team; None for the owner's own template.
+    team_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("teams.id", ondelete="CASCADE"), nullable=True, index=True
+    )
 
 
 class TopicSearch(Base):

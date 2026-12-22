@@ -1,7 +1,7 @@
 """Tasks across every map the user can open (their own, shared with them, and their teams')."""
 
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Header
@@ -12,7 +12,7 @@ from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
 from app.models import Map
 from app.schemas.sheet import dump_content
-from app.services import changes, map_ops
+from app.services import changes, map_ops, recurrence
 from app.services.access import CAN_EDIT_SQL, CAN_OPEN_SQL, sheet_access
 from app.services.live import rooms
 from app.services.sheet_migrations import migrate_content
@@ -35,6 +35,8 @@ class TaskOut(BaseModel):
     progress: int | None
     done: bool
     can_edit: bool
+    # "every 2 weeks" as {"every": 2, "unit": "week"}; None for a one-off task.
+    repeat: dict[str, Any] | None = None
 
 
 class TaskPatch(BaseModel):
@@ -68,6 +70,8 @@ async def list_tasks(
                t.topic -> 'task' ->> 'assignee' as assignee,
                (t.topic -> 'task' ->> 'progress')::int as progress,
                coalesce((t.topic -> 'task' ->> 'done')::boolean, false) as done,
+               case when jsonb_typeof(t.topic -> 'task' -> 'repeat') = 'object'
+                    then t.topic -> 'task' -> 'repeat' end as repeat,
                """
         + CAN_EDIT_SQL
         + """ as can_edit
@@ -102,6 +106,7 @@ async def list_tasks(
             progress=r.progress,
             done=r.done,
             can_edit=bool(r.can_edit),
+            repeat=r.repeat,
         )
         for r in rows
     ]
@@ -154,6 +159,8 @@ async def set_task_done(
         task["done"] = body.done
         if body.done:
             task["progress"] = 100
+            if task.get("repeat"):
+                task = recurrence.roll(task, datetime.now(UTC).date())
     if body.due is not None:
         task = _move_due(task, body.due)
     topic["task"] = task

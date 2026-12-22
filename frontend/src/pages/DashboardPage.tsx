@@ -6,6 +6,7 @@ import {
   Folder,
   LayoutGrid,
   List,
+  Activity,
   CalendarDays,
   ListChecks,
   type LucideIcon,
@@ -27,6 +28,7 @@ import { LabelList, LabelResults } from "@/features/dashboard/Labels";
 import { MentionResults } from "@/features/dashboard/Mentions";
 import { MyTasks } from "@/features/dashboard/MyTasks";
 import { TaskCalendar } from "@/features/dashboard/TaskCalendar";
+import { ActivityFeed } from "@/features/dashboard/ActivityFeed";
 import { folderPath } from "@/features/dashboard/folders";
 import { MapCard, MapRow } from "@/features/dashboard/MapItems";
 import { ImportButton } from "@/features/dashboard/ImportButton";
@@ -79,6 +81,10 @@ const NAV_LOOK: Record<string, { icon: LucideIcon; chip: string }> = {
   tasks: {
     icon: ListChecks,
     chip: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300",
+  },
+  activity: {
+    icon: Activity,
+    chip: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300",
   },
   calendar: {
     icon: CalendarDays,
@@ -138,9 +144,10 @@ export function DashboardPage() {
   const mentions = params.get("mentions") === "1";
   const myTasks = params.get("tasks") === "1";
   const calendar = params.get("calendar") === "1";
+  const activity = params.get("activity") === "1";
   const rawView = params.get("view");
   const view: DashView =
-    folderId || teamId || label || mentions || myTasks || calendar
+    folderId || teamId || label || mentions || myTasks || calendar || activity
       ? "active"
       : isView(rawView)
         ? rawView
@@ -205,7 +212,14 @@ export function DashboardPage() {
         <ul className="space-y-1">
           {VIEWS.map((v) => {
             const active =
-              !folderId && !teamId && !label && !mentions && !myTasks && !calendar && view === v.id;
+              !folderId &&
+              !teamId &&
+              !label &&
+              !mentions &&
+              !myTasks &&
+              !calendar &&
+              !activity &&
+              view === v.id;
             return (
               <li key={v.id}>
                 <NavButton
@@ -231,6 +245,14 @@ export function DashboardPage() {
               label="Calendar"
               active={calendar}
               onClick={() => setParams({ calendar: "1" })}
+            />
+          </li>
+          <li>
+            <NavButton
+              look="activity"
+              label="Activity"
+              active={activity}
+              onClick={() => setParams({ activity: "1" })}
             />
           </li>
           <li>
@@ -276,6 +298,8 @@ export function DashboardPage() {
         <MyTasks />
       ) : calendar ? (
         <TaskCalendar />
+      ) : activity ? (
+        <ActivityFeed />
       ) : mentions ? (
         <MentionResults />
       ) : label ? (

@@ -6,14 +6,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Header, Query
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import select
+from sqlalchemy import or_, select, text
+from sqlalchemy.orm import aliased
 
 from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
 from app.models import Map, MapChange, Sheet
 from app.schemas.sheet import dump_content
 from app.services import changes, map_ops
-from app.services.access import map_access
+from app.services.access import CAN_OPEN_SQL, map_access
 from app.services.live import rooms
 from app.services.search_index import reindex_sheet
 from app.services.sheet_migrations import migrate_content
@@ -37,6 +38,11 @@ class ChangeOut(BaseModel):
     undone_at: datetime | None
     undone_by: str | None
     can_undo: bool
+
+
+class ActivityOut(ChangeOut):
+    map_id: uuid.UUID
+    map_title: str
 
 
 class UndoOut(BaseModel):
@@ -80,6 +86,56 @@ async def list_changes(
                 undone_at=change.undone_at,
                 undone_by=change.undone_by,
                 can_undo=role != "viewer" and change.undone_at is None,
+                **counts,
+            )
+        )
+    return out
+
+
+@router.get("/activity", response_model=list[ActivityOut])
+async def activity(
+    user: CurrentUser,
+    session: DbSession,
+    limit: Annotated[int, Query(ge=1, le=100)] = 40,
+    before: datetime | None = None,
+    others_only: bool = False,
+) -> list[ActivityOut]:
+    """Recent changes across every map you can open (yours, shared with you, your teams')."""
+    m = aliased(Map, name="m")
+    stmt = (
+        select(MapChange, Sheet.title, m.id, m.title)
+        .join(Sheet, Sheet.id == MapChange.sheet_id)
+        .join(m, m.id == MapChange.map_id)
+        .where(
+            m.deleted_at.is_(None),
+            ~m.is_template,
+            text(CAN_OPEN_SQL).bindparams(user_id=user.id),
+        )
+    )
+    if before is not None:
+        stmt = stmt.where(MapChange.updated_at < before)
+    if others_only:
+        stmt = stmt.where(or_(MapChange.user_id.is_(None), MapChange.user_id != user.id))
+    rows = await session.execute(stmt.order_by(MapChange.updated_at.desc()).limit(limit))
+    out = []
+    for change, sheet_title, map_id, map_title in rows.all():
+        items, counts = changes.describe(change.diff, limit=4)
+        out.append(
+            ActivityOut(
+                id=change.id,
+                map_id=map_id,
+                map_title=map_title,
+                sheet_id=change.sheet_id,
+                sheet_title=sheet_title,
+                user_id=change.user_id,
+                user_name=change.user_name,
+                created_at=change.created_at,
+                updated_at=change.updated_at,
+                items=items,
+                is_undo=change.undo_of is not None,
+                undone_at=change.undone_at,
+                undone_by=change.undone_by,
+                can_undo=False,
                 **counts,
             )
         )

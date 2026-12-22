@@ -20,6 +20,7 @@ import { toast } from "@/components/toastStore";
 import type { Point, SheetContent, TopicStyle } from "@/types/sheet";
 import { activeDrillRoot, drillDown, drillUp } from "@/features/views/viewCommands";
 import type { EditorCommand } from "./keymap";
+import { copyText, topicLink } from "./topicLink";
 
 const doc = () => useDocStore.getState();
 const canvas = () => useCanvasStore.getState();
@@ -469,6 +470,18 @@ export function runCommand(command: EditorCommand): void {
       return drillDown();
     case "drillUp":
       return drillUp();
+    case "copyTopicLink": {
+      const id = focusTopic();
+      const { mapId, sheetId, sheet } = doc();
+      if (!id || !mapId || !sheetId) return;
+      void copyText(topicLink(mapId, sheetId, id)).then((ok) =>
+        toast(
+          ok ? `Link to “${sheet?.topics[id]?.title || "topic"}” copied` : "Couldn't copy the link",
+          ok ? "success" : "error",
+        ),
+      );
+      return;
+    }
     case "editNotes":
     case "editLink": {
       const id = focusTopic();

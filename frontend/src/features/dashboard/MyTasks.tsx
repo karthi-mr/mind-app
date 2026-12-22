@@ -1,5 +1,6 @@
 /** Every task across your maps and maps shared with you, grouped by when it's due. */
 import { CalendarClock, ListChecks } from "lucide-react";
+import { describeRepeat } from "@/lib/recurrence";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { topicHref } from "@/api/links";
@@ -114,6 +115,7 @@ export function MyTasks() {
                       {t.sheet_title && t.sheet_title !== "Sheet 1" ? ` · ${t.sheet_title}` : ""}
                       {t.assignee ? ` · ${t.assignee}` : ""}
                       {t.progress != null && !t.done && t.progress > 0 ? ` · ${t.progress}%` : ""}
+                      {t.repeat ? ` · ${describeRepeat(t.repeat).toLowerCase()}` : ""}
                     </div>
                   </Link>
                   {t.due && (

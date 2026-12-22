@@ -79,12 +79,19 @@ export interface Hyperlink {
   target: string;
 }
 
+export interface Repeat {
+  every: number;
+  unit: "day" | "week" | "month" | "year";
+}
+
 export interface TaskInfo {
   start?: string | null;
   due?: string | null;
   assignee?: string | null;
   progress?: number | null;
   done: boolean;
+  /** A recurring task: ticking it done moves it to its next date instead. */
+  repeat?: Repeat | null;
 }
 
 export interface Comment {

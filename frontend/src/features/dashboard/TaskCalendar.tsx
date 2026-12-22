@@ -6,6 +6,7 @@ import { type KeyboardEvent, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { type TaskItem, isoDay, useMoveTask, useTasks } from "@/api/tasks";
 import { toast } from "@/components/toastStore";
+import { describeRepeat } from "@/lib/recurrence";
 import { monthDays } from "./calendarDays";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -208,7 +209,7 @@ export function TaskCalendar() {
                           onKeyDown={(e) => onKey(e, t)}
                           onClick={() => navigate(href(t))}
                           title={`${t.title} · ${t.map_title}`}
-                          aria-label={`${t.title}, ${t.map_title}${t.done ? ", done" : overdue ? ", overdue" : ""}`}
+                          aria-label={`${t.title}, ${t.map_title}${t.done ? ", done" : overdue ? ", overdue" : ""}${t.repeat ? `, ${describeRepeat(t.repeat).toLowerCase()}` : ""}`}
                           className={clsx(
                             "block w-full truncate rounded-md px-1.5 py-0.5 text-left text-xs font-medium",
                             t.done
@@ -219,6 +220,7 @@ export function TaskCalendar() {
                             t.can_edit && "cursor-grab active:cursor-grabbing",
                           )}
                         >
+                          {t.repeat ? "↻ " : ""}
                           {t.title}
                         </button>
                       </li>

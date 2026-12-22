@@ -17,6 +17,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.0.22",
+    date: "2026-12-22",
+    title: "Recurring tasks, team templates, activity, topic links and statistics",
+    items: [
+      "Recurring tasks: in a topic's Task section choose Repeats, then every N days, weeks, months or years. Ticking it done moves it to its next date and starts it again; calendar subscriptions repeat it too.",
+      "Team templates: Save as template can share a template with everyone in one of your teams. The gallery lists them under the team's name, and anyone who can open a map can now save it as a template.",
+      "Activity (dashboard sidebar): recent changes across your maps, maps shared with you and your teams' maps, with who made them. Tick Only other people's changes to hide your own.",
+      "Copy link to topic (⌘⌥K, the command palette, or the link button in the inspector's Link section). Opening the link zooms to that topic and makes it glow for a moment.",
+      "Statistics (map menu): topics, words, depth, notes, tasks, comments, images and links for this sheet or the whole map, its labels, and a word cloud of its most-used words. Click a word to find it.",
+    ],
+  },
+  {
     version: "0.0.21",
     date: "2026-12-22",
     title: "Calendar, teams, change history, slides and administration",

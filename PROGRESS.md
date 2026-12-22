@@ -433,3 +433,21 @@ Migration `0006` adds `teams`, `team_members`, `map_changes`, `maps.team_id`, `f
   - Checked in the browser on the demo account: moved "Design" a day in the Calendar, found the change in Change history, undid it, and confirmed the due date was back on the 25th.
   - Backed up the database to `backups/mindforge-20261222-145019.dump` before the rebuild; 2 accounts and 8 maps before and after.
 
+## 0.0.22: recurring tasks, team templates, activity, topic links and statistics (2026-12-22)
+
+Migration `0007` adds `templates.team_id` (cascades when the team is deleted).
+
+- **Recurring tasks**:
+  - `task.repeat = {every, unit}` (day, week, month, year). Saves now include `repeat: null` on every task.
+  - Finishing one (ticking it done or setting progress to 100%) rolls it to the next date at or after today, measured from its due date, so a weekly task finished late skips the weeks it missed. Months and years clamp to the month's last day (31 Jan → 28 Feb). A start date keeps its distance from the due date.
+  - The editor rolls by the browser's local date; My tasks and the calendar (server side, `services/recurrence.py`) by the UTC date. They can differ by a day near midnight.
+  - The calendar feed adds an `RRULE` (FREQ and INTERVAL).
+- **Team templates** (`routers/templates.py`): listing includes templates of teams you're in, with `team_name` and `can_delete`. Creating needs only that you can open the source map (was: own it), and membership of the chosen team. Deleting: whoever saved it, or the team's owners. Nobody is notified about a new team template.
+- **Activity** (`GET /api/activity?limit&before&others_only`): changes from `map_changes` on maps you can open (`CAN_OPEN_SQL`), newest first, not trashed maps or templates, described with `changes.describe`. Paged by `updated_at`. Undo stays in the map's Change history.
+- **Topic links**: Copy link to topic (⌘⌥K, palette, inspector Link section) copies `/maps/{id}?sheet=…&topic=…`. The existing `?topic=` handling now also pulses the topic (CSS `drop-shadow` animation; a steady glow under reduced motion). Needs clipboard permission, which browsers give on `localhost` and HTTPS.
+- **Statistics** (`features/stats`): computed in the browser; the whole-map count fetches the other sheets. Words: letters only, 3+ characters, lower-cased, a fixed English stop-word list (plus "new", "untitled", "topic", "main", "subtopic", "central" from default titles). Word counts include notes.
+- **Checks**:
+  - Lint is clean. 200 backend tests, 1,450 frontend tests and 8 browser tests pass, and `make verify-clean` passes.
+  - New tests cover rolling dates (month ends, missed intervals, start dates), the RRULE, team templates (listing, using, permissions, deleting), activity (visibility, others only, paging), topic links and the highlight, and statistics.
+  - Checked in the browser on the demo account: the Activity page, opening a link to "Design" (selected and glowing), and Statistics on "Styling check" (20 topics, word cloud).
+  - Backed up the database to `backups/mindforge-20261222-150900.dump` before the rebuild; 2 accounts and 9 maps before and after (the ninth, "Meeting notes", was created from the owner's account earlier today).

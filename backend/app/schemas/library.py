@@ -40,6 +40,8 @@ class TemplateCreate(BaseModel):
     map_id: uuid.UUID
     name: str = Field(min_length=1, max_length=200)
     category: str = Field(default="My templates", min_length=1, max_length=100)
+    # Share it with everyone in this team (you must be in it).
+    team_id: uuid.UUID | None = None
 
 
 class TemplateSummary(BaseModel):
@@ -51,6 +53,10 @@ class TemplateSummary(BaseModel):
     is_skeleton: bool
     # The first sheet, for drawing a preview in the gallery.
     preview: dict[str, Any]
+    team_id: uuid.UUID | None = None
+    team_name: str | None = None
+    # Whether you may delete it: your own, or a team template in a team you own.
+    can_delete: bool = False
 
 
 class TemplateSheet(BaseModel):

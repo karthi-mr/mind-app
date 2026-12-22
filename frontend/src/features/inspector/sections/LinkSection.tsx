@@ -1,7 +1,8 @@
-import { ExternalLink, Trash2 } from "lucide-react";
+import { ExternalLink, Link2, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMaps } from "@/api/maps";
+import { runCommand } from "@/features/editor/commands";
 import { followLink } from "@/features/editor/contentActions";
 import { useSheetNav } from "@/features/editor/sheetNav";
 import { normalizeUrl, setHyperlink } from "@/store/contentOps";
@@ -68,20 +69,29 @@ export function LinkSection({ sheet, topic }: { sheet: SheetContent; topic: Topi
       id="link"
       title="Link"
       action={
-        link && (
-          <div className="flex gap-0.5">
-            <SmallButton
-              aria-label="Open link"
-              title="Open link"
-              onClick={() => followLink(link, navigate)}
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-            </SmallButton>
-            <SmallButton aria-label="Remove link" title="Remove link" onClick={() => save(null)}>
-              <Trash2 className="h-3.5 w-3.5" />
-            </SmallButton>
-          </div>
-        )
+        <div className="flex gap-0.5">
+          <SmallButton
+            aria-label="Copy link to this topic"
+            title="Copy link to this topic (⌘⌥K): opening it zooms to the topic"
+            onClick={() => runCommand("copyTopicLink")}
+          >
+            <Link2 className="h-3.5 w-3.5" />
+          </SmallButton>
+          {link && (
+            <>
+              <SmallButton
+                aria-label="Open link"
+                title="Open link"
+                onClick={() => followLink(link, navigate)}
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+              </SmallButton>
+              <SmallButton aria-label="Remove link" title="Remove link" onClick={() => save(null)}>
+                <Trash2 className="h-3.5 w-3.5" />
+              </SmallButton>
+            </>
+          )}
+        </div>
       }
     >
       <div

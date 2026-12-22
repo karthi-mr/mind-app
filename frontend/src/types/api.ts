@@ -92,6 +92,11 @@ export interface TemplateSummary {
   is_builtin: boolean;
   is_skeleton: boolean;
   preview: SheetContent;
+  /** Shared with everyone in this team. */
+  team_id?: string | null;
+  team_name?: string | null;
+  /** Yours, or a team template in a team you own. */
+  can_delete?: boolean;
 }
 
 export interface SearchHit {

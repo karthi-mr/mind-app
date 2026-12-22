@@ -20,6 +20,8 @@ import { useSheetNav } from "@/features/editor/sheetNav";
 import { sheetsKey, useSheets } from "@/features/editor/useSheets";
 import { VersionHistory } from "@/features/editor/VersionHistory";
 import { ChangeHistory } from "@/features/editor/ChangeHistory";
+import { flashTopic } from "@/features/editor/topicLink";
+import { StatsDialog } from "@/features/stats/StatsDialog";
 import { recordRecentMap } from "@/lib/recent";
 import { setUploadQueryClient } from "@/features/editor/uploads";
 import { restoreQueued } from "@/features/editor/offlineSync";
@@ -56,6 +58,7 @@ export function EditorPage() {
   const map = useMap(mapId);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [changesOpen, setChangesOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
@@ -184,6 +187,7 @@ export function EditorPage() {
     if (useDocStore.getState().sheet?.topics[topicParam]) {
       useDocStore.getState().select([topicParam]);
       revealTopic(topicParam);
+      flashTopic(topicParam);
     }
     setParams(
       (prev) => {
@@ -250,6 +254,7 @@ export function EditorPage() {
               saveNow={autosave.saveNow}
               onOpenHistory={() => setHistoryOpen(true)}
               onOpenChanges={() => setChangesOpen(true)}
+              onOpenStats={() => setStatsOpen(true)}
               onOpenExport={() => setExportOpen(true)}
               onOpenShare={() => setShareOpen(true)}
             />
@@ -316,6 +321,7 @@ export function EditorPage() {
         saveNow={autosave.saveNow}
         onRestored={() => void onRestored()}
       />
+      <StatsDialog open={statsOpen} onOpenChange={setStatsOpen} />
       <ChangeHistory
         mapId={mapId}
         open={changesOpen}

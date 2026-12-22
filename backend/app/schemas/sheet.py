@@ -125,12 +125,20 @@ class Hyperlink(CamelModel):
         return self
 
 
+class Repeat(CamelModel):
+    """A recurring task: ticking it done moves it to its next date instead."""
+
+    every: int = Field(default=1, ge=1, le=99)
+    unit: Literal["day", "week", "month", "year"]
+
+
 class TaskInfo(CamelModel):
     start: IsoDate | None = None
     due: IsoDate | None = None
     assignee: str | None = Field(default=None, max_length=200)
     progress: int | None = Field(default=None, ge=0, le=100)
     done: bool = False
+    repeat: Repeat | None = None
 
 
 class Comment(CamelModel):

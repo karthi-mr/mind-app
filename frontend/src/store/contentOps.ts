@@ -1,5 +1,6 @@
 /** Pure edits for topic content (Phase 3). All take an Immer draft or a plain sheet. */
 import { groupOf } from "@/icons/markerDefs";
+import { localToday, rollTask } from "@/lib/recurrence";
 import type {
   Comment,
   Hyperlink,
@@ -157,7 +158,12 @@ export function removeAttachment(s: SheetContent, id: string, attachmentId: stri
 
 // ---- task ---------------------------------------------------------------------------------
 
-export function setTask(s: SheetContent, id: string, patch: Partial<TaskInfo> | null): void {
+export function setTask(
+  s: SheetContent,
+  id: string,
+  patch: Partial<TaskInfo> | null,
+  today: string = localToday(),
+): void {
   const t = topicOf(s, id);
   if (patch === null) {
     t.task = null;
@@ -166,7 +172,9 @@ export function setTask(s: SheetContent, id: string, patch: Partial<TaskInfo> | 
   const next: TaskInfo = { ...(t.task ?? { done: false }), ...patch };
   if (next.done && patch.done !== undefined) next.progress = 100;
   if (patch.progress !== undefined && patch.progress !== null) next.done = patch.progress >= 100;
-  t.task = next;
+  // Finishing a recurring task moves it to its next date instead of leaving it done.
+  const finishing = (patch.done === true || (patch.progress ?? 0) >= 100) && !t.task?.done;
+  t.task = finishing && next.repeat ? rollTask(next, today) : next;
 }
 
 // ---- comments -----------------------------------------------------------------------------

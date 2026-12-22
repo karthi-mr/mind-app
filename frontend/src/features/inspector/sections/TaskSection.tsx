@@ -1,6 +1,7 @@
-import { ListChecks, Trash2 } from "lucide-react";
+import { ListChecks, Repeat as RepeatIcon, Trash2 } from "lucide-react";
+import { describeRepeat } from "@/lib/recurrence";
 import { setTask } from "@/store/contentOps";
-import type { TaskInfo, Topic } from "@/types/sheet";
+import type { Repeat, TaskInfo, Topic } from "@/types/sheet";
 import { edit, fieldClass, labelClass } from "../inspectorState";
 import { Section, SmallButton } from "../shared";
 
@@ -89,6 +90,65 @@ export function TaskSection({ topic }: { topic: Topic }) {
               The due date is before the start date.
             </p>
           )}
+          <div>
+            <label htmlFor="mf-task-repeat" className={labelClass}>
+              Repeat
+            </label>
+            <div className="flex gap-2">
+              <select
+                id="mf-task-repeat"
+                className={fieldClass}
+                value={task.repeat ? "on" : "off"}
+                onChange={(e) =>
+                  update({ repeat: e.target.value === "on" ? { every: 1, unit: "week" } : null })
+                }
+              >
+                <option value="off">Doesn&apos;t repeat</option>
+                <option value="on">Repeats</option>
+              </select>
+            </div>
+            {task.repeat && (
+              <div className="mt-2 flex items-center gap-2 text-sm">
+                <span>Every</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={99}
+                  aria-label="Repeat every"
+                  value={task.repeat.every}
+                  onChange={(e) => {
+                    const every = Math.max(1, Math.min(99, Number(e.target.value) || 1));
+                    update({ repeat: { ...(task.repeat as Repeat), every } }, "task-repeat");
+                  }}
+                  className={`${fieldClass} w-16`}
+                />
+                <select
+                  aria-label="Repeat unit"
+                  value={task.repeat.unit}
+                  onChange={(e) =>
+                    update({
+                      repeat: {
+                        ...(task.repeat as Repeat),
+                        unit: e.target.value as Repeat["unit"],
+                      },
+                    })
+                  }
+                  className={fieldClass}
+                >
+                  <option value="day">{task.repeat.every === 1 ? "day" : "days"}</option>
+                  <option value="week">{task.repeat.every === 1 ? "week" : "weeks"}</option>
+                  <option value="month">{task.repeat.every === 1 ? "month" : "months"}</option>
+                  <option value="year">{task.repeat.every === 1 ? "year" : "years"}</option>
+                </select>
+              </div>
+            )}
+            {task.repeat && (
+              <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+                <RepeatIcon className="h-3 w-3" aria-hidden /> {describeRepeat(task.repeat)}.
+                Ticking it done moves it to the next date.
+              </p>
+            )}
+          </div>
           <div>
             <label htmlFor="mf-task-assignee" className={labelClass}>
               Assignee
