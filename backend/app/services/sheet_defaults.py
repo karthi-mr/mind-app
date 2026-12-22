@@ -29,6 +29,7 @@ def blank_sheet_content(root_title: str = "Central Topic") -> dict[str, Any]:
                 "equation": None,
                 "task": None,
                 "comments": [],
+                "fields": {},
                 "offset": None,
                 "isFloating": False,
                 "position": None,
@@ -41,4 +42,5 @@ def blank_sheet_content(root_title: str = "Central Topic") -> dict[str, Any]:
         "pitch": {"slides": []},
         "floatingTopicIds": [],
         "brainstorm": {"ideas": [], "groups": []},
+        "fields": [],
     }

@@ -1,7 +1,7 @@
 /** Which view of the open sheet is showing, plus per-session view state (not saved in the map). */
 import { create } from "zustand";
 
-export type MainView = "map" | "outline" | "gantt" | "board" | "brainstorm";
+export type MainView = "map" | "outline" | "gantt" | "board" | "brainstorm" | "table";
 
 export interface FilterState {
   markers: string[];
@@ -22,6 +22,8 @@ interface ViewState {
   zen: boolean;
   /** Presentation mode is open. */
   pitch: boolean;
+  /** Study mode is open on this topic's branch. */
+  study: string | null;
   /** Topic shown as if it were the central topic, or null for the whole map. */
   drillRoot: string | null;
   filter: FilterState;
@@ -30,6 +32,7 @@ interface ViewState {
   setView: (view: MainView) => void;
   setZen: (zen: boolean) => void;
   setPitch: (pitch: boolean) => void;
+  setStudy: (topicId: string | null) => void;
   setDrillRoot: (id: string | null) => void;
   setFilter: (filter: FilterState) => void;
   setFind: (patch: Partial<FindState>) => void;
@@ -58,6 +61,7 @@ export const useViewStore = create<ViewState>()((set) => ({
   view: "map",
   zen: false,
   pitch: false,
+  study: null,
   drillRoot: null,
   filter: { markers: [], labels: [] },
   find: EMPTY_FIND,
@@ -65,6 +69,7 @@ export const useViewStore = create<ViewState>()((set) => ({
   setView: (view) => set({ view }),
   setZen: (zen) => set({ zen }),
   setPitch: (pitch) => set({ pitch }),
+  setStudy: (study) => set({ study }),
   setDrillRoot: (drillRoot) => set({ drillRoot }),
   setFilter: (filter) => set({ filter }),
   setFind: (patch) => set((s) => ({ find: { ...s.find, ...patch } })),
@@ -81,6 +86,7 @@ export const useViewStore = create<ViewState>()((set) => ({
       view: "map",
       zen: false,
       pitch: false,
+      study: null,
       drillRoot: null,
       filter: { markers: [], labels: [] },
       find: EMPTY_FIND,

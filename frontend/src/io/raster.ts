@@ -26,26 +26,21 @@ export async function svgToPng(
   height: number,
   scale: number,
 ): Promise<Blob> {
-  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-  try {
-    const img = await loadImage(url);
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(width * scale);
-    canvas.height = Math.round(height * scale);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("This browser can't make pictures");
-    ctx.scale(scale, scale);
-    ctx.drawImage(img, 0, 0, width, height);
-    // toBlob throws a SecurityError when the browser treats the SVG as tainting the canvas.
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error("PNG failed"))),
-        "image/png",
-      );
-    });
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  // A data: address, not blob:, because Chrome won't hand back a picture of a blob: SVG that
+  // has HTML (equations) in it.
+  const url = await blobToDataUrl(new Blob([svg], { type: "image/svg+xml" }));
+  const img = await loadImage(url);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("This browser can't make pictures");
+  ctx.scale(scale, scale);
+  ctx.drawImage(img, 0, 0, width, height);
+  // toBlob throws a SecurityError when the browser treats the SVG as tainting the canvas.
+  return await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("PNG failed"))), "image/png");
+  });
 }
 
 export async function blobToDataUrl(blob: Blob): Promise<string> {

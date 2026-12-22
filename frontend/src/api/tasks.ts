@@ -16,6 +16,8 @@ export interface TaskItem {
   done: boolean;
   can_edit: boolean;
   /** Set for a recurring task. */
+  /** Titles of the unfinished tasks this one waits for. */
+  blocked_by?: string[];
   repeat?: { every: number; unit: "day" | "week" | "month" | "year" } | null;
 }
 

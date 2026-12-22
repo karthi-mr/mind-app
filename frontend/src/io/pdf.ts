@@ -1,10 +1,10 @@
-/** PDF export: the map picture on one page (fitted) or tiled across A4 pages at full size. */
+/** PDF page layout, and the fallback PDF: the map as a picture, on one page (fitted) or tiled across A4 pages at full size. */
 import { jsPDF } from "jspdf";
 
 export type PdfLayout = "fit" | "pages";
 
-const MARGIN = 28; // points
-const PX_TO_PT = 0.75;
+export const MARGIN = 28; // points
+export const PX_TO_PT = 0.75;
 
 export interface PdfPage {
   x: number;

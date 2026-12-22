@@ -8,6 +8,7 @@ import { buildMapLook } from "@/canvas/mapLook";
 import { MapScene } from "@/canvas/MapScene";
 import { getMeasure } from "@/canvas/sharedMeasure";
 import { layout } from "@/layout";
+import { equationCss } from "./equationCss";
 import type { ThemeMode } from "@/themes/themes";
 import type { SheetContent } from "@/types/sheet";
 
@@ -87,6 +88,7 @@ export async function renderSheetSvg(
   const equations = svgEl.querySelectorAll("foreignObject");
   const hasEquations = equations.length > 0;
   if (options.withoutEquations) equations.forEach((el) => el.remove());
+  else if (hasEquations) svgEl.querySelector("style")?.append(await equationCss());
 
   let missingImages = 0;
   for (const image of Array.from(svgEl.querySelectorAll("image"))) {

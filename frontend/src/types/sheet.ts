@@ -92,6 +92,26 @@ export interface TaskInfo {
   done: boolean;
   /** A recurring task: ticking it done moves it to its next date instead. */
   repeat?: Repeat | null;
+  /** Topics on this sheet whose tasks must finish first; ids that are gone are ignored. */
+  after?: string[];
+}
+
+export type FieldKind = "text" | "number" | "date" | "choice" | "checkbox";
+export type FieldValue = string | number | boolean;
+
+/** A custom field of a sheet: a column every topic can have a value for. */
+export interface FieldDef {
+  id: string;
+  name: string;
+  kind: FieldKind;
+  /** The choices of a "choice" field. */
+  options: string[];
+  /** A currency sign or a unit such as "h", for numbers. */
+  unit: string;
+  /** Numbers: a topic shows its own value plus everything under it. */
+  total: boolean;
+  /** Show the value on the topic in the map. */
+  show: boolean;
 }
 
 export interface Comment {
@@ -126,6 +146,8 @@ export interface Topic {
   equation: string | null;
   task: TaskInfo | null;
   comments: Comment[];
+  /** Custom field values by field id. Absent on topics saved before fields existed. */
+  fields?: Record<string, FieldValue>;
   offset: Point | null;
   isFloating: boolean;
   position: Point | null;
@@ -213,6 +235,8 @@ export interface SheetContent {
   floatingTopicIds: string[];
   /** Absent on sheets saved before the board existed. */
   brainstorm?: Brainstorm;
+  /** Custom field definitions. Absent on sheets saved before fields existed. */
+  fields?: FieldDef[];
 }
 
 /** API envelope for one sheet (snake_case like the rest of the REST API). */

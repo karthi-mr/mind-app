@@ -23,13 +23,16 @@ export function RequireAuth() {
   useFlushOfflineSaves(!!user);
   usePreferenceSync(user);
   if (isLoading) return <FullPageSpinner />;
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  // The part after # matters too: it holds a page saved with the web clipper.
+  const from = location.pathname + location.search + location.hash;
+  if (!user) return <Navigate to="/login" replace state={{ from }} />;
   return <Outlet />;
 }
 
 export function RedirectIfAuthed() {
   const { data: user, isLoading } = useMe();
+  const from = (useLocation().state as { from?: string } | null)?.from ?? "/maps";
   if (isLoading) return <FullPageSpinner />;
-  if (user) return <Navigate to="/maps" replace />;
+  if (user) return <Navigate to={from} replace />;
   return <Outlet />;
 }

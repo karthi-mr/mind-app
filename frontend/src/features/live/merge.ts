@@ -87,6 +87,20 @@ export function mergeById<T extends WithId>(base: T[], local: T[], remote: T[]):
   return out;
 }
 
+/** Merge custom field values one by one, so two people can fill in different fields. */
+function mergeValues<T>(
+  base: Record<string, T>,
+  local: Record<string, T>,
+  remote: Record<string, T>,
+): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const key of new Set([...Object.keys(remote), ...Object.keys(local)])) {
+    const value = pick(base[key], local[key], remote[key]);
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
+}
+
 function mergeTopic(base: Topic | undefined, local: Topic, remote: Topic): Topic {
   if (!base) return local; // both added the same id: unlikely, keep ours
   const out = { ...remote } as Record<string, Json>;
@@ -99,6 +113,8 @@ function mergeTopic(base: Topic | undefined, local: Topic, remote: Topic): Topic
       out.children = mergeIdList(base.children, local.children, remote.children);
     } else if (key === "comments") {
       out.comments = mergeById(base.comments ?? [], local.comments ?? [], remote.comments ?? []);
+    } else if (key === "fields") {
+      out.fields = mergeValues(base.fields ?? {}, local.fields ?? {}, remote.fields ?? {});
     } else {
       out[key] = pick(b[key], l[key], r[key]);
     }
@@ -151,6 +167,8 @@ export function mergeSheets(
       remote.floatingTopicIds,
     ),
   };
+  if (local.fields || remote.fields)
+    merged.fields = mergeById(base.fields ?? [], local.fields ?? [], remote.fields ?? []);
   const lb = local.brainstorm;
   const rb = remote.brainstorm;
   if (lb || rb) {

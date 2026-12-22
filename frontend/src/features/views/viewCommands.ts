@@ -90,7 +90,11 @@ export function revealTopic(id: string): void {
 
 export function openFind(): void {
   const v = views();
-  if (v.view === "gantt" || v.view === "brainstorm") v.setView("map");
+  if (v.view === "table") {
+    document.getElementById("mf-table-filter")?.focus();
+    return;
+  }
+  if (v.view !== "map" && v.view !== "outline") v.setView("map");
   v.setFind({ open: true });
   // The bar focuses its input when it opens; this refocuses it if it was already open.
   requestAnimationFrame(() => document.getElementById("mf-find-input")?.focus());
@@ -129,6 +133,15 @@ export function startPitch(): void {
 export function stopPitch(): void {
   views().setPitch(false);
   if (!views().zen) void setFullscreen(false);
+}
+
+/** Flashcards for the selected topic's branch (the whole sheet when nothing is selected). */
+export function startStudy(): void {
+  const { sheet, selection } = doc();
+  if (!sheet) return;
+  const id = selection[selection.length - 1];
+  views().setFind({ open: false });
+  views().setStudy(id && id in sheet.topics ? id : sheet.rootTopicId);
 }
 
 export function showView(view: MainView): void {

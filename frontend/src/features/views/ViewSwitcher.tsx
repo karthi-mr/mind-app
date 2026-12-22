@@ -1,5 +1,5 @@
-/** Map / Outline / Gantt / Board / Brainstorm switcher in the editor's top bar. */
-import { GanttChart, KanbanSquare, Lightbulb, List, Network } from "lucide-react";
+/** Map / Outline / Gantt / Board / Brainstorm / Table switcher in the editor's top bar. */
+import { GanttChart, KanbanSquare, Lightbulb, List, Network, Table2 } from "lucide-react";
 import { type MainView, useViewStore } from "./viewStore";
 
 const VIEWS: { id: MainView; label: string; icon: typeof List; keys: string }[] = [
@@ -8,6 +8,7 @@ const VIEWS: { id: MainView; label: string; icon: typeof List; keys: string }[] 
   { id: "gantt", label: "Gantt", icon: GanttChart, keys: "Mod+Alt+3" },
   { id: "brainstorm", label: "Brainstorm", icon: Lightbulb, keys: "Mod+Alt+4" },
   { id: "board", label: "Board", icon: KanbanSquare, keys: "Mod+Alt+5" },
+  { id: "table", label: "Table", icon: Table2, keys: "Mod+Alt+6" },
 ];
 
 export function ViewSwitcher() {

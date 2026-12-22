@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/AppShell";
 import { RequireAuth, RedirectIfAuthed } from "@/components/RequireAuth";
+import { ClipPage } from "@/pages/ClipPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { EditorPage } from "@/pages/EditorPage";
 import { LoginPage } from "@/pages/LoginPage";
@@ -24,6 +25,7 @@ export function AppRoutes() {
           <Route path="/maps" element={<DashboardPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/whats-new" element={<WhatsNewPage />} />
+          <Route path="/clip" element={<ClipPage />} />
           <Route path="/admin" element={<AdminPage />} />
         </Route>
         <Route path="/maps/:mapId" element={<EditorPage />} />

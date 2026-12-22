@@ -27,6 +27,7 @@ _TOPIC_DEFAULTS: dict[str, Any] = {
     "equation": None,
     "task": None,
     "comments": [],
+    "fields": {},
     "offset": None,
     "isFloating": False,
     "position": None,
@@ -41,6 +42,7 @@ _SHEET_DEFAULTS: dict[str, Any] = {
     "callouts": [],
     "pitch": {"slides": []},
     "floatingTopicIds": [],
+    "fields": [],
 }
 
 

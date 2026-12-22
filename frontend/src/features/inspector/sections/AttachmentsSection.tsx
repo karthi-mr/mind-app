@@ -8,6 +8,7 @@ import type { Topic } from "@/types/sheet";
 import { formatBytes } from "@/lib/format";
 import { edit } from "../inspectorState";
 import { Section, SmallButton } from "../shared";
+import { VoiceNote } from "./VoiceNote";
 
 export function AttachmentsSection({ topic }: { topic: Topic }) {
   const mapId = useDocStore((s) => s.mapId);
@@ -48,7 +49,7 @@ export function AttachmentsSection({ topic }: { topic: Topic }) {
             return (
               <li
                 key={id}
-                className="flex items-center gap-2 rounded-md bg-slate-50 px-2 py-1.5 text-sm dark:bg-slate-800/60"
+                className="flex flex-wrap items-center gap-2 rounded-md bg-slate-50 px-2 py-1.5 text-sm dark:bg-slate-800/60"
               >
                 <Paperclip className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                 <span className="min-w-0 flex-1 truncate" title={info?.filename}>
@@ -77,6 +78,15 @@ export function AttachmentsSection({ topic }: { topic: Topic }) {
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
+                {info?.mime.startsWith("audio/") && (
+                  <audio
+                    controls
+                    preload="none"
+                    src={info.url}
+                    aria-label={`Play ${info.filename}`}
+                    className="h-9 w-full"
+                  />
+                )}
               </li>
             );
           })}
@@ -85,6 +95,7 @@ export function AttachmentsSection({ topic }: { topic: Topic }) {
       <SmallButton onClick={() => input.current?.click()} disabled={busy}>
         <Paperclip className="h-3.5 w-3.5" /> {busy ? "Uploading…" : "Attach files"}
       </SmallButton>
+      <VoiceNote topicId={topic.id} />
     </Section>
   );
 }

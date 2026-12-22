@@ -1,6 +1,7 @@
 /** Task board: topics with task details, sorted into To do / Doing / Done by progress. */
 import type { Draft } from "immer";
 import { setTask } from "@/store/contentOps";
+import { blockersOf } from "@/store/taskLinks";
 import { addChild, newTopicId } from "@/store/topicOps";
 import type { SheetContent, TaskInfo } from "@/types/sheet";
 import { topicsInOrder } from "./search";
@@ -21,6 +22,8 @@ export interface BoardCard {
   due: string | null;
   assignee: string | null;
   progress: number;
+  /** Titles of the unfinished tasks it waits for. */
+  waiting: string[];
   column: BoardColumn;
 }
 
@@ -42,6 +45,9 @@ export function boardCards(sheet: SheetContent): BoardCard[] {
       due: t.task.due ?? null,
       assignee: t.task.assignee ?? null,
       progress: t.task.done ? 100 : (t.task.progress ?? 0),
+      waiting: t.task.done
+        ? []
+        : blockersOf(sheet, id).map((b) => sheet.topics[b]?.title || "Untitled"),
       column: columnOf(t.task),
     });
   }

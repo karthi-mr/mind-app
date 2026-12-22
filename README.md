@@ -151,7 +151,7 @@ Browsers only allow this over **https** or on **localhost**: `http://localhost:8
 ## Tests
 
 - `make test`: backend pytest and frontend Vitest (unit and component tests, including layout benchmarks on a 2,000-topic map for every structure).
-- `make e2e`: Playwright in Chromium, covering sign-up, building a map with the keyboard, reload, the outline view, offline edits, opening a map offline through the service worker, My tasks, import, share links, trash/restore/empty trash, and two people editing one map at the same time (with the share notification), editing by touch on a phone-sized screen, and two-step sign-in, with axe accessibility checks (WCAG 2 A/AA; serious and critical issues fail the run).
+- `make e2e`: Playwright in Chromium, covering sign-up, building a map with the keyboard, reload, the outline view, offline edits, opening a map offline through the service worker, My tasks, import, share links, trash/restore/empty trash, and two people editing one map at the same time (with the share notification), editing by touch on a phone-sized screen, two-step sign-in, passkeys, the table and linked tasks, PDF and Word export, study mode, voice notes and the web clipper, with axe accessibility checks (WCAG 2 A/AA; serious and critical issues fail the run).
 
 
 ## Phones and tablets
@@ -195,7 +195,8 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
 | `Mod+Alt+R` | Reset the selected topics' style |
 | `F6` or `Mod+Alt+D` / `Shift+F6` or `Mod+Alt+U` | Drill down into the selected branch / back up a level |
 | `Mod+F` | Find & replace (Enter / Shift+Enter: next / previous) |
-| `Mod+Alt+1` … `Mod+Alt+5` | Map, Outline, Gantt, Brainstorm, Board view |
+| `Mod+Alt+1` … `Mod+Alt+6` | Map, Outline, Gantt, Brainstorm, Board, Table view |
+| `Mod+Alt+S` | Study the selected branch as flashcards |
 | `Mod+Alt+K` | Copy a link to the selected topic; opening the link zooms to it and makes it glow |
 | `Mod+Alt+Z` | Zen mode (Esc also leaves) |
 | `F5` or `Mod+Shift+P` | Present (←/→ or Space: slides, L: slide list, Esc: end) |
@@ -227,14 +228,16 @@ Click the canvas (or open a map) so it has focus. "Mod" means ⌘ on macOS and C
 - **Links between maps**: type `[[` while editing a topic and pick a map to link to it. A map's Structure tab lists the maps that link to it (**Linked from**), and counts its topics, notes, tasks and overall task progress, for the sheet or the selected branch.
 - **Labels across maps**: the dashboard sidebar lists your labels; click one to see every topic that has it, in every map.
 - **Two-step sign-in** (Settings → Two-step sign-in): scan a QR code with an authenticator app, and signing in then needs its 6-digit code as well as the password. You get ten recovery codes, each usable once; make new ones or turn it off there with your password and a code. Turning it on signs you out on your other devices. After five wrong codes, that account's codes are refused for five minutes. Codes depend on the time, so the server's clock has to be right.
+- **Passkeys** (Settings → Passkeys): sign in with a fingerprint, face or device PIN. They need `localhost` or https with a site name (not an IP address), and belong to the address they were made at. The device checks it's you, so no two-step code is asked. Changing your password doesn't remove them. Behind a reverse proxy, pass `X-Forwarded-Host` and `X-Forwarded-Proto`.
+- **Web clipper** (Settings → Web clipper): drag the button to your bookmarks bar. On any page, click it to save the page's title, link and selected text as a topic in the map you choose.
 - **Settings** (account menu, top right): change your name, email and password, sign out on every device, download all your maps as a zip of MindForge JSON files, or delete your account and everything in it.
 
 ## Import and export
 
 - **Import** (dashboard sidebar): `.xmind`, FreeMind / Freeplane (`.mm`), Markdown (`.md`), OPML, indented text (`.txt`) or MindForge JSON become a new map in the open folder. Anything that couldn't be brought over (for example images or styles from `.xmind`) is listed before the map opens. Files up to `MAX_UPLOAD_MB`.
 - **Export** (menu next to the map title → Export…):
-  - this sheet as PNG (scale and transparent background), SVG, PDF (one page or full size over several pages), CSV, or print;
-  - the whole map as Markdown, OPML, plain text, MindForge JSON (re-importable, keeps everything), **PowerPoint** (a title slide, then one 16:9 slide per main branch with its subtopics as bullets and its note as speaker notes; long branches continue on "(cont.)" slides) or **Mermaid** (a `.mermaid.md` file with one `mindmap` diagram per sheet, which GitHub, GitLab, Obsidian and Notion draw).
+  - this sheet as PNG (scale and transparent background), SVG, PDF (one page or full size over several pages, with real shapes and searchable text; equations, and text in scripts PDF's built-in fonts lack, such as Tamil or emoji, are drawn as pictures), CSV, or print;
+  - the whole map as **Word** (headings, notes, pictures, equations as their LaTeX text, and tables of tasks and fields), Markdown, OPML, plain text, MindForge JSON (re-importable, keeps everything), **PowerPoint** (a title slide, then one 16:9 slide per main branch with its subtopics as bullets and its note as speaker notes; long branches continue on "(cont.)" slides) or **Mermaid** (a `.mermaid.md` file with one `mindmap` diagram per sheet, which GitHub, GitLab, Obsidian and Notion draw).
 - Dashboard cards show a thumbnail of each map's first sheet once the map has been opened.
 
 ## Sharing
@@ -283,9 +286,13 @@ Choose a structure in the inspector's **Structure** tab: mind map (balanced, clo
 
 ## Views and modes
 
-- **Map / Outline / Gantt / Brainstorm / Board** (switcher in the top bar). All views edit the same sheet and share undo.
+- **Map / Outline / Gantt / Brainstorm / Board / Table** (switcher in the top bar). All views edit the same sheet and share undo.
 - **Outline**: an editable indented list. Enter adds a topic, Tab / Shift+Tab indent and outdent, Alt+Shift+↑/↓ reorders, Alt+←/→ collapses, Backspace on an empty row deletes it, and pasting several lines adds them as subtopics.
 - **Gantt**: topics with a task start or due date. Drag a bar to move it, drag its ends to change the dates (or use ←/→, Shift+←/→, Alt+←/→ on a focused bar). "Schedule a topic" gives any topic a 3-day task starting today.
+- **Linked tasks**: in the inspector's Task section, choose what a task is **Waiting for**. The Gantt draws an arrow between them (red when the waiting task starts too early). Moving a task there moves the ones waiting for it later when they would start before it ends; turn that off with **Move waiting tasks too**. The Board and My tasks show what a task is still waiting for. Links work within one sheet.
+- **Table**: every topic as a row. Click a heading to sort (again for descending, a third time for map order), filter by text or to tasks only, and edit cells in place. **Fields…** adds custom fields.
+- **Custom fields** (Table → Fields…, or the inspector's Fields section): text, number, date, choice or checkbox, up to 30 per sheet. Values show as tags on the map if you want them to, and numbers can add up along each branch, so a budget map totals itself. CSV and Word exports include them.
+- **Study** (graduation cap in the toolbar, or `Mod+Alt+S`): flashcards from the selected branch. A topic with subtopics or notes is a card. Space shows the answer, 1 means missed, 2 means known. Missed cards come back in the same session; known ones after 1, 2, 4, 8, 16, then 32 days. Progress is kept in your browser, not in the map.
 - **Board**: every topic with task details as a card in **To do** (0%), **Doing** (1–99%) or **Done**. Drag a card to another column, or use its arrow buttons; moving to Doing sets 50% unless it already had progress. Type in "Add a task…" to add a task under the central topic. Click a card to find it on the map. Overdue due dates are shown in red.
 - **Brainstorm**: type ideas and press Enter, drag them into groups (or Alt+←/→ on a focused card), double-click a card to edit it, then add a group, or all groups, to the map as branches.
 - **Present**: slides are made from the map (overview, each main branch, then subtopics that have subtopics). The camera glides between them and dims the rest. Press L for the slide list to reorder, hide or reset slides; the list is saved with the map.
@@ -303,7 +310,9 @@ Choose a structure in the inspector's **Structure** tab: mind map (balanced, clo
 
 ## Uploads
 
-Images and attachments are stored on the `uploads` Docker volume (`/data/uploads`) and served only to the map's owner via `/api/attachments/{id}`. Unused uploads (no sheet or saved version refers to them) are deleted after 7 days; until then undo and version restore can bring them back. Allowed types: PNG, JPEG, GIF, WebP, PDF, TXT, MD, CSV, JSON, ZIP, Office/OpenDocument files, MP3 and MP4, up to `MAX_UPLOAD_MB` (default 20). The server checks each file's contents against its extension, never serves uploads as HTML or SVG, and only shows images inline.
+Images and attachments are stored on the `uploads` Docker volume (`/data/uploads`) and served only to the map's owner via `/api/attachments/{id}`. Unused uploads (no sheet or saved version refers to them) are deleted after 7 days; until then undo and version restore can bring them back. Allowed types: PNG, JPEG, GIF, WebP, PDF, TXT, MD, CSV, JSON, ZIP, Office/OpenDocument files, MP4, and sound (MP3, M4A, AAC, OGG, WAV, WebM audio), up to `MAX_UPLOAD_MB` (default 20). The server checks each file's contents against its extension, never serves uploads as HTML or SVG, and only shows images inline.
+
+**Voice notes** (inspector → Attachments → Record a voice note) are ordinary attachments, up to five minutes each. Browsers allow the microphone only on `localhost` or https; elsewhere, such as a phone on your Wi-Fi over plain http, the button opens the device's own recorder or file picker instead. Voice notes don't play on share links.
 
 ## Sheet format
 

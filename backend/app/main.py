@@ -28,6 +28,7 @@ from app.routers import (
     maps,
     members,
     notifications,
+    passkeys,
     search,
     share,
     sheets,
@@ -112,6 +113,7 @@ def create_app() -> FastAPI:
     api.include_router(health.router)
     api.include_router(auth.router)
     api.include_router(two_step.router)
+    api.include_router(passkeys.router)
     api.include_router(maps.router)
     api.include_router(sheets.router)
     api.include_router(attachments.router)

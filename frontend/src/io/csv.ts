@@ -1,4 +1,6 @@
 /** CSV of a sheet as a table: one row per topic, its title in the column for its level. */
+import { fieldsOf } from "@/store/fieldOps";
+import { waitsFor } from "@/store/taskLinks";
 import type { SheetContent, Topic } from "@/types/sheet";
 
 /** Cells that start like a formula are prefixed so spreadsheets show them as text. */
@@ -27,6 +29,7 @@ export function walkSheet(sheet: SheetContent): { depth: number; topic: Topic }[
 export function sheetToCsv(sheet: SheetContent): string {
   const rows = walkSheet(sheet);
   const levels = Math.max(1, ...rows.map((r) => r.depth + 1));
+  const fields = fieldsOf(sheet);
   const header = [
     ...Array.from({ length: levels }, (_, i) => `Level ${i + 1}`),
     "Notes",
@@ -36,6 +39,8 @@ export function sheetToCsv(sheet: SheetContent): string {
     "Due",
     "Progress",
     "Done",
+    "Waiting for",
+    ...fields.map((f) => f.name),
   ];
   const lines = [header.map(csvCell).join(",")];
   for (const { depth, topic } of rows) {
@@ -49,6 +54,13 @@ export function sheetToCsv(sheet: SheetContent): string {
       task?.due ?? "",
       task?.progress != null ? String(task.progress) : "",
       task ? (task.done ? "yes" : "no") : "",
+      waitsFor(sheet, topic.id)
+        .map((id) => sheet.topics[id]?.title ?? "")
+        .join("; "),
+      ...fields.map((f) => {
+        const value = topic.fields?.[f.id];
+        return value === undefined ? "" : value === true ? "yes" : String(value);
+      }),
     );
     lines.push(cells.map(csvCell).join(","));
   }

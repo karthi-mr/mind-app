@@ -12,7 +12,9 @@ export type ViewCommand =
   | "viewOutline"
   | "viewGantt"
   | "viewBoard"
-  | "viewBrainstorm";
+  | "viewBrainstorm"
+  | "viewTable"
+  | "study";
 
 export const VIEW_KEYMAP: Keymap<ViewCommand> = {
   find: ["Mod+F"],
@@ -24,6 +26,8 @@ export const VIEW_KEYMAP: Keymap<ViewCommand> = {
   viewGantt: ["Mod+Alt+3"],
   viewBrainstorm: ["Mod+Alt+4"],
   viewBoard: ["Mod+Alt+5"],
+  viewTable: ["Mod+Alt+6"],
+  study: ["Mod+Alt+S"],
 };
 
 export const VIEW_LABELS: Record<ViewCommand, string> = {
@@ -35,4 +39,6 @@ export const VIEW_LABELS: Record<ViewCommand, string> = {
   viewGantt: "Gantt view",
   viewBoard: "Task board",
   viewBrainstorm: "Brainstorm board",
+  viewTable: "Table view",
+  study: "Study this branch (flashcards)",
 };

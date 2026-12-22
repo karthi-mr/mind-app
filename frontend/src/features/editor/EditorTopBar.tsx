@@ -10,6 +10,7 @@ import {
   Redo2,
   Undo2,
   Expand,
+  GraduationCap,
   Presentation,
   Search,
 } from "lucide-react";
@@ -38,7 +39,7 @@ import { AiMenu } from "@/features/ai/AiMenu";
 import { FilterMenu } from "@/features/views/FilterMenu";
 import { ViewSwitcher } from "@/features/views/ViewSwitcher";
 import { FocusMenu } from "@/features/views/FocusTimer";
-import { openFind, startPitch, toggleZen } from "@/features/views/viewCommands";
+import { openFind, startPitch, startStudy, toggleZen } from "@/features/views/viewCommands";
 import { useViewStore } from "@/features/views/viewStore";
 import { SaveIndicator } from "./SaveIndicator";
 import type { SaveStatus } from "./saveController";
@@ -248,6 +249,14 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu, role = "ow
             title="Zen mode (Mod+Alt+Z)"
           >
             <Expand className={icon} />
+          </button>
+          <button
+            className="btn-ghost px-2"
+            onClick={startStudy}
+            aria-label="Study"
+            title="Study this branch as flashcards (Mod+Alt+S)"
+          >
+            <GraduationCap className={icon} />
           </button>
           <button
             className="btn-primary px-2.5 py-1.5"

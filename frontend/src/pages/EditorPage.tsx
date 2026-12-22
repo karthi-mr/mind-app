@@ -37,6 +37,8 @@ import { BrainstormView } from "@/features/views/BrainstormView";
 import { FindBar } from "@/features/views/FindBar";
 import { BoardView } from "@/features/views/BoardView";
 import { GanttView } from "@/features/views/GanttView";
+import { StudyMode } from "@/features/study/StudyMode";
+import { TableView } from "@/features/views/TableView";
 import { OutlineView } from "@/features/views/OutlineView";
 import { PitchMode } from "@/features/views/PitchMode";
 import { ZenExit } from "@/features/views/ZenExit";
@@ -47,6 +49,7 @@ import {
   setZen,
   showView,
   startPitch,
+  startStudy,
   toggleZen,
 } from "@/features/views/viewCommands";
 import { VIEW_KEYMAP } from "@/features/views/viewKeymap";
@@ -77,7 +80,7 @@ export function EditorPage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const views = useViewStore.getState();
-      if (views.pitch) return; // presentation mode has its own keys
+      if (views.pitch || views.study) return; // these modes have their own keys
       if (e.key === "Escape" && views.zen && !e.defaultPrevented && !isTypingTarget(e.target)) {
         setZen(false);
         return;
@@ -92,6 +95,8 @@ export function EditorPage() {
       else if (command === "viewOutline") showView("outline");
       else if (command === "viewGantt") showView("gantt");
       else if (command === "viewBoard") showView("board");
+      else if (command === "viewTable") showView("table");
+      else if (command === "study") startStudy();
       else showView("brainstorm");
     };
     // Leaving browser full screen (Esc) also leaves zen and presentation mode.
@@ -220,6 +225,7 @@ export function EditorPage() {
   const view = useViewStore((s) => s.view);
   const zen = useViewStore((s) => s.zen);
   const pitch = useViewStore((s) => s.pitch);
+  const study = useViewStore((s) => s.study);
 
   const error = map.error ?? sheets.error ?? sheetQuery.error;
   if (error) {
@@ -276,6 +282,7 @@ export function EditorPage() {
               {view === "gantt" && <GanttView />}
               {view === "board" && <BoardView />}
               {view === "brainstorm" && <BrainstormView />}
+              {view === "table" && <TableView />}
             </ErrorBoundary>
             {(view === "map" || view === "outline") && <FindBar />}
             {zen && <ZenExit />}
@@ -299,6 +306,11 @@ export function EditorPage() {
       {pitch && (
         <ErrorBoundary area="presentation">
           <PitchMode />
+        </ErrorBoundary>
+      )}
+      {study && (
+        <ErrorBoundary area="study mode">
+          <StudyMode key={`${sheetId}:${study}`} topicId={study} sheetId={sheetId} />
         </ErrorBoundary>
       )}
       <ShareDialog

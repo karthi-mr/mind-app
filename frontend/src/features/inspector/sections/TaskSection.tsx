@@ -1,9 +1,72 @@
-import { ListChecks, Repeat as RepeatIcon, Trash2 } from "lucide-react";
+import { Check, Hourglass, ListChecks, Repeat as RepeatIcon, Trash2, X } from "lucide-react";
 import { describeRepeat } from "@/lib/recurrence";
 import { setTask } from "@/store/contentOps";
+import { useDocStore } from "@/store/documentStore";
+import { addWait, removeWait, waitsFor, wouldLoop } from "@/store/taskLinks";
+import { topicsInOrder } from "@/features/views/search";
 import type { Repeat, TaskInfo, Topic } from "@/types/sheet";
 import { edit, fieldClass, labelClass } from "../inspectorState";
 import { Section, SmallButton } from "../shared";
+
+/** "Waiting for": the tasks that must finish before this one. */
+function WaitingFor({ topic }: { topic: Topic }) {
+  const sheet = useDocStore((s) => s.sheet);
+  if (!sheet) return null;
+  const waits = waitsFor(sheet, topic.id);
+  const choices = topicsInOrder(sheet).filter(
+    (id) => sheet.topics[id]?.task && !waits.includes(id) && !wouldLoop(sheet, topic.id, id),
+  );
+  const title = (id: string) => sheet.topics[id]?.title || "Untitled";
+  return (
+    <div>
+      <label htmlFor="mf-task-waits" className={labelClass}>
+        Waiting for
+      </label>
+      {waits.length > 0 && (
+        <ul className="mb-1.5 space-y-1" aria-label="Waiting for">
+          {waits.map((id) => (
+            <li
+              key={id}
+              className="flex items-center gap-2 rounded-md bg-slate-50 px-2 py-1 text-sm dark:bg-slate-800/60"
+            >
+              {sheet.topics[id]?.task?.done ? (
+                <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label="Done" />
+              ) : (
+                <Hourglass className="h-3.5 w-3.5 shrink-0 text-amber-600" aria-label="Not done" />
+              )}
+              <span className="min-w-0 flex-1 truncate">{title(id)}</span>
+              <button
+                type="button"
+                className="rounded p-0.5 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
+                aria-label={`Stop waiting for ${title(id)}`}
+                onClick={() => edit("Unlink tasks", (d) => removeWait(d, topic.id, id))}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <select
+        id="mf-task-waits"
+        className={fieldClass}
+        value=""
+        disabled={!choices.length}
+        onChange={(e) => {
+          const before = e.target.value;
+          if (before) edit("Link tasks", (d) => void addWait(d, topic.id, before));
+        }}
+      >
+        <option value="">{choices.length ? "Choose a task…" : "No other tasks to wait for"}</option>
+        {choices.map((id) => (
+          <option key={id} value={id}>
+            {title(id).slice(0, 80)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 export function TaskSection({ topic }: { topic: Topic }) {
   const task = topic.task;
@@ -162,6 +225,7 @@ export function TaskSection({ topic }: { topic: Topic }) {
               className={fieldClass}
             />
           </div>
+          <WaitingFor topic={topic} />
         </div>
       )}
     </Section>

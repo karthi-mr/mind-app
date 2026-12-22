@@ -125,6 +125,28 @@ class Hyperlink(CamelModel):
         return self
 
 
+TopicId = Annotated[str, StringConstraints(min_length=1, max_length=64)]
+FieldId = Annotated[str, StringConstraints(pattern=r"^f_[A-Za-z0-9_-]{1,40}$")]
+FieldText = Annotated[str, StringConstraints(max_length=2000)]
+FieldNumber = Annotated[float, Field(allow_inf_nan=False)]
+
+
+class FieldDef(CamelModel):
+    """A custom field of a sheet: a column every topic can have a value for."""
+
+    id: FieldId
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    kind: Literal["text", "number", "date", "choice", "checkbox"] = "text"
+    # The choices of a "choice" field.
+    options: list[Label] = Field(default_factory=list, max_length=50)
+    # A currency sign or a unit such as "h", for numbers.
+    unit: str = Field(default="", max_length=12)
+    # Numbers: a topic shows its own value plus everything under it.
+    total: bool = False
+    # Show the value on the topic in the map.
+    show: bool = True
+
+
 class Repeat(CamelModel):
     """A recurring task: ticking it done moves it to its next date instead."""
 
@@ -139,6 +161,9 @@ class TaskInfo(CamelModel):
     progress: int | None = Field(default=None, ge=0, le=100)
     done: bool = False
     repeat: Repeat | None = None
+    # Topics on this sheet whose tasks must finish first. An id that is gone (or no longer a
+    # task) is ignored rather than refused, so deleting a topic never leaves a sheet unsavable.
+    after: list[TopicId] = Field(default_factory=list, max_length=50)
 
 
 class Comment(CamelModel):
@@ -172,6 +197,10 @@ class Topic(CamelModel):
     equation: str | None = Field(default=None, max_length=5000)
     task: TaskInfo | None = None
     comments: list[Comment] = Field(default_factory=list, max_length=500)
+    # Custom field values by field id; one whose field was deleted is ignored.
+    fields: dict[FieldId, bool | FieldNumber | FieldText] = Field(
+        default_factory=dict, max_length=60
+    )
     offset: Point | None = None
     is_floating: bool = False
     position: Point | None = None
@@ -276,6 +305,7 @@ class SheetContent(CamelModel):
     pitch: Pitch = Field(default_factory=Pitch)
     floating_topic_ids: list[str] = Field(default_factory=list)
     brainstorm: Brainstorm = Field(default_factory=Brainstorm)
+    fields: list[FieldDef] = Field(default_factory=list, max_length=30)
 
     @model_validator(mode="after")
     def _check_integrity(self) -> "SheetContent":
@@ -295,6 +325,9 @@ def check_tree_integrity(sheet: SheetContent) -> None:
     for key, topic in topics.items():
         if key != topic.id:
             _fail(f"topic key {key!r} does not match its id {topic.id!r}")
+
+    if len({f.id for f in sheet.fields}) != len(sheet.fields):
+        _fail("custom field ids must be unique")
 
     root = topics.get(sheet.root_topic_id)
     if root is None:

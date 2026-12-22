@@ -36,10 +36,12 @@ _FIELD_NAMES = {
     "callouts": "Changed callouts",
     "pitch": "Changed the presentation",
     "brainstorm": "Changed brainstorm ideas",
+    "fields": "Changed custom fields",
 }
 _TOPIC_FIELD_NAMES = {
     "notes": "notes",
     "task": "task",
+    "fields": "field values",
     "labels": "labels",
     "markers": "markers",
     "style": "style",

@@ -3,7 +3,13 @@ import { useCallback } from "react";
 import { runCommand } from "@/features/editor/commands";
 import { COMMAND_LABELS, DEFAULT_KEYMAP, type EditorCommand } from "@/features/editor/keymap";
 import { FOCUS_MINUTES, startFocus } from "@/features/views/focusSession";
-import { openFind, showView, startPitch, toggleZen } from "@/features/views/viewCommands";
+import {
+  openFind,
+  showView,
+  startPitch,
+  startStudy,
+  toggleZen,
+} from "@/features/views/viewCommands";
 import { VIEW_KEYMAP, VIEW_LABELS, type ViewCommand } from "@/features/views/viewKeymap";
 import { type PaletteAction, usePaletteActions } from "./paletteStore";
 
@@ -29,6 +35,8 @@ const VIEW_RUN: Record<ViewCommand, () => void> = {
   viewGantt: () => showView("gantt"),
   viewBoard: () => showView("board"),
   viewBrainstorm: () => showView("brainstorm"),
+  viewTable: () => showView("table"),
+  study: startStudy,
 };
 
 export function useEditorPaletteActions(dialogs: {
@@ -66,7 +74,7 @@ export function useEditorPaletteActions(dialogs: {
         id: "map-export",
         group: "Map",
         label: "Export…",
-        keywords: "png pdf svg markdown",
+        keywords: "png pdf svg markdown word",
         run: exportMap,
       },
       {

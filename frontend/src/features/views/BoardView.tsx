@@ -3,7 +3,7 @@
  * (or use its arrow buttons) to move it; each move is a normal, undoable edit of the topic.
  */
 import clsx from "clsx";
-import { ArrowLeft, ArrowRight, CalendarDays, Plus, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Plus, User, Hourglass } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
 import { useDocStore } from "@/store/documentStore";
 import { BOARD_COLUMNS, type BoardColumn, addBoardTask, boardCards, moveToColumn } from "./board";
@@ -160,6 +160,14 @@ export function BoardView() {
                             style={{ width: `${c.progress}%` }}
                           />
                         </div>
+                      )}
+                      {c.waiting.length > 0 && (
+                        <p className="mt-2 flex items-center gap-1 text-xs text-amber-800 dark:text-amber-300">
+                          <Hourglass className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                          <span className="truncate" title={c.waiting.join(", ")}>
+                            Waiting for {c.waiting.join(", ")}
+                          </span>
+                        </p>
                       )}
                       <div className="mt-2 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
                         {c.due && (

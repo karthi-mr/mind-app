@@ -468,3 +468,25 @@ Migration `0008` adds `users.totp_secret`, `totp_enabled_at`, `totp_last_step` a
 - **Checks**:
   - Lint is clean. 208 backend tests, 1,457 frontend tests and 11 browser tests pass, and the clean-build check passes. The new browser tests build a map by touch at a phone's size and go through two-step sign-in, including a recovery code.
   - On the throwaway copy: made real backups, checked that the oldest beyond 14 are removed and unrelated files are kept, restored a dump into a new database with identical content, restored the uploads archive, and confirmed a failed backup is reported and leaves the older ones alone.
+
+## 0.0.24: linked tasks, custom fields, table view, Word, sharper PDFs, study mode, voice notes, web clipper and passkeys (2026-12-22)
+
+Migration `0009` adds `passkeys`. The sheet format gained optional parts (`task.after`, `topic.fields`, `sheet.fields`), so `schemaVersion` stays 1.
+
+- **Linked tasks** (`store/taskLinks.ts`): "finish to start" only, within one sheet. Links to deleted topics are kept and ignored, so undo restores them. The editor refuses loops; two people can still make one at the same moment, and everything tolerates it. Moving a task never pulls others earlier, never moves done tasks, and counts calendar days (no weekends). Pushing happens only in the Gantt, not when a date is typed elsewhere.
+- **Custom fields** (`store/fieldOps.ts`): up to 30 per sheet. Totals are worked out, never stored. A total is the topic's own number plus everything under it; the table's bottom row adds each row's own value once.
+- **Table view**: draws 200 rows at a time.
+- **Word** (`exporters/word.py`, `python-docx`): WebP pictures become PNG. Relationships, boundaries and other drawing extras are left out.
+- **PDF** (`io/vectorPdf.ts`, `svg2pdf.js`): uses PDF's built-in Helvetica, Times and Courier instead of embedding fonts, so the lettering differs slightly from the screen. Text those fonts lack (for example Tamil, ₹ or emoji) and equations are drawn as pictures and can't be searched; the export says so. If drawing fails, it falls back to the old picture PDF.
+- **Study mode** (`features/study`): progress is per person, so it lives in the browser (`localStorage`), not in the shared map.
+- **Voice notes**: ordinary attachments. Attachments answer single `Range` requests now, which Safari needs to play sound. They don't play on share links.
+- **Web clipper**: a bookmark rather than an extension, so there's nothing to install. The clip travels after the `#` of `/clip`, so it never reaches server logs. Signing in now keeps the whole address you came for.
+- **Passkeys** (`services/passkeys.py`, `webauthn`): user verification is required, so signing in with one skips the two-step code. Challenges are kept in memory for one backend process and work once. Changing the password leaves passkeys in place.
+- **Fixed along the way**:
+  - Equations were missing from PNG and PDF exports in Chrome, which won't return a picture of a `blob:` SVG containing HTML. Pictures are now made from `data:` addresses, with the equation fonts written in (`io/equationCss.ts`). SVG exports carry those fonts too.
+  - The Gantt's small grey text and its bars were too faint for WCAG AA.
+  - After signing in you now return to the exact page you came for.
+- **Checks**:
+  - Lint is clean; server, frontend and browser tests pass, and so does a build from empty volumes. New browser tests cover the table, linked tasks, PDF and Word export, study mode, a voice note (with a pretend microphone), the clipper and passkeys (with a virtual authenticator).
+  - Compared an exported PDF, PNG and Word file of a map with fields, a boundary, a relationship, an equation, Tamil and emoji by eye.
+  - Not tested: real fingerprint or face readers, Safari and Firefox, and dragging the clipper button to a real bookmarks bar.

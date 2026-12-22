@@ -5,7 +5,7 @@ let counter = 0;
 
 /** A fresh account for each test, so tests never depend on each other. */
 export async function signUp(page: Page): Promise<{ email: string; password: string }> {
-  const email = `e2e-${Date.now()}-${counter++}@example.com`;
+  const email = `e2e-${process.pid}-${Date.now()}-${counter++}@example.com`;
   const password = "e2e-password-123";
   await page.goto("/register");
   await page.getByLabel("Name").fill("E2E Tester");

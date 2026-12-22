@@ -1,5 +1,6 @@
 """Quick capture: add ideas to a map without opening it (an "Inbox" map by default)."""
 
+import html
 import secrets
 import uuid
 from typing import Any
@@ -10,7 +11,7 @@ from sqlalchemy import select
 
 from app.deps import CurrentUser, DbSession
 from app.errors import ApiError
-from app.models import Map
+from app.models import Map, User
 from app.schemas.sheet import dump_content
 from app.services import changes, map_ops
 from app.services.live import rooms
@@ -51,27 +52,31 @@ def _new_topic(title: str, parent_id: str) -> dict[str, Any]:
     return topic
 
 
-@router.post("/capture", response_model=CaptureOut, status_code=201)
-async def capture(body: CaptureIn, user: CurrentUser, session: DbSession) -> CaptureOut:
-    ideas = _ideas(body.text)
-    if not ideas:
-        raise ApiError(422, "empty_capture", "Type an idea to capture")
-    if body.map_id is not None:
-        target = await session.get(Map, body.map_id)
-        if target is None or target.user_id != user.id or target.deleted_at is not None:
+async def _target_map(session: DbSession, user: User, map_id: uuid.UUID | None) -> Map:
+    """The chosen map, or the user's Inbox map (made if there isn't one)."""
+    if map_id is not None:
+        chosen = await session.get(Map, map_id)
+        if chosen is None or chosen.user_id != user.id or chosen.deleted_at is not None:
             raise ApiError(404, "not_found", "Map not found")
-    else:
-        target = await session.scalar(
-            select(Map)
-            .where(Map.user_id == user.id, Map.title == INBOX_TITLE, Map.deleted_at.is_(None))
-            .order_by(Map.created_at)
-            .limit(1)
-        )
-        if target is None:
-            content = blank_sheet_content(INBOX_TITLE)
-            target = await map_ops.new_map(
-                session, user.id, INBOX_TITLE, None, [{"title": "Ideas", "content": content}]
-            )
+        return chosen
+    inbox = await session.scalar(
+        select(Map)
+        .where(Map.user_id == user.id, Map.title == INBOX_TITLE, Map.deleted_at.is_(None))
+        .order_by(Map.created_at)
+        .limit(1)
+    )
+    if inbox is not None:
+        return inbox
+    content = blank_sheet_content(INBOX_TITLE)
+    return await map_ops.new_map(
+        session, user.id, INBOX_TITLE, None, [{"title": "Ideas", "content": content}]
+    )
+
+
+async def _add_topics(
+    session: DbSession, user: User, target: Map, new: list[dict[str, Any]]
+) -> CaptureOut:
+    """Add topics (title and any other fields) under the first sheet's central topic."""
     # Same lock as a save, so a capture and an editor save can't both win.
     locked = await session.scalar(
         select(Map)
@@ -86,8 +91,8 @@ async def capture(body: CaptureIn, user: CurrentUser, session: DbSession) -> Cap
     root_id = content["rootTopicId"]
     root = dict(topics[root_id])
     root["children"] = list(root["children"])
-    for idea in ideas:
-        topic = _new_topic(idea, root_id)
+    for fields in new:
+        topic = {**_new_topic(fields["title"], root_id), **fields}
         topics[topic["id"]] = topic
         root["children"].append(topic["id"])
     topics[root_id] = root
@@ -106,4 +111,44 @@ async def capture(body: CaptureIn, user: CurrentUser, session: DbSession) -> Cap
     await rooms.broadcast(
         locked.id, {"type": "saved", "sheetId": str(sheet.id), "revision": locked.revision}
     )
-    return CaptureOut(map_id=locked.id, map_title=locked.title, added=len(ideas))
+    return CaptureOut(map_id=locked.id, map_title=locked.title, added=len(new))
+
+
+@router.post("/capture", response_model=CaptureOut, status_code=201)
+async def capture(body: CaptureIn, user: CurrentUser, session: DbSession) -> CaptureOut:
+    ideas = _ideas(body.text)
+    if not ideas:
+        raise ApiError(422, "empty_capture", "Type an idea to capture")
+    target = await _target_map(session, user, body.map_id)
+    return await _add_topics(session, user, target, [{"title": idea} for idea in ideas])
+
+
+class ClipIn(BaseModel):
+    """A web page: its title and address, and the text selected on it."""
+
+    title: str = Field(default="", max_length=500)
+    url: str = Field(max_length=2000, pattern=r"^https?://\S+$")
+    text: str = Field(default="", max_length=10_000)
+    map_id: uuid.UUID | None = None
+
+
+def _note(text: str) -> dict[str, str] | None:
+    paragraphs = [" ".join(p.split()) for p in text.splitlines() if p.strip()]
+    if not paragraphs:
+        return None
+    return {
+        "html": "".join(f"<p>{html.escape(p)}</p>" for p in paragraphs),
+        "text": "\n".join(paragraphs),
+    }
+
+
+@router.post("/capture/clip", response_model=CaptureOut, status_code=201)
+async def clip(body: ClipIn, user: CurrentUser, session: DbSession) -> CaptureOut:
+    """Save a web page as one topic: titled, linked, with the selected text as its note."""
+    target = await _target_map(session, user, body.map_id)
+    topic = {
+        "title": " ".join(body.title.split()) or body.url[:500],
+        "hyperlink": {"kind": "url", "target": body.url},
+        "notes": _note(body.text),
+    }
+    return await _add_topics(session, user, target, [topic])

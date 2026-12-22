@@ -1,11 +1,15 @@
+import { KeyRound } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useLogin } from "@/api/auth";
 import { ApiError } from "@/api/client";
+import { usePasskeyLogin } from "@/api/passkeys";
+import { passkeyError, passkeyProblem } from "@/lib/webauthn";
 import { AuthLayout, FormError } from "./AuthLayout";
 
 export function LoginPage() {
   const login = useLogin();
+  const passkey = usePasskeyLogin();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -83,7 +87,9 @@ export function LoginPage() {
   return (
     <AuthLayout title="Sign in to MindForge">
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        <FormError message={login.error?.message ?? null} />
+        <FormError
+          message={login.error?.message ?? (passkey.error ? passkeyError(passkey.error) : null)}
+        />
         <label className="block text-sm">
           <span className="mb-1 block font-medium">Email</span>
           <input
@@ -110,6 +116,20 @@ export function LoginPage() {
           {login.isPending ? "Signing in…" : "Sign in"}
         </button>
       </form>
+      {!passkeyProblem() && (
+        <button
+          type="button"
+          className="btn-ghost mt-3 w-full border border-slate-300 dark:border-slate-700"
+          disabled={passkey.isPending}
+          onClick={() => {
+            login.reset();
+            passkey.mutate(undefined, { onSuccess: () => navigate(from, { replace: true }) });
+          }}
+        >
+          <KeyRound className="h-4 w-4" />
+          {passkey.isPending ? "Waiting for your device…" : "Sign in with a passkey"}
+        </button>
+      )}
       <p className="mt-6 text-center text-sm text-slate-500">
         No account?{" "}
         <Link to="/register" className="font-medium text-brand-600 hover:underline">

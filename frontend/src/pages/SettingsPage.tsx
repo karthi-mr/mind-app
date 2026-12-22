@@ -12,6 +12,8 @@ import {
 } from "@/api/auth";
 import { AccentPicker } from "@/components/AccentPicker";
 import { CalendarFeed } from "@/components/CalendarFeed";
+import { ClipperSettings } from "@/components/ClipperSettings";
+import { PasskeySettings } from "@/components/PasskeySettings";
 import { TwoStepSettings } from "@/components/TwoStepSettings";
 import { toast } from "@/components/toastStore";
 import type { User } from "@/types/api";
@@ -283,6 +285,12 @@ export function SettingsPage() {
         <CalendarFeed />
       </Section>
       <Section
+        title="Web clipper"
+        description="Save any web page's title, link and selected text into a map with one click."
+      >
+        <ClipperSettings />
+      </Section>
+      <Section
         title="Profile"
         description="Your name is shown on comments and to people you share maps with."
       >
@@ -300,6 +308,12 @@ export function SettingsPage() {
         description="Ask for a code from an app on your phone as well as your password, so a stolen password isn't enough."
       >
         <TwoStepSettings />
+      </Section>
+      <Section
+        title="Passkeys"
+        description="Sign in with your fingerprint, face or device PIN instead of typing your password."
+      >
+        <PasskeySettings />
       </Section>
       <Section
         title="Sessions"

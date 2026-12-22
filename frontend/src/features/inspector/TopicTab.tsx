@@ -1,6 +1,7 @@
 import { AttachmentsSection } from "./sections/AttachmentsSection";
 import { CommentsSection } from "./sections/CommentsSection";
 import { EquationSection } from "./sections/EquationSection";
+import { FieldsSection } from "./sections/FieldsSection";
 import { ImageSection } from "./sections/ImageSection";
 import { LabelsSection } from "./sections/LabelsSection";
 import { LinkSection } from "./sections/LinkSection";
@@ -24,6 +25,7 @@ export function TopicTab() {
           <AttachmentsSection topic={topic} />
           <EquationSection topic={topic} />
           <TaskSection topic={topic} />
+          <FieldsSection sheet={sheet} topic={topic} />
           <CommentsSection topic={topic} />
         </>
       ) : (

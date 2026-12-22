@@ -70,13 +70,15 @@ describe("CSV", () => {
       .replace(/^\ufeff/, "")
       .trim()
       .split("\r\n");
-    expect(lines[0]).toBe("Level 1,Level 2,Level 3,Notes,Labels,Markers,Start,Due,Progress,Done");
+    expect(lines[0]).toBe(
+      "Level 1,Level 2,Level 3,Notes,Labels,Markers,Start,Due,Progress,Done,Waiting for",
+    );
     expect(lines.slice(1)).toEqual([
-      "Project,,,,,,,,,",
-      ",Plan,,,,,,,,",
-      ",,Design,,,,2026-01-05,2026-01-09,,yes",
-      ",,Build,Big job,,,,,,",
-      ",Test,,,qa; later,,,,,",
+      "Project,,,,,,,,,,",
+      ",Plan,,,,,,,,,",
+      ",,Design,,,,2026-01-05,2026-01-09,,yes,",
+      ",,Build,Big job,,,,,,,",
+      ",Test,,,qa; later,,,,,,",
     ]);
   });
 

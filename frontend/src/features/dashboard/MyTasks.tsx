@@ -1,5 +1,5 @@
 /** Every task across your maps and maps shared with you, grouped by when it's due. */
-import { CalendarClock, ListChecks } from "lucide-react";
+import { CalendarClock, ListChecks, Hourglass } from "lucide-react";
 import { describeRepeat } from "@/lib/recurrence";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -117,6 +117,12 @@ export function MyTasks() {
                       {t.progress != null && !t.done && t.progress > 0 ? ` · ${t.progress}%` : ""}
                       {t.repeat ? ` · ${describeRepeat(t.repeat).toLowerCase()}` : ""}
                     </div>
+                    {!t.done && !!t.blocked_by?.length && (
+                      <div className="mt-0.5 flex items-center gap-1 text-xs text-amber-800 dark:text-amber-300">
+                        <Hourglass className="h-3 w-3 shrink-0" aria-hidden />
+                        <span className="truncate">Waiting for {t.blocked_by.join(", ")}</span>
+                      </div>
+                    )}
                   </Link>
                   {t.due && (
                     <span

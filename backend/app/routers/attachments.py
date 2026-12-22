@@ -1,10 +1,11 @@
 """Uploads for a map: images and file attachments, stored through the StorageBackend."""
 
+import re
 import uuid
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Response, UploadFile
+from fastapi import APIRouter, Depends, Header, Response, UploadFile
 from sqlalchemy import select
 
 from app.config import get_settings
@@ -91,6 +92,21 @@ async def list_attachments(
     return list((await session.scalars(stmt)).all())
 
 
+def _byte_range(header: str | None, size: int) -> tuple[int, int] | None:
+    """First and last byte of a single "bytes=a-b" range; None to send the whole file."""
+    match = re.fullmatch(r"bytes=(\d*)-(\d*)", (header or "").strip())
+    if match is None or size == 0 or not (match[1] or match[2]):
+        return None
+    if match[1]:
+        first = int(match[1])
+        last = min(int(match[2]), size - 1) if match[2] else size - 1
+    else:
+        first, last = max(0, size - int(match[2])), size - 1
+    if first > last:
+        raise ApiError(416, "bad_range", "That part of the file doesn't exist")
+    return first, last
+
+
 @router.get("/attachments/{attachment_id}")
 async def download_attachment(
     attachment_id: uuid.UUID,
@@ -98,6 +114,7 @@ async def download_attachment(
     session: DbSession,
     storage: Storage,
     download: bool = False,
+    range_header: Annotated[str | None, Header(alias="Range", max_length=100)] = None,
 ) -> Response:
     row = await _attachment(session, attachment_id, user)
     try:
@@ -106,14 +123,22 @@ async def download_attachment(
         raise ApiError(404, "not_found", "Attachment file is missing") from exc
     inline = row.mime in IMAGE_MIMES and not download
     disposition = "inline" if inline else "attachment"
+    # Safari plays sound only from a server that can send part of a file.
+    part = _byte_range(range_header, len(data))
+    extra = {"Accept-Ranges": "bytes"}
+    if part is not None:
+        extra["Content-Range"] = f"bytes {part[0]}-{part[1]}/{len(data)}"
+        data = data[part[0] : part[1] + 1]
     return Response(
         content=data,
+        status_code=200 if part is None else 206,
         media_type=row.mime,
         headers={
             "Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(row.filename)}",
             "X-Content-Type-Options": "nosniff",
             "Content-Security-Policy": "default-src 'none'; sandbox",
             "Cache-Control": "private, max-age=86400, immutable",
+            **extra,
         },
     )
 

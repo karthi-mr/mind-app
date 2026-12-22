@@ -27,6 +27,12 @@ ALLOWED_EXTENSIONS: dict[str, str] = {
     "odp": "application/vnd.oasis.opendocument.presentation",
     "mp3": "audio/mpeg",
     "mp4": "video/mp4",
+    # Voice notes: what browsers and phone recorders make.
+    "weba": "audio/webm",
+    "ogg": "audio/ogg",
+    "m4a": "audio/mp4",
+    "aac": "audio/aac",
+    "wav": "audio/wav",
 }
 
 _ZIP = (b"PK\x03\x04", b"PK\x05\x06")
@@ -36,6 +42,8 @@ _SIGNATURES: dict[str, tuple[bytes, ...]] = {
     "image/gif": (b"GIF87a", b"GIF89a"),
     "application/pdf": (b"%PDF-",),
     "application/zip": _ZIP,
+    "audio/webm": (b"\x1a\x45\xdf\xa3",),
+    "audio/ogg": (b"OggS",),
 }
 _ZIP_BASED = {"docx", "xlsx", "pptx", "odt", "ods", "odp"}
 _TEXT = {"text/plain", "text/markdown", "text/csv", "application/json"}
@@ -54,6 +62,12 @@ def _extension(filename: str) -> str:
 def _matches_signature(mime: str, ext: str, data: bytes) -> bool:
     if mime == "image/webp":
         return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    if mime == "audio/wav":
+        return data[:4] == b"RIFF" and data[8:12] == b"WAVE"
+    if mime == "audio/mp4":
+        return data[4:8] == b"ftyp"
+    if mime == "audio/aac":
+        return len(data) > 1 and data[0] == 0xFF and data[1] & 0xF6 == 0xF0
     if ext in _ZIP_BASED:
         return data.startswith(_ZIP)
     if mime in _TEXT:

@@ -21,7 +21,7 @@ export function importMap(
   return api<ImportResult>("/import", { method: "POST", body });
 }
 
-export type TextFormat = "markdown" | "opml" | "text" | "json" | "pptx" | "mermaid";
+export type TextFormat = "markdown" | "opml" | "text" | "json" | "pptx" | "mermaid" | "docx";
 
 export async function exportText(mapId: string, format: TextFormat): Promise<Blob> {
   const res = await fetch(`/api/maps/${mapId}/export?format=${format}`, {

@@ -32,6 +32,7 @@ const TEXT_EXT: Record<TextFormat, string> = {
   json: "json",
   pptx: "pptx",
   mermaid: "mermaid.md",
+  docx: "docx",
 };
 
 function fileTitle(req: ExportRequest): string {
@@ -91,6 +92,29 @@ export async function runExport(req: ExportRequest): Promise<ExportNotes> {
     }
     case "pdf": {
       // Printed pages read best light, whatever the screen shows.
+      const drawn = await renderSheetSvg(req.sheet, { mode: "light" });
+      try {
+        const { buildVectorPdf } = await import("./vectorPdf");
+        const { doc, pictureTexts, lostEquations } = await buildVectorPdf(
+          drawn.svg,
+          drawn.width,
+          drawn.height,
+          req.pdfLayout ?? "fit",
+          title,
+        );
+        saveBlob(doc.output("blob"), safeFileName(title, "pdf"));
+        const notes = imageNotes(drawn);
+        if (lostEquations)
+          notes.push("This browser can't draw equations into a PDF, so they were left out.");
+        if (pictureTexts)
+          notes.push(
+            "Text in scripts or symbols that PDF fonts don't have was drawn as pictures, so it can't be searched.",
+          );
+        return notes;
+      } catch (e) {
+        // A drawing the PDF library can't manage still gets exported, as a picture.
+        console.warn("Falling back to a picture PDF", e);
+      }
       const out = await png(req, 2, "light", false);
       const doc = buildPdf(
         await blobToDataUrl(out.blob),

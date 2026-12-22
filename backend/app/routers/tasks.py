@@ -37,6 +37,8 @@ class TaskOut(BaseModel):
     can_edit: bool
     # "every 2 weeks" as {"every": 2, "unit": "week"}; None for a one-off task.
     repeat: dict[str, Any] | None = None
+    # Titles of the unfinished tasks this one waits for.
+    blocked_by: list[str] = []
 
 
 class TaskPatch(BaseModel):
@@ -72,6 +74,15 @@ async def list_tasks(
                coalesce((t.topic -> 'task' ->> 'done')::boolean, false) as done,
                case when jsonb_typeof(t.topic -> 'task' -> 'repeat') = 'object'
                     then t.topic -> 'task' -> 'repeat' end as repeat,
+               (select coalesce(jsonb_agg(left(p.topic ->> 'title', 200)), '[]'::jsonb)
+                from jsonb_array_elements_text(
+                       case when jsonb_typeof(t.topic -> 'task' -> 'after') = 'array'
+                            then t.topic -> 'task' -> 'after' else '[]'::jsonb end) as a(id)
+                cross join lateral (select s.content -> 'topics' -> a.id as topic) as p
+                where a.id <> t.topic_id
+                  and jsonb_typeof(p.topic -> 'task') = 'object'
+                  and not coalesce((p.topic -> 'task' ->> 'done')::boolean, false)
+               ) as blocked_by,
                """
         + CAN_EDIT_SQL
         + """ as can_edit
@@ -107,6 +118,7 @@ async def list_tasks(
             done=r.done,
             can_edit=bool(r.can_edit),
             repeat=r.repeat,
+            blocked_by=[title or "(untitled topic)" for title in r.blocked_by],
         )
         for r in rows
     ]

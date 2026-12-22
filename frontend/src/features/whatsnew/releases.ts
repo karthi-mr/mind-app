@@ -17,6 +17,23 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.0.24",
+    date: "2026-12-22",
+    title: "Linked tasks, custom fields, a table view, study mode and more",
+    items: [
+      "Linked tasks: in a topic's Task section choose what it is Waiting for. The Gantt draws arrows between linked tasks and moves the waiting ones along; the Board and My tasks show what's holding a task up.",
+      "Custom fields: give topics your own fields, such as cost, status or owner. They show as tags on the map, and numbers add up along each branch.",
+      "Table view (⌘⌥6): every topic as a row you can sort, filter and edit, with your fields as columns.",
+      "Export to Word: headings, notes, pictures and tables of tasks and fields.",
+      "Sharper PDFs: maps are drawn with real shapes and text, so they stay sharp at any zoom and can be searched.",
+      "Study mode (⌘⌥S, or the graduation cap in the toolbar): a branch becomes flashcards. Cards you miss come back; cards you know return after longer and longer gaps.",
+      "Voice notes: record up to five minutes onto a topic, from its Attachments section.",
+      "Web clipper (Settings): a bookmark that saves any page's title, link and selected text into a map.",
+      "Passkeys (Settings): sign in with your fingerprint, face or device PIN instead of a password.",
+      "Fixed: equations were missing from PNG and PDF exports in Chrome.",
+    ],
+  },
+  {
     version: "0.0.23",
     date: "2026-12-22",
     title: "Automatic backups, two-step sign-in and editing by touch",

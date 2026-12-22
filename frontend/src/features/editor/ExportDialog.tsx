@@ -1,5 +1,5 @@
-/** Export the open sheet as a picture, PDF, CSV or print, or the whole map as text, slides,
-Mermaid or JSON. */
+/** Export the open sheet as a picture, PDF, CSV or print, or the whole map as text, Word,
+slides, Mermaid or JSON. */
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState } from "react";
 import { toast } from "@/components/toastStore";
@@ -17,7 +17,7 @@ interface FormatDef {
 const SHEET_FORMATS: FormatDef[] = [
   { id: "png", label: "PNG image", hint: "A picture of this sheet" },
   { id: "svg", label: "SVG image", hint: "Sharp at any size; opens in browsers and design apps" },
-  { id: "pdf", label: "PDF", hint: "One page, or full size across A4 pages" },
+  { id: "pdf", label: "PDF", hint: "Sharp at any zoom, with searchable text" },
   { id: "csv", label: "CSV table", hint: "One row per topic, for spreadsheets" },
   { id: "print", label: "Print", hint: "Print this sheet, fitted to the page" },
 ];
@@ -26,6 +26,7 @@ const MAP_FORMATS: FormatDef[] = [
   { id: "markdown", label: "Markdown", hint: "Headings and nested lists, with notes" },
   { id: "opml", label: "OPML", hint: "An outline other apps can open" },
   { id: "text", label: "Plain text", hint: "An indented outline" },
+  { id: "docx", label: "Word", hint: "A document with headings, notes, pictures and tables" },
   { id: "pptx", label: "PowerPoint", hint: "A slide per main branch, subtopics as bullets" },
   { id: "mermaid", label: "Mermaid", hint: "Mind map diagrams for docs, GitHub and Notion" },
   { id: "json", label: "MindForge JSON", hint: "Everything, to import back later" },

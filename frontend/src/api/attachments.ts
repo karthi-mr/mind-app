@@ -37,4 +37,4 @@ export function useAttachments(mapId: string | null) {
 
 export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 export const ACCEPTED_FILES =
-  ".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.csv,.json,.zip,.docx,.xlsx,.pptx,.odt,.ods,.odp,.mp3,.mp4";
+  ".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.csv,.json,.zip,.docx,.xlsx,.pptx,.odt,.ods,.odp,.mp3,.mp4,.m4a,.ogg,.wav,.weba,.aac";

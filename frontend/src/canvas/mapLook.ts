@@ -11,6 +11,7 @@ import {
 } from "@/themes/resolve";
 import type { ThemeMode } from "@/themes/themes";
 import { mix, readableText } from "@/themes/color";
+import { fieldChips, withChips } from "@/store/fieldOps";
 import type { SheetContent } from "@/types/sheet";
 
 export interface MapLook extends CanvasLook {
@@ -54,6 +55,7 @@ export function buildMapLook(
     cache.set(id, style);
     return style;
   };
+  const chips = fieldChips(sheet);
   const options: LayoutOptions = {
     ...layoutOptionsFor(sheet.theme.overrides),
     defaultLineStyle: theme.line.style,
@@ -65,13 +67,15 @@ export function buildMapLook(
     branches,
     styleOf,
     // Callout bubbles are always boxes, whatever shape the theme gives their level.
-    measure: (topic, depth) =>
-      baseMeasure(
+    measure: (plain, depth) => {
+      const topic = withChips(plain, chips.get(plain.id));
+      return baseMeasure(
         callouts.has(topic.id)
           ? { ...topic, style: { shape: "rounded", ...topic.style } }
           : measuredTopic(theme, topic, depth),
         depth,
-      ),
+      );
+    },
     stroke: (c, depthOf) => {
       if (c.kind !== "branch") {
         const width =
