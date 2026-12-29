@@ -190,3 +190,50 @@ test("add a passkey, sign in with it, remove it", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
   await expect(page.getByRole("list", { name: "Your passkeys" })).toBeHidden();
 });
+
+test("find words inside an attached file", async ({ page }) => {
+  await signUp(page);
+  await newBlankMap(page);
+  await addTopics(page, "Paperwork");
+  await page.getByLabel("Choose files to attach").setInputFiles({
+    name: "lease.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("The landlord repaints the flat every spring."),
+  });
+  await expect(page.getByTitle("lease.txt")).toBeVisible();
+  await waitForSaved(page);
+  await page.goto("/maps");
+  await page.getByLabel("Search maps").fill("repaints");
+  const hit = page.getByRole("link", { name: /lease\.txt/ });
+  await expect(hit).toContainText("landlord");
+  await expectAccessible(page);
+  await hit.click();
+  await expect(page.getByTitle("lease.txt")).toBeVisible();
+});
+
+test("workload by person, and handing a task over", async ({ page }) => {
+  await signUp(page);
+  await newBlankMap(page);
+  await addTopics(page, "Paint", "Tile");
+  const today = new Date().toISOString().slice(0, 10);
+  await page.keyboard.press("Control+Alt+6");
+  for (const [title, who] of [
+    ["Paint", "Asha"],
+    ["Tile", "Ravi"],
+  ] as const) {
+    await page.getByLabel(`Due date of ${title}`).fill(today);
+    await page.getByLabel(`Assignee of ${title}`).fill(who);
+    await page.getByLabel(`Assignee of ${title}`).press("Enter");
+  }
+  await waitForSaved(page);
+  await page.goto("/maps");
+  await page.getByRole("button", { name: "Workload" }).click();
+  await page.getByLabel("Tasks in a full week").fill("1");
+  await page.getByRole("button", { name: "Ravi, This week: 1 task, full" }).click();
+  await expectAccessible(page);
+  await page.getByLabel("Assigned to: Tile").selectOption("Asha");
+  await expect(
+    page.getByRole("button", { name: "Asha, This week: 2 tasks, too much" }),
+  ).toBeVisible();
+  await expectAccessible(page);
+});

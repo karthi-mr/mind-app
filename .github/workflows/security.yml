@@ -1,0 +1,47 @@
+# Looks for packages with known security holes: every Monday, and whenever the packages change.
+# GitHub emails the person who last changed this schedule when a scheduled run fails.
+name: Security
+
+on:
+  schedule:
+    - cron: "30 3 * * 1"
+  push:
+    branches: [main]
+    paths: [frontend/package-lock.json, backend/pyproject.toml, .github/workflows/security.yml]
+  pull_request:
+    paths: [frontend/package-lock.json, backend/pyproject.toml, .github/workflows/security.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev --audit-level=moderate
+        working-directory: frontend
+
+  backend:
+    name: Backend packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit
+      # Pillow's ImageMath can crash on a crafted picture. Not fixed yet (December 2026), and the
+      # app never uses ImageMath: it only opens pictures. Remove once Pillow has a fix.
+      - run: pip-audit --ignore-vuln GHSA-rr9w-vmjp-9cg9 ./backend

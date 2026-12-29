@@ -8,7 +8,7 @@ import { useDocStore } from "@/store/documentStore";
 import { aiConvert, aiExpand, aiGenerate, aiSummarise, useAiStore } from "./aiActions";
 
 const item =
-  "flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm outline-none data-[disabled]:cursor-default data-[disabled]:opacity-50 data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800";
+  "flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm outline-hidden data-disabled:cursor-default data-disabled:opacity-50 data-highlighted:bg-slate-100 dark:data-highlighted:bg-slate-800";
 const panel =
   "card fixed left-1/2 top-1/2 z-50 w-[min(94vw,32rem)] -translate-x-1/2 -translate-y-1/2 p-6";
 
@@ -171,7 +171,7 @@ export function AiStatusPill() {
   if (!running) return null;
   return (
     <div
-      className="card absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-3 px-3 py-1.5 text-sm shadow"
+      className="card absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-3 px-3 py-1.5 text-sm shadow-sm"
       role="status"
     >
       <Sparkles className="h-4 w-4 animate-pulse text-brand-600" aria-hidden />

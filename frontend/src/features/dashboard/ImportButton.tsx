@@ -2,7 +2,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Upload } from "lucide-react";
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { ApiError } from "@/api/client";
 import { IMPORT_ACCEPT, importMap, type ImportResult } from "@/api/io";
 import { mapsKey } from "@/api/maps";

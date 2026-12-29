@@ -5,7 +5,7 @@ import { setZen } from "./viewCommands";
 export function ZenExit() {
   return (
     <button
-      className="card absolute right-4 top-4 z-20 flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-500 opacity-40 shadow-sm transition-opacity hover:opacity-100 focus:opacity-100"
+      className="card absolute right-4 top-4 z-20 flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-500 opacity-40 shadow-xs transition-opacity hover:opacity-100 focus:opacity-100"
       onClick={() => setZen(false)}
       aria-label="Leave zen mode"
       title="Leave zen mode (Mod+Alt+Z or Esc)"

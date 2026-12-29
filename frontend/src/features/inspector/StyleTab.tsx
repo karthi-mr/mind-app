@@ -94,7 +94,7 @@ export function StyleTab() {
                 aria-label={`${label} colour`}
                 value={first[k] ?? "#ffffff"}
                 onChange={(e) => apply(`${label} colour`, { [k]: e.target.value }, `style-${k}`)}
-                className="h-7 w-9 cursor-pointer rounded border border-slate-300 bg-transparent p-0.5 dark:border-slate-700"
+                className="h-7 w-9 cursor-pointer rounded-sm border border-slate-300 bg-transparent p-0.5 dark:border-slate-700"
               />
               <div className="flex gap-1">
                 {SWATCHES.map((c) => (

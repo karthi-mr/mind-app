@@ -9,7 +9,7 @@ import { usedMarkersAndLabels } from "./search";
 import { filterActive, useViewStore } from "./viewStore";
 
 const item =
-  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800";
+  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-hidden data-highlighted:bg-slate-100 dark:data-highlighted:bg-slate-800";
 
 export function FilterMenu() {
   const sheet = useDocStore((s) => s.sheet);
@@ -91,7 +91,7 @@ export function FilterMenu() {
                   <Check className="h-3.5 w-3.5" />
                 </Menu.ItemIndicator>
               </span>
-              <span className="rounded bg-slate-100 px-1.5 text-xs dark:bg-slate-800">{l}</span>
+              <span className="rounded-sm bg-slate-100 px-1.5 text-xs dark:bg-slate-800">{l}</span>
             </Menu.CheckboxItem>
           ))}
           {active && (

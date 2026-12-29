@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Header
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select, text
 
 from app.deps import CurrentUser, DbSession
@@ -42,15 +42,18 @@ class TaskOut(BaseModel):
 
 
 class TaskPatch(BaseModel):
-    """Tick a task done (or not), and/or move its due date (a start date moves with it)."""
+    """Tick a task done (or not), move its due date (a start date moves with it), and/or hand it
+    to someone."""
 
     done: bool | None = None
     due: date | None = None
+    # Hand the task to someone; "" for nobody.
+    assignee: str | None = Field(default=None, max_length=200)
 
     @model_validator(mode="after")
     def _something(self) -> "TaskPatch":
-        if self.done is None and self.due is None:
-            raise ValueError("send done or due")
+        if self.done is None and self.due is None and self.assignee is None:
+            raise ValueError("send done, due or assignee")
         return self
 
 
@@ -60,9 +63,12 @@ class TaskSaved(BaseModel):
 
 @router.get("/tasks", response_model=list[TaskOut])
 async def list_tasks(
-    user: CurrentUser, session: DbSession, include_done: bool = False
+    user: CurrentUser,
+    session: DbSession,
+    include_done: bool = False,
+    team_id: uuid.UUID | None = None,
 ) -> list[TaskOut]:
-    """Topics with task details, soonest due first (no due date last)."""
+    """Topics with task details, soonest due first (no due date last); one team's with `team_id`."""
     stmt = text(
         """
         select m.id as map_id, m.title as map_title, s.id as sheet_id, s.title as sheet_title,
@@ -94,6 +100,7 @@ async def list_tasks(
         + CAN_OPEN_SQL
         + """
           and jsonb_typeof(t.topic -> 'task') = 'object'
+          and (cast(:team_id as uuid) is null or m.team_id = cast(:team_id as uuid))
           and (:include_done or not coalesce((t.topic -> 'task' ->> 'done')::boolean, false))
         order by (t.topic -> 'task' ->> 'due') is null,
                  t.topic -> 'task' ->> 'due', m.title, s.position, t.topic_id
@@ -101,7 +108,13 @@ async def list_tasks(
         """
     )
     rows = await session.execute(
-        stmt, {"user_id": user.id, "include_done": include_done, "limit": MAX_TASKS}
+        stmt,
+        {
+            "user_id": user.id,
+            "include_done": include_done,
+            "team_id": team_id,
+            "limit": MAX_TASKS,
+        },
     )
     return [
         TaskOut(
@@ -151,8 +164,8 @@ async def set_task_done(
     session: DbSession,
     live_client: Annotated[str | None, Header(alias="X-Live-Client", max_length=64)] = None,
 ) -> TaskSaved:
-    """Tick a task done (or not), or move it to another day, without opening its map; open
-    editors merge it in."""
+    """Tick a task done (or not), move it to another day or hand it to someone, without
+    opening its map; open editors merge it in."""
     sheet, _, _ = await sheet_access(session, sheet_id, user, edit=True)
     locked = await session.scalar(
         select(Map)
@@ -175,6 +188,8 @@ async def set_task_done(
                 task = recurrence.roll(task, datetime.now(UTC).date())
     if body.due is not None:
         task = _move_due(task, body.due)
+    if body.assignee is not None:
+        task["assignee"] = body.assignee.strip() or None
     topic["task"] = task
     checked = map_ops.validated(content)
     before = sheet.content

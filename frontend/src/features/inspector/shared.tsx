@@ -142,7 +142,7 @@ export function ColorField({
         aria-label={`${label} colour`}
         value={value ?? fallback}
         onChange={(e) => onChange(e.target.value)}
-        className="h-7 w-9 cursor-pointer rounded border border-slate-300 bg-transparent p-0.5 dark:border-slate-700"
+        className="h-7 w-9 cursor-pointer rounded-sm border border-slate-300 bg-transparent p-0.5 dark:border-slate-700"
       />
       <SmallButton
         aria-label={`Reset ${label.toLowerCase()} colour`}

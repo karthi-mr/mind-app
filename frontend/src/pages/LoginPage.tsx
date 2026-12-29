@@ -1,6 +1,6 @@
 import { KeyRound } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useLogin } from "@/api/auth";
 import { ApiError } from "@/api/client";
 import { usePasskeyLogin } from "@/api/passkeys";

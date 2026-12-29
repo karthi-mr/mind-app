@@ -31,7 +31,7 @@ function Swatch({ theme }: { theme: ThemeDef }) {
       className="flex h-9 items-center justify-center gap-0.5 rounded-md border border-black/10"
       style={{ background: theme.background }}
     >
-      <span className="h-3.5 w-5 rounded-sm" style={{ background: theme.levels[0].fill }} />
+      <span className="h-3.5 w-5 rounded-xs" style={{ background: theme.levels[0].fill }} />
       {theme.palette.slice(0, 4).map((c) => (
         <span key={c} className="h-2 w-2 rounded-full" style={{ background: c }} />
       ))}
@@ -48,7 +48,7 @@ interface PickerProps {
 const CATEGORIES: { id: ThemeCategory | "all"; label: string; hint: string }[] = [
   { id: "all", label: "All", hint: "Every theme" },
   { id: "classic", label: "Classic", hint: "Tinted topics on a light or dark canvas" },
-  { id: "pastel", label: "Pastel", hint: "Soft colours and rounded topics" },
+  { id: "pastel", label: "Pastel", hint: "Soft colours and rounded-sm topics" },
   { id: "bold", label: "Bold", hint: "Main topics filled with solid colour" },
   { id: "outline", label: "Outline", hint: "Outlined central and main topics" },
   { id: "minimal", label: "Minimal", hint: "Muted colours, thin lines, few frames" },
@@ -118,7 +118,7 @@ function ThemePicker({ chosenFamily, previewMode, onPick }: PickerProps) {
       </div>
       <div
         ref={boxRef}
-        className="mf-scroll relative max-h-[22rem] overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-slate-700"
+        className="mf-scroll relative max-h-88 overflow-y-auto rounded-lg border border-slate-200 p-2 dark:border-slate-700"
       >
         <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-2">
           {families.map((f) => {

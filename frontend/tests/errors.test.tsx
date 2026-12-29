@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api/client";
 import { ErrorBoundary, isStaleBuildError } from "@/components/ErrorBoundary";
@@ -34,20 +34,22 @@ describe("ErrorBoundary", () => {
   it("clears the error when its reset keys change", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     explode = true;
-    let setView: (v: string) => void = () => {};
+    const view: { set: (v: string) => void } = { set: () => {} };
     function Host() {
-      const [view, set] = useState("gantt");
-      setView = set;
+      const [name, set] = useState("gantt");
+      useEffect(() => {
+        view.set = set;
+      }, []);
       return (
-        <ErrorBoundary area="view" resetKeys={[view]}>
-          <Fragile label={view} />
+        <ErrorBoundary area="view" resetKeys={[name]}>
+          <Fragile label={name} />
         </ErrorBoundary>
       );
     }
     render(<Host />);
     expect(screen.getByRole("alert")).toBeInTheDocument();
     explode = false;
-    act(() => setView("outline"));
+    act(() => view.set("outline"));
     expect(screen.getByText("outline works")).toBeInTheDocument();
   });
 

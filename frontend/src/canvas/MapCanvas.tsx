@@ -2,7 +2,7 @@
  * SVG canvas: renders the laid-out sheet and owns pointer/keyboard interaction
  * (select, marquee, drag-to-reparent, pan, zoom, type-to-edit, clipboard).
  */
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import {
   type DragEvent,
   type KeyboardEvent,
@@ -718,7 +718,7 @@ export function MapCanvas() {
   return (
     <div
       ref={containerRef}
-      className="mf-surface relative h-full w-full overflow-hidden outline-none"
+      className="mf-surface relative h-full w-full overflow-hidden outline-hidden"
       style={{
         background: look.background,
         cursor: spaceHeld ? "grab" : linking ? "crosshair" : painting ? "copy" : undefined,

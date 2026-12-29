@@ -13,6 +13,11 @@ export default tseslint.config(
     plugins: { "react-hooks": reactHooks, "react-refresh": reactRefresh },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // These three only matter to the React Compiler, which this app doesn't use. Resetting a
+      // field's draft in an effect when another topic is selected is deliberate.
+      "react-hooks/set-state-in-effect": "off",
+      "react-hooks/preserve-manual-memoization": "off",
+      "react-hooks/use-memo": "off",
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-explicit-any": "error",
       // `const { id: _id, ...rest } = x` is how we omit fields.

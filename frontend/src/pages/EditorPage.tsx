@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router";
 import { useMap } from "@/api/maps";
 import { getSheet } from "@/api/sheets";
 import { MapCanvas } from "@/canvas/MapCanvas";

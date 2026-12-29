@@ -53,7 +53,7 @@ export function EquationSection({ topic }: { topic: Topic }) {
               key={ex}
               type="button"
               onClick={() => change(ex)}
-              className="rounded border border-slate-200 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 hover:border-brand-500 dark:border-slate-700 dark:text-slate-300"
+              className="rounded-sm border border-slate-200 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 hover:border-brand-500 dark:border-slate-700 dark:text-slate-300"
             >
               {ex}
             </button>

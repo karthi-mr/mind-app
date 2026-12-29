@@ -75,3 +75,5 @@ class SearchHit(BaseModel):
     sheet_title: str
     topic_id: str
     text: str
+    # Name of the attached file the words were found in; None for the topic itself.
+    file: str | None = None

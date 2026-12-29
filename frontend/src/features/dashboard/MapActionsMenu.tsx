@@ -16,7 +16,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { type MapAction, useFolders, useMapAction } from "@/api/maps";
 import { useTeams } from "@/api/teams";
 import { ConfirmDialog, PromptDialog } from "@/components/Dialogs";
@@ -26,7 +26,7 @@ import type { MapSummary } from "@/types/api";
 import { folderRows } from "./folders";
 
 export const menuItem =
-  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800";
+  "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-hidden data-highlighted:bg-slate-100 dark:data-highlighted:bg-slate-800";
 export const menuContent = "card z-50 min-w-52 p-1 shadow-lg";
 
 export function MapActionsMenu({ map }: { map: MapSummary }) {

@@ -1,7 +1,7 @@
 /** Where the web clipper bookmark lands: check the clip, pick a map, save. */
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router";
 import { api, json } from "@/api/client";
 import { mapsKey, useMaps } from "@/api/maps";
 import { parseClip } from "@/features/clipper/clip";

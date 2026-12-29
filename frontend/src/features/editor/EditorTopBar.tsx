@@ -15,7 +15,7 @@ import {
   Search,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useRenameMap } from "@/api/maps";
 import { Logo } from "@/components/Logo";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -82,7 +82,7 @@ function MapTitle({
   }
   return (
     <input
-      className="w-24 min-w-0 max-w-xs flex-shrink rounded-md max-xl:flex-1 sm:w-40 xl:w-auto bg-transparent rounded-xl px-2 py-1 text-base font-bold hover:bg-slate-100 focus:bg-white dark:hover:bg-slate-800 dark:focus:bg-slate-900"
+      className="w-24 min-w-0 max-w-xs shrink rounded-md max-xl:flex-1 sm:w-40 xl:w-auto bg-transparent rounded-xl px-2 py-1 text-base font-bold hover:bg-slate-100 focus:bg-white dark:hover:bg-slate-800 dark:focus:bg-slate-900"
       aria-label="Map title"
       value={value}
       onChange={(e) => setValue(e.target.value)}
@@ -107,10 +107,10 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu, role = "ow
   const item = "menu-item py-1.5 text-sm";
 
   return (
-    <header className="relative z-20 flex min-h-14 shrink-0 items-center gap-1.5 border-b max-xl:flex-wrap max-xl:py-1.5 border-slate-200/80 bg-white/90 px-3 shadow-sm backdrop-blur before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-brand-gradient dark:border-white/10 dark:bg-slate-900/90">
+    <header className="relative z-20 flex min-h-14 shrink-0 items-center gap-1.5 border-b max-xl:flex-wrap max-xl:py-1.5 border-slate-200/80 bg-white/90 px-3 shadow-xs backdrop-blur-sm before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-brand-gradient dark:border-white/10 dark:bg-slate-900/90">
       <Link
         to="/maps"
-        className="group flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2 transition hover:bg-slate-900/[0.06] dark:hover:bg-white/10"
+        className="group flex items-center gap-1.5 rounded-full py-1 pl-1.5 pr-2 transition hover:bg-slate-900/6 dark:hover:bg-white/10"
         aria-label="Back to all maps"
         title="All maps"
       >
@@ -137,7 +137,7 @@ export function EditorTopBar({ mapId, title, status, error, fileMenu, role = "ow
         <ViewSwitcher />
         <div className="flex-1 max-xl:hidden" />
         <div
-          className="flex shrink-0 items-center gap-0.5 rounded-full bg-slate-100/90 p-1 dark:bg-white/[0.06]"
+          className="flex shrink-0 items-center gap-0.5 rounded-full bg-slate-100/90 p-1 dark:bg-white/6"
           role="toolbar"
           aria-label="Editing"
         >

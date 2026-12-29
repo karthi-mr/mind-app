@@ -1,7 +1,7 @@
 /** The bell in the header: mentions, maps shared with you and task reminders, with an unread count. */
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { AtSign, Bell, CalendarClock, Share2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { notificationHref, useMarkNotificationsRead, useNotifications } from "@/api/notifications";
 import { formatTimestamp } from "@/lib/format";
 
@@ -32,7 +32,7 @@ export function NotificationBell({
         {unread > 0 && (
           <span
             className={`absolute right-0.5 top-0.5 min-w-4 rounded-full px-1 text-center text-[10px] font-bold leading-4 ${
-              onBrand ? "bg-white text-brand-700 shadow" : "bg-brand-600 text-white"
+              onBrand ? "bg-white text-brand-700 shadow-sm" : "bg-brand-600 text-white"
             }`}
             aria-hidden
           >
@@ -50,7 +50,7 @@ export function NotificationBell({
             <span className="font-medium">Notifications</span>
             {unread > 0 && (
               <Menu.Item
-                className="cursor-pointer rounded px-1 text-xs text-brand-700 outline-none hover:underline data-[highlighted]:underline dark:text-brand-300"
+                className="cursor-pointer rounded-sm px-1 text-xs text-brand-700 outline-hidden hover:underline data-highlighted:underline dark:text-brand-300"
                 onSelect={(e) => {
                   e.preventDefault(); // keep the list open
                   markRead.mutate(undefined);
@@ -70,7 +70,7 @@ export function NotificationBell({
               {items.map((n) => (
                 <Menu.Item
                   key={n.id}
-                  className="flex w-full cursor-pointer gap-2.5 px-3 py-2.5 text-left outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"
+                  className="flex w-full cursor-pointer gap-2.5 px-3 py-2.5 text-left outline-hidden data-highlighted:bg-slate-100 dark:data-highlighted:bg-slate-800"
                   onSelect={() => {
                     if (!n.read) markRead.mutate([n.id]);
                     navigate(notificationHref(n));

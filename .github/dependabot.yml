@@ -1,0 +1,25 @@
+# Monthly pull requests with newer versions, grouped so there are only a few.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: monthly }
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint supports TypeScript below 6.1 only.
+      - dependency-name: typescript
+        versions: [">=6.1"]
+      # Must match the Playwright image in the Makefile.
+      - dependency-name: "@playwright/test"
+  - package-ecosystem: pip
+    directory: /backend
+    schedule: { interval: monthly }
+    groups:
+      python: { patterns: ["*"] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }

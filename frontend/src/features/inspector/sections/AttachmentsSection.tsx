@@ -60,7 +60,7 @@ export function AttachmentsSection({ topic }: { topic: Topic }) {
                   <a
                     href={`${info.url}?download=true`}
                     download={info.filename}
-                    className="rounded p-0.5 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
+                    className="rounded-sm p-0.5 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
                     aria-label={`Download ${info.filename}`}
                     title="Download"
                   >
@@ -69,7 +69,7 @@ export function AttachmentsSection({ topic }: { topic: Topic }) {
                 )}
                 <button
                   type="button"
-                  className="rounded p-0.5 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
+                  className="rounded-sm p-0.5 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
                   aria-label={`Remove ${info?.filename ?? "attachment"}`}
                   title="Remove from topic"
                   onClick={() =>

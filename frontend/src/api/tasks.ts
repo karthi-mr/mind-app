@@ -15,38 +15,46 @@ export interface TaskItem {
   progress: number | null;
   done: boolean;
   can_edit: boolean;
-  /** Set for a recurring task. */
   /** Titles of the unfinished tasks this one waits for. */
   blocked_by?: string[];
+  /** Set for a recurring task. */
   repeat?: { every: number; unit: "day" | "week" | "month" | "year" } | null;
 }
 
-export const tasksKey = (includeDone: boolean) => ["tasks", includeDone] as const;
+/** The server lists at most this many. */
+export const MAX_TASKS = 500;
 
-export function useTasks(includeDone: boolean) {
+/** Open tasks (or all of them), across every map or only one team's. */
+export function useTasks(includeDone: boolean, teamId: string | null = null) {
+  const query = new URLSearchParams();
+  if (includeDone) query.set("include_done", "true");
+  if (teamId) query.set("team_id", teamId);
   return useQuery({
-    queryKey: tasksKey(includeDone),
-    queryFn: () => api<TaskItem[]>(`/tasks${includeDone ? "?include_done=true" : ""}`),
+    queryKey: ["tasks", includeDone, teamId],
+    queryFn: () => api<TaskItem[]>(`/tasks${query.size ? `?${query}` : ""}`),
   });
 }
 
-export function useSetTaskDone() {
+type TaskRef = { sheet_id: string; topic_id: string };
+
+/** Change a task from a list: it shows at once, and the server's answer settles it. */
+function usePatchTask<T extends TaskRef>(
+  body: (t: T) => Record<string, unknown>,
+  change: (t: T, x: TaskItem) => Partial<TaskItem>,
+) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (t: { sheet_id: string; topic_id: string; done: boolean }) =>
+    mutationFn: (t: T) =>
       api<{ revision: number }>(`/tasks/${t.sheet_id}/${encodeURIComponent(t.topic_id)}`, {
         method: "PATCH",
-        body: json({ done: t.done }),
+        body: json(body(t)),
       }),
-    // Tick it in the list straight away; the server's answer settles it.
     onMutate: async (t) => {
       await qc.cancelQueries({ queryKey: ["tasks"] });
       const before = qc.getQueriesData<TaskItem[]>({ queryKey: ["tasks"] });
       qc.setQueriesData<TaskItem[]>({ queryKey: ["tasks"] }, (list) =>
         list?.map((x) =>
-          x.sheet_id === t.sheet_id && x.topic_id === t.topic_id
-            ? { ...x, done: t.done, progress: t.done ? 100 : x.progress }
-            : x,
+          x.sheet_id === t.sheet_id && x.topic_id === t.topic_id ? { ...x, ...change(t, x) } : x,
         ),
       );
       return { before };
@@ -55,30 +63,26 @@ export function useSetTaskDone() {
     onSettled: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
   });
 }
+
+export const useSetTaskDone = () =>
+  usePatchTask(
+    (t: TaskRef & { done: boolean }) => ({ done: t.done }),
+    (t, x) => ({ done: t.done, progress: t.done ? 100 : x.progress }),
+  );
 
 /** Move a task to another day (its start date keeps its distance from the due date). */
-export function useMoveTask() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (t: { sheet_id: string; topic_id: string; due: string }) =>
-      api<{ revision: number }>(`/tasks/${t.sheet_id}/${encodeURIComponent(t.topic_id)}`, {
-        method: "PATCH",
-        body: json({ due: t.due }),
-      }),
-    onMutate: async (t) => {
-      await qc.cancelQueries({ queryKey: ["tasks"] });
-      const before = qc.getQueriesData<TaskItem[]>({ queryKey: ["tasks"] });
-      qc.setQueriesData<TaskItem[]>({ queryKey: ["tasks"] }, (list) =>
-        list?.map((x) =>
-          x.sheet_id === t.sheet_id && x.topic_id === t.topic_id ? { ...x, due: t.due } : x,
-        ),
-      );
-      return { before };
-    },
-    onError: (_e, _t, ctx) => ctx?.before.forEach(([key, data]) => qc.setQueryData(key, data)),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
-  });
-}
+export const useMoveTask = () =>
+  usePatchTask(
+    (t: TaskRef & { due: string }) => ({ due: t.due }),
+    (t) => ({ due: t.due }),
+  );
+
+/** Hand a task to someone ("" for nobody). */
+export const useAssignTask = () =>
+  usePatchTask(
+    (t: TaskRef & { assignee: string }) => ({ assignee: t.assignee }),
+    (t) => ({ assignee: t.assignee || null }),
+  );
 
 export type TaskGroup = "overdue" | "today" | "week" | "later" | "undated" | "done";
 

@@ -106,4 +106,6 @@ export interface SearchHit {
   sheet_title: string;
   topic_id: string;
   text: string;
+  /** The attached file the words were found in; absent for the topic itself. */
+  file?: string | null;
 }

@@ -19,7 +19,7 @@ import { toast } from "@/components/toastStore";
 import type { MapRole } from "@/types/api";
 
 const item =
-  "flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800";
+  "flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-sm outline-hidden data-highlighted:bg-slate-100 dark:data-highlighted:bg-slate-800";
 
 interface Props {
   mapId: string;

@@ -37,7 +37,7 @@ function WaitingFor({ topic }: { topic: Topic }) {
               <span className="min-w-0 flex-1 truncate">{title(id)}</span>
               <button
                 type="button"
-                className="rounded p-0.5 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
+                className="rounded-sm p-0.5 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700"
                 aria-label={`Stop waiting for ${title(id)}`}
                 onClick={() => edit("Unlink tasks", (d) => removeWait(d, topic.id, id))}
               >

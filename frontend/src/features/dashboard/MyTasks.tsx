@@ -2,7 +2,7 @@
 import { CalendarClock, ListChecks, Hourglass } from "lucide-react";
 import { describeRepeat } from "@/lib/recurrence";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { topicHref } from "@/api/links";
 import { type TaskGroup, type TaskItem, taskGroup, useSetTaskDone, useTasks } from "@/api/tasks";
 
@@ -103,7 +103,7 @@ export function MyTasks() {
                   />
                   <Link
                     to={topicHref({ ...t, text: t.title })}
-                    className="min-w-0 flex-1 rounded hover:underline"
+                    className="min-w-0 flex-1 rounded-sm hover:underline"
                   >
                     <div
                       className={`truncate text-sm ${t.done ? "text-slate-500 line-through" : ""}`}

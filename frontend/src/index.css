@@ -1,7 +1,49 @@
 @import "./styles/accents.css";
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* `inline`: utilities read the accent variables where they are used, not once at the root. */
+@theme inline {
+  /* The accent the user picked (src/lib/accents.ts); Ember, MindForge's orange, by default. */
+  --color-brand-50: rgb(var(--brand-50));
+  --color-brand-100: rgb(var(--brand-100));
+  --color-brand-200: rgb(var(--brand-200));
+  --color-brand-300: rgb(var(--brand-300));
+  --color-brand-400: rgb(var(--brand-400));
+  --color-brand-500: rgb(var(--brand-500));
+  --color-brand-600: rgb(var(--brand-600));
+  --color-brand-700: rgb(var(--brand-700));
+  --color-brand-800: rgb(var(--brand-800));
+  --color-brand-900: rgb(var(--brand-900));
+
+  --font-sans:
+    "Plus Jakarta Sans Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Every stop keeps white text above 4.5:1 (checked in tests/accents.test.ts). */
+  --background-image-brand-gradient: linear-gradient(
+    115deg,
+    var(--accent-1) 0%,
+    var(--accent-2) 60%,
+    var(--accent-3) 100%
+  );
+  --background-image-brand-gradient-dark: linear-gradient(
+    115deg,
+    var(--accent-dark-1) 0%,
+    var(--accent-dark-2) 60%,
+    var(--accent-dark-3) 100%
+  );
+  --background-image-brand-text: linear-gradient(
+    100deg,
+    var(--accent-1) 0%,
+    var(--accent-2) 55%,
+    var(--accent-3) 100%
+  );
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 10px 28px -14px rgb(15 23 42 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.05), 0 22px 40px -18px rgb(15 23 42 / 0.28);
+  --shadow-glow: 0 10px 24px -10px rgb(var(--accent-glow) / 0.55);
+}
 
 @layer base {
   :root {
@@ -14,43 +56,64 @@
     --mf-editor-fg: #f1f5f9;
     --mf-editor-ring: rgb(var(--brand-400));
   }
-  /* Focus rings only while navigating with the Tab key (see focusModality.ts), never after a click. */
-  :focus-visible {
-    @apply outline-none;
+  /* Tailwind 4 dropped these defaults; the app was designed with them. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200);
   }
-  html[data-keyboard-nav] :focus-visible {
-    @apply ring-2 ring-slate-400 ring-offset-2 ring-offset-white dark:ring-slate-500 dark:ring-offset-slate-950;
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+  :focus-visible {
+    @apply outline-hidden;
   }
 }
 
+/*
+ * Focus rings only while navigating with the Tab key (see focusModality.ts), never after a
+ * click. Outside any @layer, so the ring wins over a control's own focus styles.
+ */
+html[data-keyboard-nav] :focus-visible {
+  @apply ring-2 ring-slate-400 ring-offset-2 ring-offset-white dark:ring-slate-500 dark:ring-offset-slate-950;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100;
+}
+@utility btn-primary {
+  @apply btn bg-brand-gradient text-white shadow-glow hover:shadow-lg hover:brightness-110 dark:shadow-none;
+}
+@utility btn-ghost {
+  @apply btn font-medium text-slate-600 hover:bg-slate-900/6 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white;
+}
+@utility input {
+  @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm shadow-xs transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-4 focus:ring-slate-900/6 dark:border-slate-700 dark:bg-slate-900 dark:focus:border-slate-500 dark:focus:ring-white/10;
+}
+@utility card {
+  @apply rounded-2xl border border-slate-200/80 bg-white shadow-card dark:border-white/10 dark:bg-slate-900;
+}
+/* Buttons sitting on the gradient header. */
+@utility btn-on-brand {
+  @apply btn px-2.5 font-medium text-white/90 hover:bg-white/15 hover:text-white;
+}
+/* Rows in dropdown menus. */
+@utility menu-item {
+  @apply flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 outline-hidden data-highlighted:bg-brand-50 data-highlighted:text-brand-900 dark:data-highlighted:bg-white/10 dark:data-highlighted:text-white;
+}
+/* Headings in the brand gradient (dark mode uses a light warm tone for contrast). */
+@utility text-brand-gradient {
+  @apply bg-brand-text bg-clip-text text-transparent dark:bg-none dark:text-brand-200;
+}
+
 @layer components {
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100;
-  }
-  .btn-primary {
-    @apply btn bg-brand-gradient text-white shadow-glow hover:shadow-lg hover:brightness-110 dark:shadow-none;
-  }
-  .btn-ghost {
-    @apply btn font-medium text-slate-600 hover:bg-slate-900/[0.06] hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white;
-  }
-  .input {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm shadow-sm transition placeholder:text-slate-400 focus:border-slate-400 focus:ring-4 focus:ring-slate-900/[0.06] dark:border-slate-700 dark:bg-slate-900 dark:focus:border-slate-500 dark:focus:ring-white/10;
-  }
-  .card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card dark:border-white/10 dark:bg-slate-900;
-  }
-  /* Buttons sitting on the gradient header. */
-  .btn-on-brand {
-    @apply btn px-2.5 font-medium text-white/90 hover:bg-white/15 hover:text-white;
-  }
-  /* Rows in dropdown menus. */
-  .menu-item {
-    @apply flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 outline-none data-[highlighted]:bg-brand-50 data-[highlighted]:text-brand-900 dark:data-[highlighted]:bg-white/10 dark:data-[highlighted]:text-white;
-  }
-  /* Headings in the brand gradient (dark mode uses a light warm tone for contrast). */
-  .text-brand-gradient {
-    @apply bg-brand-text bg-clip-text text-transparent dark:bg-none dark:text-brand-200;
-  }
   /* The colourful wash behind app pages (not the map canvas). */
   .mf-page-bg {
     background:

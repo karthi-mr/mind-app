@@ -1,5 +1,5 @@
 import { Mic, Square } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "@/components/toastStore";
 import { attachFile } from "@/features/editor/uploads";
 import { SmallButton } from "../shared";
@@ -38,7 +38,9 @@ export function VoiceNote({ topicId }: { topicId: string }) {
     if (current) await save(await current.stop());
   };
   const stopRef = useRef(stop);
-  stopRef.current = stop;
+  useLayoutEffect(() => {
+    stopRef.current = stop;
+  });
 
   useEffect(() => {
     if (state !== "recording") return;

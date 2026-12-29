@@ -1,7 +1,7 @@
-import colors from "tailwindcss/colors";
 import { describe, expect, it } from "vitest";
 import { ACCENTS, DEFAULT_ACCENT } from "@/lib/accents";
 import { contrast } from "@/themes/color";
+import { ACCENT_SCALES } from "./accentScales";
 
 /** MindForge's own orange scale. */
 const EMBER: Record<string, string> = {
@@ -19,10 +19,7 @@ const EMBER: Record<string, string> = {
 const STEPS = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900"];
 
 function scale(family: string): Record<string, string> {
-  const base =
-    family === "ember"
-      ? EMBER
-      : (colors as unknown as Record<string, Record<string, string>>)[family];
+  const base = family === "ember" ? EMBER : ACCENT_SCALES[family];
   if (!base) throw new Error(`unknown colour family ${family}`);
   const out: Record<string, string> = Object.fromEntries(STEPS.map((s) => [s, base[s]!]));
   // brand-600 and brand-700 are used for text on white: keep them readable.

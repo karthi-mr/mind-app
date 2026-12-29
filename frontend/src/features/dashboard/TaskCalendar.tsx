@@ -3,7 +3,7 @@ task to another day (or press Alt+arrow keys on it) to move its due date. */
 import clsx from "clsx";
 import { CalendarDays, ChevronLeft, ChevronRight, Rss } from "lucide-react";
 import { type KeyboardEvent, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router";
 import { type TaskItem, isoDay, useMoveTask, useTasks } from "@/api/tasks";
 import { toast } from "@/components/toastStore";
 import { describeRepeat } from "@/lib/recurrence";
@@ -164,7 +164,7 @@ export function TaskCalendar() {
                 aria-label={`${dayLabel.format(utc(day))}${list.length ? `, ${list.length} task${list.length === 1 ? "" : "s"}` : ""}`}
                 className={clsx(
                   "min-h-28 border-b border-r border-slate-100 p-1.5 dark:border-white/5",
-                  !inMonth(day) && "bg-slate-50/70 dark:bg-white/[0.02]",
+                  !inMonth(day) && "bg-slate-50/70 dark:bg-white/2",
                   over === day && "bg-brand-50 dark:bg-brand-500/10",
                 )}
                 data-day={day}

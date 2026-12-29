@@ -223,3 +223,33 @@ async def test_quick_capture_tells_open_editors(auth_client: AsyncClient) -> Non
         assert [m["type"] for m in watcher.sent] == ["saved"]
     finally:
         rooms.leave(uuid.UUID(made["id"]), "watcher")
+
+
+async def test_tasks_of_one_team_and_handing_one_over(
+    auth_client: AsyncClient,
+    other: AsyncClient,  # noqa: F811
+) -> None:
+    team = (await auth_client.post("/api/teams", json={"name": "Crew"})).json()["id"]
+    ours, sheet = await _new_map(auth_client, "Ours")
+    moved = await auth_client.patch(f"/api/maps/{ours}", json={"team_id": team})
+    assert moved.status_code == 200, moved.text
+    await _put(auth_client, sheet, _add_tasks(("t_a", "Paint", {"assignee": "Asha"})))
+    _, private = await _new_map(auth_client, "Private")
+    await _put(auth_client, private, _add_tasks(("t_b", "Dentist", {})))
+
+    listed = (await auth_client.get(f"/api/tasks?team_id={team}")).json()
+    assert [t["title"] for t in listed] == ["Paint"]
+    assert len((await auth_client.get("/api/tasks")).json()) == 2
+    # Someone outside the team sees none of it.
+    assert (await other.get(f"/api/tasks?team_id={team}")).json() == []
+
+    async def assignee() -> Any:
+        return (await auth_client.get(f"/api/tasks?team_id={team}")).json()[0]["assignee"]
+
+    url = f"/api/tasks/{sheet}/t_a"
+    assert (await auth_client.patch(url, json={"assignee": " Ravi "})).status_code == 200
+    assert await assignee() == "Ravi"
+    assert (await auth_client.patch(url, json={"assignee": ""})).status_code == 200
+    assert await assignee() is None
+    assert (await auth_client.patch(url, json={})).status_code == 422
+    assert (await other.patch(url, json={"assignee": "Me"})).status_code == 404

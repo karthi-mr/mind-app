@@ -38,6 +38,7 @@ from app.routers import (
     two_step,
     versions,
 )
+from app.services.attachment_index import index_missing
 from app.services.reminders import send_due_reminders
 from app.services.upload_cleanup import delete_unused_uploads
 from app.storage import get_storage
@@ -74,9 +75,24 @@ async def _reminder_loop() -> None:
         await asyncio.sleep(REMINDERS_EVERY_SECONDS)
 
 
+INDEX_EVERY_SECONDS = 3600
+INDEX_FIRST_DELAY_SECONDS = 10
+
+
+async def _index_loop() -> None:
+    """Make older attachments searchable, and any whose reading was interrupted by a restart."""
+    await asyncio.sleep(INDEX_FIRST_DELAY_SECONDS)
+    while True:
+        try:
+            await index_missing(get_storage())
+        except Exception:
+            logging.getLogger("app.attachment_index").exception("Attachment indexing failed")
+        await asyncio.sleep(INDEX_EVERY_SECONDS)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    tasks = [asyncio.create_task(_cleanup_loop()), asyncio.create_task(_reminder_loop())]
+    tasks = [asyncio.create_task(loop()) for loop in (_cleanup_loop, _reminder_loop, _index_loop)]
     try:
         yield
     finally:

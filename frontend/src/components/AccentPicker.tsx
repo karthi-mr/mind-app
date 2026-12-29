@@ -22,7 +22,7 @@ export function AccentPicker() {
           >
             <span
               className={clsx(
-                "flex h-10 w-10 items-center justify-center rounded-full text-white shadow-sm transition",
+                "flex h-10 w-10 items-center justify-center rounded-full text-white shadow-xs transition",
                 on
                   ? "ring-2 ring-slate-900 ring-offset-2 ring-offset-white dark:ring-white dark:ring-offset-slate-900"
                   : "hover:scale-110",

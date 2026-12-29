@@ -21,7 +21,7 @@ export function Toaster() {
           <span>{t.message}</span>
           <button
             type="button"
-            className="rounded p-0.5 opacity-70 hover:opacity-100"
+            className="rounded-sm p-0.5 opacity-70 hover:opacity-100"
             aria-label="Dismiss"
             onClick={() => dismiss(t.id)}
           >

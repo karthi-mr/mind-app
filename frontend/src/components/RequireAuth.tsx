@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router";
 import { useMe } from "@/api/auth";
 import { flushQueuedSaves } from "@/features/editor/offlineSync";
 import { usePreferenceSync } from "@/lib/preferenceSync";

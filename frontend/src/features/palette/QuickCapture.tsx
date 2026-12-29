@@ -2,7 +2,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { api, json } from "@/api/client";
 import { mapsKey, useMaps } from "@/api/maps";
 import { toast } from "@/components/toastStore";

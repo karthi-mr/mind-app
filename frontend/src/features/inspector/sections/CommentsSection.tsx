@@ -1,5 +1,5 @@
 import { CheckCircle2, MessageSquareReply, RotateCcw, Trash2 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useMe } from "@/api/auth";
 import { useMembers } from "@/api/members";
 import { isMac } from "@/hooks/hotkeys";
@@ -169,13 +169,13 @@ function CommentBody({ comment: c, topicId }: { comment: Comment; topicId: strin
           type="button"
           aria-label={c.replyTo ? "Delete reply" : "Delete comment"}
           title={c.replyTo ? "Delete reply" : "Delete comment and its replies"}
-          className="rounded p-0.5 text-slate-400 opacity-0 hover:text-red-600 focus:opacity-100 group-hover:opacity-100"
+          className="rounded-sm p-0.5 text-slate-400 opacity-0 hover:text-red-600 focus:opacity-100 group-hover:opacity-100"
           onClick={() => edit("Delete comment", (d) => deleteComment(d, topicId, c.id))}
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>
       </div>
-      <p className="whitespace-pre-wrap break-words text-sm">{c.text}</p>
+      <p className="whitespace-pre-wrap wrap-break-word text-sm">{c.text}</p>
     </div>
   );
 }
@@ -200,7 +200,7 @@ function CommentComposer({
   const [caret, setCaret] = useState(0);
   const [active, setActive] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
-  const listId = useMemo(() => `mention-list-${Math.random().toString(36).slice(2, 8)}`, []);
+  const listId = useId();
   const query = people.length ? mentionQueryAt(text, caret) : null;
   const suggestions = query
     ? people.filter((p) => p.name.toLowerCase().startsWith(query.query.toLowerCase())).slice(0, 6)

@@ -165,7 +165,7 @@ function Viewer({ map, token, embed }: { map: PublicMap; token: string; embed: b
         <header className="flex items-center gap-3 border-b border-slate-200 px-4 py-2 dark:border-slate-800">
           <Logo />
           <h1 className="min-w-0 flex-1 truncate font-semibold">{map.title}</h1>
-          <span className="hidden rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600 sm:inline dark:bg-slate-800 dark:text-slate-300">
+          <span className="hidden rounded-sm bg-slate-100 px-2 py-0.5 text-xs text-slate-600 sm:inline dark:bg-slate-800 dark:text-slate-300">
             View only
           </span>
           <ThemeMenu />
@@ -226,7 +226,7 @@ function ViewerZoom() {
   const k = useCanvasStore((s) => s.viewport.k);
   const { zoomAt, fitToScreen } = useCanvasStore.getState();
   return (
-    <div className="card absolute bottom-4 right-4 flex items-center gap-1 p-1 shadow">
+    <div className="card absolute bottom-4 right-4 flex items-center gap-1 p-1 shadow-sm">
       <button
         type="button"
         className="btn-ghost px-2"
@@ -259,7 +259,7 @@ function ViewerZoom() {
 }
 
 /** Drag to pan (mouse or one finger), pinch or Ctrl/⌘+wheel to zoom, wheel to pan. */
-function useWheelAndPointerPan(ref: React.RefObject<HTMLDivElement>) {
+function useWheelAndPointerPan(ref: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

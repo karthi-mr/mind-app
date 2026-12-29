@@ -3,7 +3,15 @@
  * document store, so both views stay in sync and share undo.
  */
 import { ChevronDown, ChevronRight, StickyNote } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, type KeyboardEvent } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type KeyboardEvent,
+} from "react";
 import { MarkerGlyph } from "@/icons/MarkerGlyph";
 import { isMac } from "@/hooks/hotkeys";
 import { parseTextOutline, insertClip } from "@/store/clipboard";
@@ -112,7 +120,7 @@ const OutlineRowView = memo(function OutlineRowView({
         ))}
         <input
           data-outline-input={id}
-          className={`min-w-0 flex-1 rounded bg-transparent px-1.5 py-1 outline-none focus:bg-slate-50 focus:ring-1 focus:ring-slate-400 dark:focus:bg-slate-900 ${
+          className={`min-w-0 flex-1 rounded bg-transparent px-1.5 py-1 outline-hidden focus:bg-slate-50 focus:ring-1 focus:ring-slate-400 dark:focus:bg-slate-900 ${
             depth === 0 ? "text-lg font-semibold" : depth === 1 ? "font-medium" : "text-sm"
           }`}
           value={t.title}
@@ -133,7 +141,7 @@ const OutlineRowView = memo(function OutlineRowView({
         {t.labels.slice(0, 3).map((l) => (
           <span
             key={l}
-            className="shrink-0 rounded bg-slate-100 px-1.5 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+            className="shrink-0 rounded-sm bg-slate-100 px-1.5 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300"
           >
             {l}
           </span>
@@ -155,7 +163,9 @@ export function OutlineView() {
   const listRef = useRef<HTMLDivElement>(null);
   // Handlers read the latest rows through a ref, so they stay stable and rows stay memoized.
   const rowsRef = useRef<OutlineRow[]>(rows);
-  rowsRef.current = rows;
+  useLayoutEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
 
   const matches = useMemo(
     () => (sheet && find.open && find.query ? findMatches(sheet, find.query, find.matchCase) : []),

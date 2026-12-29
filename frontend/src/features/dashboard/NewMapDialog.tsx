@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { FilePlus2, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { deleteTemplate, templatesKey, useTemplates } from "@/api/library";
 import { useCreateMap } from "@/api/maps";
 import { SheetPreview } from "@/canvas/SheetPreview";

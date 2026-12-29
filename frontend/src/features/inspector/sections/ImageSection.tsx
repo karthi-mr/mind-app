@@ -94,7 +94,7 @@ export function ImageSection({ topic }: { topic: Topic }) {
           <img
             src={img.src}
             alt=""
-            className="max-h-32 rounded border border-slate-200 object-contain dark:border-slate-700"
+            className="max-h-32 rounded-sm border border-slate-200 object-contain dark:border-slate-700"
           />
           <div className="flex items-end gap-2">
             <div className="w-24">

@@ -5,7 +5,7 @@ import uuid
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Header, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Response, UploadFile
 from sqlalchemy import select
 
 from app.config import get_settings
@@ -14,6 +14,7 @@ from app.errors import ApiError
 from app.models import Attachment, User
 from app.schemas.attachments import AttachmentOut
 from app.services.access import map_access
+from app.services.attachment_index import index_attachment
 from app.services.files import IMAGE_MIMES, check_upload, safe_filename
 from app.storage import StorageBackend, get_storage
 
@@ -56,7 +57,12 @@ async def _attachment(
 
 @router.post("/maps/{map_id}/attachments", response_model=AttachmentOut, status_code=201)
 async def upload_attachment(
-    map_id: uuid.UUID, file: UploadFile, user: CurrentUser, session: DbSession, storage: Storage
+    map_id: uuid.UUID,
+    file: UploadFile,
+    user: CurrentUser,
+    session: DbSession,
+    storage: Storage,
+    background: BackgroundTasks,
 ) -> Attachment:
     # Files belong to the map's owner, whoever uploads them, so they go with the map.
     target, _ = await map_access(session, map_id, user, edit=True)
@@ -80,6 +86,7 @@ async def upload_attachment(
     )
     session.add(row)
     await session.commit()
+    background.add_task(index_attachment, attachment_id, storage)
     return row
 
 

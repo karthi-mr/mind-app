@@ -1,6 +1,6 @@
 import { ExternalLink, Link2, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useMaps } from "@/api/maps";
 import { runCommand } from "@/features/editor/commands";
 import { followLink } from "@/features/editor/contentActions";
@@ -108,8 +108,8 @@ export function LinkSection({ sheet, topic }: { sheet: SheetContent; topic: Topi
             onClick={() => setKind(k.id)}
             className={
               kind === k.id
-                ? "rounded bg-slate-900 px-2.5 py-0.5 text-xs font-medium text-white dark:bg-slate-100 dark:text-slate-900"
-                : "rounded px-2.5 py-0.5 text-xs text-slate-600 dark:text-slate-300"
+                ? "rounded-sm bg-slate-900 px-2.5 py-0.5 text-xs font-medium text-white dark:bg-slate-100 dark:text-slate-900"
+                : "rounded-sm px-2.5 py-0.5 text-xs text-slate-600 dark:text-slate-300"
             }
           >
             {k.label}

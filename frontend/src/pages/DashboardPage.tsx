@@ -13,6 +13,8 @@ import {
   type LucideIcon,
   Network,
   Plus,
+  Paperclip,
+  Scale,
   Search,
   Star,
   Trash2,
@@ -20,7 +22,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useFolders, useMaps, useTopicSearch } from "@/api/maps";
 import { useTeams } from "@/api/teams";
 import { EmptyTrashButton } from "@/features/dashboard/EmptyTrashButton";
@@ -29,6 +31,7 @@ import { LabelList, LabelResults } from "@/features/dashboard/Labels";
 import { MentionResults } from "@/features/dashboard/Mentions";
 import { MyTasks } from "@/features/dashboard/MyTasks";
 import { TaskCalendar } from "@/features/dashboard/TaskCalendar";
+import { Workload } from "@/features/dashboard/Workload";
 import { ActivityFeed } from "@/features/dashboard/ActivityFeed";
 import { folderPath } from "@/features/dashboard/folders";
 import { MapCard, MapRow } from "@/features/dashboard/MapItems";
@@ -91,6 +94,10 @@ const NAV_LOOK: Record<string, { icon: LucideIcon; chip: string }> = {
     icon: CalendarDays,
     chip: "bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300",
   },
+  workload: {
+    icon: Scale,
+    chip: "bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300",
+  },
   mentions: {
     icon: AtSign,
     chip: "bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300",
@@ -145,10 +152,11 @@ export function DashboardPage() {
   const mentions = params.get("mentions") === "1";
   const myTasks = params.get("tasks") === "1";
   const calendar = params.get("calendar") === "1";
+  const workload = params.get("workload") === "1";
   const activity = params.get("activity") === "1";
   const rawView = params.get("view");
   const view: DashView =
-    folderId || teamId || label || mentions || myTasks || calendar || activity
+    folderId || teamId || label || mentions || myTasks || calendar || workload || activity
       ? "active"
       : isView(rawView)
         ? rawView
@@ -257,6 +265,7 @@ export function DashboardPage() {
               !mentions &&
               !myTasks &&
               !calendar &&
+              !workload &&
               !activity &&
               view === v.id;
             return (
@@ -284,6 +293,14 @@ export function DashboardPage() {
               label="Calendar"
               active={calendar}
               onClick={() => setParams({ calendar: "1" })}
+            />
+          </li>
+          <li>
+            <NavButton
+              look="workload"
+              label="Workload"
+              active={workload}
+              onClick={() => setParams({ workload: "1" })}
             />
           </li>
           <li>
@@ -337,6 +354,8 @@ export function DashboardPage() {
         <MyTasks />
       ) : calendar ? (
         <TaskCalendar />
+      ) : workload ? (
+        <Workload />
       ) : activity ? (
         <ActivityFeed />
       ) : mentions ? (
@@ -372,7 +391,7 @@ export function DashboardPage() {
               <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 className="input w-60 rounded-full pl-10"
-                placeholder="Search maps and topics"
+                placeholder="Search maps, topics, files"
                 aria-label="Search maps"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -474,18 +493,24 @@ export function DashboardPage() {
           )}
 
           {searching && hits.data && hits.data.length > 0 && (
-            <section className="mt-8" aria-label="Matching topics">
+            <section className="mt-8" aria-label="Matching topics and files">
               <h2 className="mb-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
-                Matching topics
+                Matching topics and files
               </h2>
               <ul className="card divide-y divide-slate-200 dark:divide-slate-800">
                 {hits.data.map((h) => (
-                  <li key={`${h.sheet_id}:${h.topic_id}`}>
+                  <li key={`${h.sheet_id}:${h.topic_id}:${h.file ?? ""}`}>
                     <Link
                       to={`/maps/${h.map_id}?sheet=${h.sheet_id}&topic=${encodeURIComponent(h.topic_id)}`}
                       className="block px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50"
                     >
-                      <div className="truncate text-sm">{h.text}</div>
+                      {h.file && (
+                        <div className="flex items-center gap-1.5 text-sm font-medium">
+                          <Paperclip className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+                          <span className="truncate">{h.file}</span>
+                        </div>
+                      )}
+                      {h.text && <div className="truncate text-sm">{h.text}</div>}
                       <div className="truncate text-xs text-slate-500">
                         {h.map_title} · {h.sheet_title}
                       </div>

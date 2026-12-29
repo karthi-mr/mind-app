@@ -191,7 +191,7 @@ export function BrainstormView() {
               <header className="flex items-center gap-1 border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                 {col.group ? (
                   <input
-                    className="min-w-0 flex-1 rounded bg-transparent px-1 py-0.5 text-sm font-semibold outline-none focus:bg-slate-50 focus:ring-1 focus:ring-slate-400 dark:focus:bg-slate-800"
+                    className="min-w-0 flex-1 rounded-sm bg-transparent px-1 py-0.5 text-sm font-semibold outline-hidden focus:bg-slate-50 focus:ring-1 focus:ring-slate-400 dark:focus:bg-slate-800"
                     value={col.group.title}
                     aria-label="Group name"
                     onChange={(e) =>
@@ -210,7 +210,7 @@ export function BrainstormView() {
                 {col.group ? (
                   <>
                     <button
-                      className="rounded p-1 text-slate-400 hover:text-brand-600 disabled:opacity-30"
+                      className="rounded-sm p-1 text-slate-400 hover:text-brand-600 disabled:opacity-30"
                       onClick={() => toBranches([key as string], false)}
                       aria-label={`Add “${col.group.title}” to the map`}
                       title="Add this group to the map as a branch"
@@ -218,7 +218,7 @@ export function BrainstormView() {
                       <GitBranchPlus className="h-3.5 w-3.5" />
                     </button>
                     <button
-                      className="rounded p-1 text-slate-400 hover:text-red-600"
+                      className="rounded-sm p-1 text-slate-400 hover:text-red-600"
                       onClick={() =>
                         doc().commit("Delete group", (d) => bs.removeGroup(d, key as string))
                       }
@@ -231,7 +231,7 @@ export function BrainstormView() {
                 ) : (
                   col.ideas.length > 0 && (
                     <button
-                      className="rounded p-1 text-slate-400 hover:text-brand-600"
+                      className="rounded-sm p-1 text-slate-400 hover:text-brand-600"
                       onClick={() => toBranches([], true)}
                       aria-label="Add ungrouped ideas to the map as main topics"
                       title="Add these ideas to the map as main topics"
@@ -275,11 +275,11 @@ export function BrainstormView() {
                         }
                       }
                     }}
-                    className="group flex cursor-grab touch-none select-none items-start gap-1 rounded-lg border border-slate-200 bg-amber-50 px-2 py-1.5 text-sm shadow-sm outline-none focus:ring-2 focus:ring-slate-400 active:cursor-grabbing dark:border-slate-700 dark:bg-amber-500/10"
+                    className="group flex cursor-grab touch-none select-none items-start gap-1 rounded-lg border border-slate-200 bg-amber-50 px-2 py-1.5 text-sm shadow-xs outline-hidden focus:ring-2 focus:ring-slate-400 active:cursor-grabbing dark:border-slate-700 dark:bg-amber-500/10"
                     aria-label={`Idea: ${idea.text}. Enter edits, Alt+arrow keys move it between groups.`}
                   >
                     <span
-                      className={`min-w-0 flex-1 whitespace-pre-wrap break-words outline-none ${
+                      className={`min-w-0 flex-1 whitespace-pre-wrap wrap-break-word outline-hidden ${
                         editing === idea.id ? "cursor-text select-text" : ""
                       }`}
                       contentEditable={editing === idea.id}
@@ -314,7 +314,7 @@ export function BrainstormView() {
                       {idea.text}
                     </span>
                     <button
-                      className="rounded p-0.5 text-slate-400 opacity-0 hover:text-red-600 focus:opacity-100 group-hover:opacity-100"
+                      className="rounded-sm p-0.5 text-slate-400 opacity-0 hover:text-red-600 focus:opacity-100 group-hover:opacity-100"
                       onClick={() => doc().commit("Delete idea", (d) => bs.removeIdea(d, idea.id))}
                       aria-label={`Delete idea “${idea.text}”`}
                     >

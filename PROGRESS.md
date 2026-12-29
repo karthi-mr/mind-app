@@ -490,3 +490,20 @@ Migration `0009` adds `passkeys`. The sheet format gained optional parts (`task.
   - Lint is clean; server, frontend and browser tests pass, and so does a build from empty volumes. New browser tests cover the table, linked tasks, PDF and Word export, study mode, a voice note (with a pretend microphone), the clipper and passkeys (with a virtual authenticator).
   - Compared an exported PDF, PNG and Word file of a map with fields, a boundary, a relationship, an equation, Tamil and emoji by eye.
   - Not tested: real fingerprint or face readers, Safari and Firefox, and dragging the clipper button to a real bookmarks bar.
+
+## 0.0.25: security updates, newer tools, search inside attachments, workload and GitHub checks (2026-12-29)
+
+Migration `0010` adds `attachment_texts`. The sheet format is unchanged.
+
+- **Security updates**: jsPDF 3 → 4 and React Router 6 → 7 (now the single `react-router` package). `npm audit` finds nothing.
+  - Pillow 13.0.0 (pulled in by `python-pptx`) has a known crash in `ImageMath`, not fixed upstream yet. The app only opens pictures with Pillow, so the audit skips that one entry; the reason is in `.github/workflows/security.yml`.
+- **Newer tools**: React 19, Vite 8, Vitest 5, Tailwind 4, TypeScript 6, ESLint 10, Immer 11, lucide 1.
+  - TypeScript stays below 6.1 because `typescript-eslint` doesn't support 7 yet.
+  - Tailwind 4 is set up in `src/index.css` (`@theme`, `@utility`) and runs as a Vite plugin; `tailwind.config.ts`, PostCSS and autoprefixer are gone. Its upgrade tool also rewrote ordinary words such as the topic shape `"rounded"`, which is stored in saved maps; those edits were found by diffing every changed word and undone.
+  - Tailwind 4 changed its palette. The accents' original colours are kept in `tests/accentScales.ts`, so `accents.css` didn't change.
+  - Three ESLint rules that only matter to the React Compiler are off, because the app doesn't use it.
+- **Search inside attachments** (`services/file_text.py`, `services/attachment_index.py`): `pypdf` for PDFs; the Office and OpenDocument formats are read straight from their XML with `defusedxml`. Reading has limits on unpacked size, pages, time and text kept, and happens in a thread, one file at a time.
+  - Results come through the topic the file hangs on, so a file removed from its topic (but kept for undo) isn't found. No text recognition for scanned pages.
+- **Workload** (`features/dashboard/Workload.tsx`): counts tasks, because tasks have no effort estimate. `GET /tasks` takes `team_id`, and `PATCH /tasks/...` can change the assignee.
+- **GitHub** (`.github/`): checks on every push, a weekly security check and monthly grouped updates.
+- **Checks**: lint is clean; 226 backend, 1,497 frontend and 18 browser tests pass, on a build from empty volumes. The workflow files pass `actionlint`, but they first run once pushed.

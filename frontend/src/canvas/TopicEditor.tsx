@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams } from "react-router";
 import { useMapChoices } from "@/api/links";
 import { linkQueryAt } from "./linkQuery";
 import { addChildTopic, commitTitle } from "@/features/editor/commands";

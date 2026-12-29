@@ -47,6 +47,7 @@ Want a demo account? Run `make seed`, then sign in as `demo@example.com` / `demo
 | `make admin EMAIL=you@example.com` | Make an account an administrator (`REVOKE=1` takes it away). The first account on a new server is one already |
 | `make cleanup-uploads` | Delete uploads no sheet or saved version refers to and that are older than 7 days (this also runs by itself once a day) |
 | `make e2e` | Browser tests (Playwright + axe accessibility checks) in the Playwright Docker image, against a separate empty copy of the app on `VERIFY_PORT`; your data is never touched. Reports go to `frontend/e2e/playwright-report/` |
+| `make audit` | Look for packages with known security holes, frontend and backend (GitHub does this every week too) |
 | `make verify-clean` | Build a separate, empty copy of the app (Docker project `mindforge-verify`, port `VERIFY_PORT`, default 8099), check it starts and answers, then delete it. Your own stack and its data are never touched. `KEEP=1` leaves it running to look at; `make verify-down` removes it |
 
 > `docker compose down -v` deletes the database and uploads volumes, which means every account and map. Use `make down` to stop the app, and `make verify-clean` to test a fresh install.
@@ -151,8 +152,13 @@ Browsers only allow this over **https** or on **localhost**: `http://localhost:8
 ## Tests
 
 - `make test`: backend pytest and frontend Vitest (unit and component tests, including layout benchmarks on a 2,000-topic map for every structure).
-- `make e2e`: Playwright in Chromium, covering sign-up, building a map with the keyboard, reload, the outline view, offline edits, opening a map offline through the service worker, My tasks, import, share links, trash/restore/empty trash, and two people editing one map at the same time (with the share notification), editing by touch on a phone-sized screen, two-step sign-in, passkeys, the table and linked tasks, PDF and Word export, study mode, voice notes and the web clipper, with axe accessibility checks (WCAG 2 A/AA; serious and critical issues fail the run).
+- `make e2e`: Playwright in Chromium, covering sign-up, building a map with the keyboard, reload, the outline view, offline edits, opening a map offline through the service worker, My tasks, import, share links, trash/restore/empty trash, and two people editing one map at the same time (with the share notification), editing by touch on a phone-sized screen, two-step sign-in, passkeys, the table and linked tasks, PDF and Word export, study mode, voice notes, the web clipper, search inside attachments and the workload page, with axe accessibility checks (WCAG 2 A/AA; serious and critical issues fail the run).
 
+On GitHub (`.github/`):
+
+- **Checks** runs lint, type checks, the unit tests and the browser tests on every push to `main` and every pull request. When a browser test fails, its report is attached to the run.
+- **Security** looks for packages with known security holes every Monday and whenever the packages change.
+- **Dependabot** opens a few grouped pull requests a month with newer versions.
 
 ## Phones and tablets
 
@@ -257,6 +263,7 @@ Map menu (next to the title) → **Share link…** makes a read-only link to the
 - **Recurring tasks**: in a topic's Task section, choose **Repeats** and how often (every N days, weeks, months or years). Ticking it done, or setting progress to 100%, moves it to its next date, not done and at 0%; it skips ahead to the first date that isn't in the past, and a start date keeps its distance. Repeating tasks show ↻ in the Calendar, "every week" in My tasks, and repeat in calendar subscriptions. A repeating task with no due date gets today's.
 - **Calendar** (dashboard sidebar): a month of every task with a due date across the maps you can open. Drag a task to another day to move its due date (a start date keeps its distance), or focus it and press Alt with an arrow key (Alt+↑/↓ moves a week). Click a task to open it on its map.
 - **Calendar subscription** (Settings → Calendar subscription): a private `.ics` link (`/api/calendar/<secret>.ics`) with every task that has a due date, as all-day events that link back to the topic. Add it to any calendar app; it refreshes about hourly. Anyone with the link can read your task titles, so **Make a new link** retires the old one and **Turn off** removes it. A calendar service on the internet (Google Calendar, Outlook.com) can only fetch it if this server is reachable from the internet.
+- **Workload** (dashboard sidebar, or ⌘P → Workload): each person's open tasks for six weeks at a time, for one team or all your maps. A task counts in every week from its start to its due date; overdue and undated tasks have their own columns. Set how many tasks make a full week (saved in your browser): a full week turns amber, more turns red. With a team chosen, members without tasks are listed as free. Choose a number to see the tasks, open one, or hand it to someone else. People are matched by the name in the task's assignee field, whatever its capitals. At most 500 tasks are counted.
 - **What stays with the owner**: renaming the map, moving it, starring, folders, trash, version history, share links and templates.
 - **Comments and mentions**: on a shared map, comments show who wrote them, and typing `@` suggests the people the map is shared with. **Mentions** in the dashboard sidebar lists every comment that mentions you.
 - The live connection is a WebSocket at `/api/maps/{id}/live` (proxied by nginx). Rooms live in the backend process's memory, which suits the single backend process this app runs.
@@ -311,6 +318,8 @@ Choose a structure in the inspector's **Structure** tab: mind map (balanced, clo
 ## Uploads
 
 Images and attachments are stored on the `uploads` Docker volume (`/data/uploads`) and served only to the map's owner via `/api/attachments/{id}`. Unused uploads (no sheet or saved version refers to them) are deleted after 7 days; until then undo and version restore can bring them back. Allowed types: PNG, JPEG, GIF, WebP, PDF, TXT, MD, CSV, JSON, ZIP, Office/OpenDocument files, MP4, and sound (MP3, M4A, AAC, OGG, WAV, WebM audio), up to `MAX_UPLOAD_MB` (default 20). The server checks each file's contents against its extension, never serves uploads as HTML or SVG, and only shows images inline.
+
+**Search inside attachments**: the dashboard's search and ⌘P find words in attached PDF, Word (`.docx`), PowerPoint (`.pptx`), Excel (`.xlsx`), OpenDocument, text, Markdown, CSV and JSON files, and in every file's name. A file is read just after it's uploaded; files from before this feature are read in the background when the server starts. Up to 200,000 characters and 500 pages are read per file. Scanned pages (pictures of text) and password-protected files can only be found by name.
 
 **Voice notes** (inspector → Attachments → Record a voice note) are ordinary attachments, up to five minutes each. Browsers allow the microphone only on `localhost` or https; elsewhere, such as a phone on your Wi-Fi over plain http, the button opens the device's own recorder or file picker instead. Voice notes don't play on share links.
 

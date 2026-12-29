@@ -45,6 +45,32 @@ describe("dashboard", () => {
     );
   });
 
+  it("shows words found inside an attached file, linking to its topic", async () => {
+    mockFetch((url) => {
+      if (url.endsWith("/auth/me")) return { status: 200, body: sampleUser };
+      if (url.includes("/api/search"))
+        return {
+          status: 200,
+          body: [
+            {
+              map_id: "m1",
+              map_title: "Project plan",
+              sheet_id: "s1",
+              sheet_title: "Sheet 1",
+              topic_id: "t_a",
+              text: "The landlord repaints",
+              file: "lease.pdf",
+            },
+          ],
+        };
+      return { status: 200, body: [] };
+    });
+    renderWithProviders(<AppRoutes />, "/maps");
+    await userEvent.setup().type(await screen.findByLabelText(/search maps/i), "landlord");
+    const hit = await screen.findByRole("link", { name: /lease\.pdf.*landlord repaints/ });
+    expect(hit).toHaveAttribute("href", "/maps/m1?sheet=s1&topic=t_a");
+  });
+
   it("passes search and view filters to the API", async () => {
     const fetchSpy = mockFetch((url) => {
       if (url.endsWith("/auth/me")) return { status: 200, body: sampleUser };

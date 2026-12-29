@@ -2,7 +2,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { UserMinus } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useMe } from "@/api/auth";
 import {
   useAddMember,

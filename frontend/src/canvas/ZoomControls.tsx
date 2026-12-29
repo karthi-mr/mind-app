@@ -8,7 +8,7 @@ export function ZoomControls() {
   const minimap = useViewStore((s) => s.minimap);
   const setMinimap = useViewStore((s) => s.setMinimap);
   const btn =
-    "flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-900/[0.06] hover:text-slate-900 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-white/10";
+    "flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-900/6 hover:text-slate-900 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-white/10";
   return (
     <div
       className="card absolute bottom-4 right-4 flex items-center gap-0.5 rounded-full p-1 shadow-lift"
@@ -25,7 +25,7 @@ export function ZoomControls() {
         <Minus className="h-4 w-4" />
       </button>
       <button
-        className="h-8 w-14 rounded-full text-xs font-bold tabular-nums hover:bg-slate-900/[0.06] dark:hover:bg-white/10"
+        className="h-8 w-14 rounded-full text-xs font-bold tabular-nums hover:bg-slate-900/6 dark:hover:bg-white/10"
         onClick={() => zoomTo(1)}
         aria-label={`Zoom ${Math.round(k * 100)}%, reset to 100%`}
         title="Reset to 100%"

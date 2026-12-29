@@ -96,7 +96,7 @@ export function StudyMode({ topicId, sheetId }: { topicId: string; sheetId: stri
       aria-label={`Study: ${title}`}
       tabIndex={-1}
       onKeyDown={onKeyDown}
-      className="mf-page-bg fixed inset-0 z-50 flex flex-col bg-slate-50 outline-none dark:bg-slate-950"
+      className="mf-page-bg fixed inset-0 z-50 flex flex-col bg-slate-50 outline-hidden dark:bg-slate-950"
     >
       <div className="flex items-center gap-3 px-5 py-4">
         <h2 className="min-w-0 truncate text-sm font-semibold">Study: {title}</h2>

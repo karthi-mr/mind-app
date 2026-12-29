@@ -44,9 +44,9 @@ if (typeof window.PointerEvent === "undefined") {
   }
   window.PointerEvent = PointerEventShim as unknown as typeof PointerEvent;
 }
-Element.prototype.setPointerCapture ??= function setPointerCapture() {};
-Element.prototype.releasePointerCapture ??= function releasePointerCapture() {};
-Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.setPointerCapture = function setPointerCapture() {};
+Element.prototype.releasePointerCapture = function releasePointerCapture() {};
+Element.prototype.hasPointerCapture = () => false;
 
 // Docker test runs share the CPU with other containers: give async queries more time.
 configure({ asyncUtilTimeout: 4000 });

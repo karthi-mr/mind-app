@@ -1,7 +1,7 @@
 /** Comment threads, My tasks and the notification bell. */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AppNotification } from "@/api/notifications";
 import { type TaskItem, taskGroup } from "@/api/tasks";

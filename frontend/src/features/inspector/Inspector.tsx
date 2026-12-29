@@ -49,7 +49,7 @@ export function Inspector() {
         <div
           role="tablist"
           aria-label="Inspector tabs"
-          className="flex flex-1 gap-0.5 rounded-full bg-slate-100/90 p-1 dark:bg-white/[0.06]"
+          className="flex flex-1 gap-0.5 rounded-full bg-slate-100/90 p-1 dark:bg-white/6"
           onKeyDown={onTabKey}
         >
           {TABS.map((t, i) => (

@@ -78,17 +78,17 @@ export function RecordButton({ className, title }: { className: string; title: s
         <Menu.Content
           side="top"
           sideOffset={8}
-          className="card z-[60] min-w-56 p-1 text-sm shadow-lg"
+          className="card z-60 min-w-56 p-1 text-sm shadow-lg"
         >
           <Menu.Item
             onSelect={() => void start(false)}
-            className="cursor-pointer rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"
+            className="cursor-pointer rounded-md px-3 py-2 outline-hidden data-highlighted:bg-slate-100 dark:data-highlighted:bg-slate-800"
           >
             Record screen
           </Menu.Item>
           <Menu.Item
             onSelect={() => void start(true)}
-            className="cursor-pointer rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"
+            className="cursor-pointer rounded-md px-3 py-2 outline-hidden data-highlighted:bg-slate-100 dark:data-highlighted:bg-slate-800"
           >
             Record screen and microphone
           </Menu.Item>

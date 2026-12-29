@@ -17,6 +17,18 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.0.25",
+    date: "2026-12-29",
+    title: "Search inside files, a workload view and safer, newer foundations",
+    items: [
+      "Search inside attachments: the search box and ⌘P now find words in attached PDF, Word, PowerPoint, Excel, OpenDocument and text files, and open the topic the file is on. Files you attached earlier are included.",
+      "Workload (in the dashboard's sidebar): each person's open tasks by week, for a team or all your maps, showing who has too much and who is free. Hand a task to someone else right there.",
+      "Security updates for the parts that make PDFs and move between pages.",
+      "Newer versions of the main building blocks: React 19, Vite 8, Tailwind 4 and TypeScript 6.",
+      "Every change on GitHub is now tested automatically, and packages are checked for security holes every week.",
+    ],
+  },
+  {
     version: "0.0.24",
     date: "2026-12-22",
     title: "Linked tasks, custom fields, a table view, study mode and more",

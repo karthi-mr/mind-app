@@ -77,7 +77,7 @@ export function FindBar() {
 
   return (
     <div
-      className="card absolute right-4 top-3 z-20 w-[22rem] p-2 shadow-lg"
+      className="card absolute right-4 top-3 z-20 w-88 p-2 shadow-lg"
       role="search"
       aria-label="Find and replace"
       onKeyDown={onKey}

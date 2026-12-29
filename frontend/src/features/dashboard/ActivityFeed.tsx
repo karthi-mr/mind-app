@@ -1,7 +1,7 @@
 /** Recent changes across every map you can open: yours, shared with you, and your teams'. */
 import { Activity } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { type ActivityItem, useActivity } from "@/api/changes";
 
 const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "full" });

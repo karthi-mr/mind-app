@@ -68,7 +68,7 @@ export function BoardView() {
               key={col.id}
               aria-label={col.label}
               className={clsx(
-                "flex min-h-0 flex-col rounded-2xl bg-slate-100/80 p-2 transition dark:bg-white/[0.04]",
+                "flex min-h-0 flex-col rounded-2xl bg-slate-100/80 p-2 transition dark:bg-white/4",
                 over === col.id && "ring-2 ring-brand-400",
               )}
               onDragOver={(e) => {
@@ -125,7 +125,7 @@ export function BoardView() {
                         setOver(null);
                       }}
                       className={clsx(
-                        "group rounded-xl border border-slate-200/80 bg-white p-3 shadow-sm transition dark:border-white/10 dark:bg-slate-900",
+                        "group rounded-xl border border-slate-200/80 bg-white p-3 shadow-xs transition dark:border-white/10 dark:bg-slate-900",
                         !readOnly && "cursor-grab active:cursor-grabbing",
                         dragging === c.id && "opacity-50",
                       )}

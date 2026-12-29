@@ -220,7 +220,7 @@ export function PitchMode() {
                   {slideTitle(sheet, s)}
                 </button>
                 <button
-                  className="rounded p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 dark:hover:text-slate-200"
+                  className="rounded-sm p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 dark:hover:text-slate-200"
                   onClick={() => saveSlides(moveSlide(slides, i, -1))}
                   disabled={i === 0}
                   aria-label={`Move “${slideTitle(sheet, s)}” up`}
@@ -228,7 +228,7 @@ export function PitchMode() {
                   <ArrowUp className="h-3.5 w-3.5" />
                 </button>
                 <button
-                  className="rounded p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 dark:hover:text-slate-200"
+                  className="rounded-sm p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 dark:hover:text-slate-200"
                   onClick={() => saveSlides(moveSlide(slides, i, 1))}
                   disabled={i === slides.length - 1}
                   aria-label={`Move “${slideTitle(sheet, s)}” down`}
@@ -236,7 +236,7 @@ export function PitchMode() {
                   <ArrowDown className="h-3.5 w-3.5" />
                 </button>
                 <button
-                  className="rounded p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                  className="rounded-sm p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                   onClick={() =>
                     saveSlides(slides.map((x, j) => (j === i ? { ...x, hidden: !x.hidden } : x)))
                   }
@@ -265,7 +265,7 @@ export function PitchMode() {
             />
           </svg>
         )}
-        <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/90 px-2 py-1 shadow-lg backdrop-blur dark:bg-slate-900/90">
+        <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/90 px-2 py-1 shadow-lg backdrop-blur-sm dark:bg-slate-900/90">
           <button
             className={btn}
             onClick={() => setRailOpen((o) => !o)}

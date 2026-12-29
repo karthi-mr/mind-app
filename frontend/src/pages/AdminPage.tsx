@@ -1,7 +1,7 @@
 /** Administration: totals for the server, and every account with a way to disable it. */
 import { Database, FileStack, Search, ShieldCheck, Trash2, UserX, Users } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router";
 import {
   type AdminUser,
   formatBytes,

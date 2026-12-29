@@ -202,7 +202,7 @@ function Tool({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={clsx(
-        "rounded p-1.5",
+        "rounded-sm p-1.5",
         active
           ? "bg-slate-200 text-slate-900 dark:bg-slate-700 dark:text-white"
           : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",

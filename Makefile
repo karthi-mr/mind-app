@@ -6,7 +6,7 @@ BACKUP_DIR   := backups
 VERIFY       := BACKUP_LOCATION=throwaway-backups docker compose -p mindforge-verify
 VERIFY_PORT  ?= 8099
 
-.PHONY: help env up dev down logs migrate test test-backend test-frontend lint version-check seed backup-db restore-db backup-now restore-uploads cleanup-uploads set-password reset-two-step admin verify-clean verify-down e2e
+.PHONY: help env up dev down logs migrate test test-backend test-frontend lint version-check seed backup-db restore-db backup-now restore-uploads cleanup-uploads set-password reset-two-step admin verify-clean verify-down e2e audit
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -103,6 +103,11 @@ verify-clean: env ## Build and start a separate, empty copy of the app and check
 
 verify-down: ## Stop and delete the throwaway copy started by verify-clean
 	$(VERIFY) down -v --remove-orphans
+
+# The ignored entry: see .github/workflows/security.yml.
+audit: ## Look for packages with known security holes (also runs weekly on GitHub)
+	cd frontend && npm audit --omit=dev
+	docker run --rm -v "$(CURDIR)/backend:/src:ro" python:3.12-slim sh -c "pip install -q --root-user-action=ignore pip-audit && cp -r /src /tmp/b && pip-audit --ignore-vuln GHSA-rr9w-vmjp-9cg9 /tmp/b"
 
 e2e: env ## Browser tests (Playwright + axe) against a separate, empty copy of the app; your data is untouched
 	@$(VERIFY) down -v --remove-orphans >/dev/null 2>&1 || true

@@ -63,10 +63,10 @@ export function ThemeMenu({ className = "btn-ghost", iconClassName = "h-4 w-4" }
                 aria-label={a.label}
                 title={a.label}
                 onSelect={(e) => e.preventDefault()}
-                className="group flex cursor-pointer justify-center rounded-xl p-1 outline-none data-[highlighted]:bg-slate-900/[0.06] dark:data-[highlighted]:bg-white/10"
+                className="group flex cursor-pointer justify-center rounded-xl p-1 outline-hidden data-highlighted:bg-slate-900/6 dark:data-highlighted:bg-white/10"
               >
                 <span
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-white shadow-sm group-data-[state=checked]:ring-2 group-data-[state=checked]:ring-slate-900 group-data-[state=checked]:ring-offset-2 group-data-[state=checked]:ring-offset-white dark:group-data-[state=checked]:ring-white dark:group-data-[state=checked]:ring-offset-slate-900"
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-white shadow-xs group-data-[state=checked]:ring-2 group-data-[state=checked]:ring-slate-900 group-data-[state=checked]:ring-offset-2 group-data-[state=checked]:ring-offset-white dark:group-data-[state=checked]:ring-white dark:group-data-[state=checked]:ring-offset-slate-900"
                   style={swatchStyle(a)}
                 >
                   <Menu.ItemIndicator>

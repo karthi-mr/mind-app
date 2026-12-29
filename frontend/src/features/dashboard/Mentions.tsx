@@ -1,6 +1,6 @@
 /** Comments on any map you can open that @mention you, newest first. */
 import { AtSign } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { topicHref } from "@/api/links";
 import { useMentions } from "@/api/members";
 import { formatTimestamp } from "@/lib/format";

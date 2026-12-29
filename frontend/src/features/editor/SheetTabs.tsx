@@ -8,7 +8,7 @@ import type { SheetSummary } from "@/types/sheet";
 import { moveInOrder, type SheetActions } from "./useSheets";
 
 const item =
-  "flex cursor-pointer items-center rounded-md px-3 py-1.5 text-sm outline-none data-[highlighted]:bg-slate-100 data-[disabled]:cursor-default data-[disabled]:opacity-40 dark:data-[highlighted]:bg-slate-800";
+  "flex cursor-pointer items-center rounded-md px-3 py-1.5 text-sm outline-hidden data-highlighted:bg-slate-100 data-disabled:cursor-default data-disabled:opacity-40 dark:data-highlighted:bg-slate-800";
 
 export function SheetTabs({ actions }: { actions: SheetActions }) {
   const { sheets = [], currentId } = actions;
@@ -30,7 +30,7 @@ export function SheetTabs({ actions }: { actions: SheetActions }) {
 
   return (
     <div
-      className="flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-t border-slate-200/80 bg-white/90 px-3 backdrop-blur dark:border-white/10 dark:bg-slate-900/90"
+      className="flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-t border-slate-200/80 bg-white/90 px-3 backdrop-blur-sm dark:border-white/10 dark:bg-slate-900/90"
       role="group"
       aria-label="Sheets"
     >
@@ -40,7 +40,7 @@ export function SheetTabs({ actions }: { actions: SheetActions }) {
           return (
             <input
               key={s.id}
-              className="my-1 w-36 rounded-md border border-slate-300 bg-white px-2 text-sm outline-none dark:border-slate-600 dark:bg-slate-950"
+              className="my-1 w-36 rounded-md border border-slate-300 bg-white px-2 text-sm outline-hidden dark:border-slate-600 dark:bg-slate-950"
               aria-label="Sheet name"
               value={draft}
               maxLength={200}
@@ -62,7 +62,7 @@ export function SheetTabs({ actions }: { actions: SheetActions }) {
               "flex h-8 shrink-0 items-center rounded-full text-sm transition",
               active
                 ? "bg-brand-gradient font-semibold text-white shadow-glow"
-                : "font-medium text-slate-600 hover:bg-slate-900/[0.06] dark:text-slate-300 dark:hover:bg-white/10",
+                : "font-medium text-slate-600 hover:bg-slate-900/6 dark:text-slate-300 dark:hover:bg-white/10",
               dragging && dragging !== s.id && "outline-dashed outline-1 outline-slate-300",
             )}
             draggable

@@ -1,7 +1,7 @@
 /** Connects the open map to its live room and keeps this tab's presence up to date. */
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { useNavigate } from "react-router";
 import { membersKey } from "@/api/members";
 import { mapsKey } from "@/api/maps";
 import { toast } from "@/components/toastStore";
@@ -18,7 +18,9 @@ export function useLive(
   const qc = useQueryClient();
   const navigate = useNavigate();
   const savedRef = useRef(onSaved);
-  savedRef.current = onSaved;
+  useLayoutEffect(() => {
+    savedRef.current = onSaved;
+  });
 
   useEffect(() => {
     if (!enabled || !mapId) return;

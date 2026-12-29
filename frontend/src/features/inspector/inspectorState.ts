@@ -27,6 +27,6 @@ export function edit(
 }
 
 export const fieldClass =
-  "w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm placeholder:text-slate-400 focus:border-slate-400 focus:outline-none dark:focus:border-slate-500 dark:border-slate-700 dark:bg-slate-900";
+  "w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm placeholder:text-slate-400 focus:border-slate-400 focus:outline-hidden dark:focus:border-slate-500 dark:border-slate-700 dark:bg-slate-900";
 
 export const labelClass = "mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300";

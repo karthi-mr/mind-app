@@ -42,13 +42,14 @@ export function StatsDialog({ open, onOpenChange }: Props) {
     })),
   });
   const loading = scope === "map" && fetched.some((q) => q.isLoading);
+  const fetchedKey = fetched.map((q) => q.dataUpdatedAt).join();
   const contents: SheetContent[] = useMemo(() => {
     const list = current ? [current] : [];
     if (scope === "map") for (const q of fetched) if (q.data) list.push(q.data.content);
     return list;
     // `fetched` is a new array every render; its data is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current, scope, fetched.map((q) => q.dataUpdatedAt).join()]);
+  }, [current, scope, fetchedKey]);
   const stats = useMemo(() => computeStats(contents), [contents]);
   const max = stats.words_top[0]?.[1] ?? 1;
 

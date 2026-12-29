@@ -1,5 +1,5 @@
 /** Inspector sections about the map as a whole: counts, progress and the maps linking here. */
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router";
 import { topicHref, useBacklinks } from "@/api/links";
 import { topicStats } from "@/store/stats";
 import type { SheetContent } from "@/types/sheet";

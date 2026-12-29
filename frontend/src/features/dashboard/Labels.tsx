@@ -1,6 +1,6 @@
 /** Labels used across all maps: a sidebar list and the topics carrying one label. */
 import { Tag } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { topicHref, useLabelTopics, useLabels } from "@/api/links";
 
 const SHOWN = 12;

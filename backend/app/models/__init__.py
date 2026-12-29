@@ -1,5 +1,6 @@
 from app.models.entities import (
     Attachment,
+    AttachmentText,
     Folder,
     Map,
     MapChange,
@@ -18,6 +19,7 @@ from app.models.entities import (
 
 __all__ = [
     "Attachment",
+    "AttachmentText",
     "Folder",
     "Map",
     "MapChange",

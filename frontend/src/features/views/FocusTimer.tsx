@@ -24,7 +24,7 @@ export function FocusTimer() {
   const result = useFocusStore((s) => s.result);
   // Re-render when topics change, so the idea count stays current.
   useDocStore((s) => s.sheet);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     if (endsAt === null) return;
@@ -94,7 +94,7 @@ export function FocusMenu({ iconClassName }: { iconClassName: string }) {
             <Menu.Item
               key={m}
               onSelect={() => startFocus(m)}
-              className="cursor-pointer rounded-md px-3 py-2 outline-none data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800"
+              className="cursor-pointer rounded-md px-3 py-2 outline-hidden data-highlighted:bg-slate-100 dark:data-highlighted:bg-slate-800"
             >
               {m} minutes
             </Menu.Item>

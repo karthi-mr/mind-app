@@ -21,7 +21,7 @@ export function CanvasChips() {
   );
   if (!sheet || (!drill && !filterActive(filter))) return null;
   const chip =
-    "card pointer-events-auto flex items-center gap-1 px-2 py-1 text-xs shadow-sm max-w-full";
+    "card pointer-events-auto flex items-center gap-1 px-2 py-1 text-xs shadow-xs max-w-full";
   return (
     <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[60%] flex-col items-start gap-1.5">
       {drill && (
@@ -48,7 +48,7 @@ export function CanvasChips() {
             );
           })}
           <button
-            className="ml-1 rounded p-0.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="ml-1 rounded-sm p-0.5 hover:bg-slate-100 dark:hover:bg-slate-800"
             onClick={exitDrill}
             aria-label="Show the whole map"
             title="Show the whole map (Shift+F6 goes up one level)"
@@ -63,7 +63,7 @@ export function CanvasChips() {
             Filter: {matched} {matched === 1 ? "topic matches" : "topics match"}
           </span>
           <button
-            className="ml-1 rounded p-0.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="ml-1 rounded-sm p-0.5 hover:bg-slate-100 dark:hover:bg-slate-800"
             onClick={() => setFilter({ markers: [], labels: [] })}
             aria-label="Clear filter"
             title="Clear filter"

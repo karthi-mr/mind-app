@@ -1,5 +1,5 @@
 import { act, screen } from "@testing-library/react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router";
 import { EditorPage } from "@/pages/EditorPage";
 import type { SheetContent } from "@/types/sheet";
 import { sheetFrom } from "./fixtures";

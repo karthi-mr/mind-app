@@ -83,7 +83,7 @@ function LinkArrows({
   if (!links.length) return null;
   return (
     <svg
-      className="pointer-events-none absolute z-[1]"
+      className="pointer-events-none absolute z-1"
       style={{ left: LEFT, top: HEAD }}
       width={width}
       height={tasks.length * ROW}
@@ -255,7 +255,7 @@ export function GanttView() {
               key={s}
               className={`rounded px-2 py-0.5 text-xs capitalize ${
                 scale === s
-                  ? "bg-white shadow-sm dark:bg-slate-950"
+                  ? "bg-white shadow-xs dark:bg-slate-950"
                   : "text-slate-600 dark:text-slate-300"
               }`}
               aria-pressed={scale === s}
@@ -395,7 +395,7 @@ export function GanttView() {
                       aria-valuetext={`${fromDay(t.start)} to ${fromDay(t.end)}`}
                       tabIndex={0}
                       data-gantt-bar={t.id}
-                      className={`absolute top-[7px] flex h-[22px] cursor-grab touch-none items-center overflow-hidden rounded-md text-[11px] font-medium text-white shadow-sm active:cursor-grabbing ${
+                      className={`absolute top-[7px] flex h-[22px] cursor-grab touch-none items-center overflow-hidden rounded-md text-[11px] font-medium text-white shadow-xs active:cursor-grabbing ${
                         t.done ? "bg-emerald-700" : "bg-brand-600"
                       } ${selected ? "ring-2 ring-slate-400 ring-offset-1 dark:ring-offset-slate-950" : ""}`}
                       style={{ left: left + 2, width: Math.max(w - 4, 8) }}

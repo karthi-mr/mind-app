@@ -2,7 +2,7 @@
 import clsx from "clsx";
 import { Network, Star } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { thumbnailUrl } from "@/api/io";
 import { useMapAction } from "@/api/maps";
 import type { MapSummary } from "@/types/api";
@@ -128,7 +128,7 @@ function Thumbnail({ map }: { map: MapSummary }) {
     return (
       <div
         className={clsx(
-          "relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br",
+          "relative flex h-full w-full items-center justify-center overflow-hidden bg-linear-to-br",
           tone.wash,
         )}
       >
@@ -137,14 +137,14 @@ function Thumbnail({ map }: { map: MapSummary }) {
           className="absolute -bottom-10 right-4 h-24 w-24 rounded-full bg-white/10"
           aria-hidden
         />
-        <Network className="relative h-12 w-12 text-white drop-shadow" aria-hidden />
+        <Network className="relative h-12 w-12 text-white drop-shadow-sm" aria-hidden />
       </div>
     );
   }
   return (
     <div
       className={clsx(
-        "flex h-full w-full items-center justify-center bg-gradient-to-br dark:from-slate-800 dark:to-slate-900",
+        "flex h-full w-full items-center justify-center bg-linear-to-br dark:from-slate-800 dark:to-slate-900",
         tone.soft,
       )}
     >
@@ -183,7 +183,7 @@ export function MapRow({ map }: { map: MapSummary }) {
       <Opener map={map} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4">
         <span
           className={clsx(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm",
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br text-white shadow-xs",
             tone.wash,
           )}
         >

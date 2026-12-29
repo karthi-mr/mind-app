@@ -1,6 +1,6 @@
 /** Account settings: profile, password, sessions, a full download, and deleting the account. */
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import {
   downloadEverything,
   useChangePassword,

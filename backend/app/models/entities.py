@@ -289,6 +289,19 @@ class TopicSearch(Base):
     __table_args__ = (Index("ix_topic_search_text", "text", postgresql_using="gin"),)
 
 
+class AttachmentText(Base):
+    """The words in an attached file, for search. A row (even an empty one) means it was read."""
+
+    __tablename__ = "attachment_texts"
+    __table_args__ = (Index("ix_attachment_texts_text", "text", postgresql_using="gin"),)
+
+    attachment_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("attachments.id", ondelete="CASCADE"), primary_key=True
+    )
+    plain_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    text: Mapped[str] = mapped_column(TSVECTOR, nullable=False)
+
+
 class MapChange(Base):
     """Who changed what on a sheet: topic-level before/after, merged per person for 5 minutes."""
 

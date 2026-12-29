@@ -46,7 +46,7 @@ export function ShortcutsDialog() {
                   {combos.map((combo) => (
                     <kbd
                       key={combo}
-                      className="ml-1 rounded border border-slate-300 px-1.5 py-0.5 font-mono text-xs dark:border-slate-600"
+                      className="ml-1 rounded-sm border border-slate-300 px-1.5 py-0.5 font-mono text-xs dark:border-slate-600"
                     >
                       {formatCombo(combo)}
                     </kbd>

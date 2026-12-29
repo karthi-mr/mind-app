@@ -5,7 +5,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { FileText, Hash, Lightbulb, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { useMe } from "@/api/auth";
 import { useMaps, useTopicSearch } from "@/api/maps";
 import { formatCombo } from "@/hooks/hotkeys";
@@ -36,6 +36,13 @@ function useGlobalActions() {
         label: "My tasks",
         keywords: "todo due overdue checklist",
         run: () => navigate("/maps?tasks=1"),
+      },
+      {
+        id: "go-workload",
+        group: "Go to",
+        label: "Workload",
+        keywords: "team busy capacity assignee people tasks",
+        run: () => navigate("/maps?workload=1"),
       },
       {
         id: "go-mentions",
@@ -143,8 +150,8 @@ function Palette() {
         run: close(() => navigate(`/maps/${m.id}`)),
       }));
     const topicRows = (topics.data ?? []).map((h): Row => ({
-      id: `t:${h.sheet_id}:${h.topic_id}`,
-      label: h.text,
+      id: `t:${h.sheet_id}:${h.topic_id}:${h.file ?? ""}`,
+      label: h.file ? `${h.file}${h.text ? `: ${h.text}` : ""}` : h.text,
       hint: `${h.map_title} · ${h.sheet_title}`,
       icon: "topic",
       run: close(() =>
@@ -196,7 +203,7 @@ function Palette() {
         >
           <Dialog.Title className="sr-only">Command palette</Dialog.Title>
           <input
-            className="w-full border-b border-slate-200 bg-transparent px-4 py-3 text-base outline-none dark:border-slate-800"
+            className="w-full border-b border-slate-200 bg-transparent px-4 py-3 text-base outline-hidden dark:border-slate-800"
             placeholder="Type a command, a map or a topic…"
             role="combobox"
             aria-expanded
@@ -240,7 +247,7 @@ function Palette() {
                     </span>
                   )}
                   {r.keys && (
-                    <kbd className="shrink-0 rounded border border-slate-300 px-1.5 text-[11px] text-slate-500 dark:border-slate-600">
+                    <kbd className="shrink-0 rounded-sm border border-slate-300 px-1.5 text-[11px] text-slate-500 dark:border-slate-600">
                       {formatCombo(r.keys)}
                     </kbd>
                   )}
