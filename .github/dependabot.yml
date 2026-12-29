@@ -11,6 +11,9 @@ updates:
       # typescript-eslint supports TypeScript below 6.1 only.
       - dependency-name: typescript
         versions: [">=6.1"]
+      # The app is built with Node 22, so its type definitions stay on 22 too.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
       # Must match the Playwright image in the Makefile.
       - dependency-name: "@playwright/test"
   - package-ecosystem: pip

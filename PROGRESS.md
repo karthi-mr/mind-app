@@ -507,3 +507,11 @@ Migration `0010` adds `attachment_texts`. The sheet format is unchanged.
 - **Workload** (`features/dashboard/Workload.tsx`): counts tasks, because tasks have no effort estimate. `GET /tasks` takes `team_id`, and `PATCH /tasks/...` can change the assignee.
 - **GitHub** (`.github/`): checks on every push, a weekly security check and monthly grouped updates.
 - **Checks**: lint is clean; 226 backend, 1,497 frontend and 18 browser tests pass, on a build from empty volumes. The workflow files pass `actionlint`, but they first run once pushed.
+
+## 0.0.26: package updates (2026-12-29)
+
+The first Dependabot pull requests, reviewed and applied together.
+
+- React Router 8 and Plus Jakarta Sans 6 needed no code changes.
+- SQLAlchemy 2.1 writes the type of a one-entity query as `Select[Map]`, not `Select[tuple[Map]]` (`routers/maps.py`). The lowest allowed version is now 2.1.10, because the new type notes fail the check on 2.0.
+- `@types/node` stays on 22 to match the Node version the app is built with; Dependabot skips its major versions.

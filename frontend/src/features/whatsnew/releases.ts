@@ -17,6 +17,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.0.26",
+    date: "2026-12-29",
+    title: "Package updates",
+    items: [
+      "Newer versions of the parts that move between pages (React Router 8), talk to the database (SQLAlchemy 2.1) and draw the app's lettering (Plus Jakarta Sans 6). Nothing works differently.",
+    ],
+  },
+  {
     version: "0.0.25",
     date: "2026-12-29",
     title: "Search inside files, a workload view and safer, newer foundations",

@@ -35,7 +35,7 @@ _SORTS: dict[str, Any] = {
 }
 
 
-def _apply_view(stmt: Select[tuple[Map]], view: MapView) -> Select[tuple[Map]]:
+def _apply_view(stmt: Select[Map], view: MapView) -> Select[Map]:
     if view == "trash":
         return stmt.where(Map.deleted_at.is_not(None))
     stmt = stmt.where(Map.deleted_at.is_(None))
@@ -47,7 +47,7 @@ def _apply_view(stmt: Select[tuple[Map]], view: MapView) -> Select[tuple[Map]]:
     return stmt
 
 
-def _apply_query(stmt: Select[tuple[Map]], q: str) -> Select[tuple[Map]]:
+def _apply_query(stmt: Select[Map], q: str) -> Select[Map]:
     """A map matches on its title or on any of its topics' text."""
     title_match = Map.title.ilike(like_pattern(q))
     tsq = prefix_tsquery(q)
